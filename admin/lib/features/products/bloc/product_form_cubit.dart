@@ -50,19 +50,25 @@ class ProductFormCubit extends Cubit<ProductFormState> {
     final s = state;
     if (s is! ProductFormReady || s.busy) return false;
     emit(ProductFormReady(s.product, s.categories, busy: true));
+    final Object? p;
     try {
-      final p = await action(id);
+      p = await action(id);
+    } on ApiError catch (e) {
+      emit(ProductFormReady(s.product, s.categories, error: e));
+      return false;
+    }
+    // kaj hoye geche: refetch fail e Failed (abar load); purono data dekhale staff abar dito
+    try {
       emit(
         ProductFormReady(
           p is AdminProduct ? p : await repo.product(id!),
           s.categories,
         ),
       );
-      return true;
     } on ApiError catch (e) {
-      emit(ProductFormReady(s.product, s.categories, error: e));
-      return false;
+      emit(ProductFormFailed(e));
     }
+    return true;
   }
 
   /// Notun hole create (tarpor [id] ache), na hole PATCH.

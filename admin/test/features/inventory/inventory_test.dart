@@ -206,4 +206,24 @@ void main() {
       expect(find.text('Only 2 in stock'), findsOneWidget);
     },
   );
+
+  // Stock bodle geche, shudhu refetch fail: purono data dekhale staff abar dito (stock dubar).
+  test('batch safol, refetch fail: Failed (abar load), POST ekbar-i', () async {
+    final api = FakeApi({
+      'GET /api/admin/variants/3/batches': [
+        json(200, page([batchJson(1)])),
+        err(500, 'internal'),
+      ],
+      'GET /api/admin/inventory/movements': [
+        json(200, page([movementJson(1)])),
+      ],
+      'POST /api/admin/batches': [json(201, batchJson(2))],
+    });
+    final c = VariantStockCubit(api.inventory, 3);
+    await c.load();
+    await c.addBatch(5);
+    expect(c.state, isA<VariantStockFailed>());
+    await c.addBatch(5); // Failed e kaj nai
+    expect(api.calls.where((x) => x.startsWith('POST')).length, 1);
+  });
 }

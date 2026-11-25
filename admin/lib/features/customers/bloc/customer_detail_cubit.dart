@@ -41,10 +41,11 @@ class CustomerDetailCubit extends Cubit<CustomerDetailState> {
     emit(CustomerDetailLoaded(s.customer, busy: true));
     try {
       await action(s.customer.phone);
-      emit(CustomerDetailLoaded(await repo.customer(id)));
     } on ApiError catch (e) {
-      emit(CustomerDetailLoaded(s.customer, error: e));
+      return emit(CustomerDetailLoaded(s.customer, error: e));
     }
+    // kaj hoye geche: refetch fail e Failed (abar load); purono data dekhale staff abar dito
+    await load();
   }
 
   /// Block ([reason] khali = nai); purono order ar session e kichu na (server).

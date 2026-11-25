@@ -78,10 +78,11 @@ class CategoriesCubit extends Cubit<CategoriesState> {
     emit(CategoriesLoaded(s.all, busy: true));
     try {
       await action();
-      emit(CategoriesLoaded(await repo.categories()));
     } on ApiError catch (e) {
-      emit(CategoriesLoaded(s.all, error: e));
+      return emit(CategoriesLoaded(s.all, error: e));
     }
+    // kaj hoye geche: refetch fail e Failed (abar load); purono data dekhale staff abar dito
+    await load();
   }
 
   /// [id] null = notun.

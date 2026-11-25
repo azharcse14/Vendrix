@@ -392,4 +392,28 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  test('note safol, refetch fail: Failed (abar load), POST ekbar-i', () async {
+    final api = FakeApi({
+      'GET /api/admin/orders/1': [
+        json(200, orderJson(1)),
+        err(500, 'internal'),
+      ],
+      'POST /api/admin/orders/1/notes': [
+        json(201, {
+          'id': 5,
+          'staff_id': 1,
+          'kind': 'note',
+          'note': 'x',
+          'created_at': '2026-11-17T05:00:00Z',
+        }),
+      ],
+    });
+    final c = cubit(api);
+    await loaded(c);
+    await c.addNote('x');
+    expect(c.state, isA<OrderDetailFailed>());
+    await c.addNote('x');
+    expect(api.calls.where((x) => x.startsWith('POST')).length, 1);
+  });
 }

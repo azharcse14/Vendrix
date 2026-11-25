@@ -53,10 +53,11 @@ class VariantStockCubit extends Cubit<VariantStockState> {
     emit(VariantStockLoaded(s.batches, s.movements, busy: true));
     try {
       await action();
-      emit(await _fetch());
     } on ApiError catch (e) {
-      emit(VariantStockLoaded(s.batches, s.movements, error: e));
+      return emit(VariantStockLoaded(s.batches, s.movements, error: e));
     }
+    // kaj hoye geche: refetch fail e Failed (abar load); purono data dekhale staff abar dito
+    await load();
   }
 
   /// Stock barano shudhu batch diye (8.12).

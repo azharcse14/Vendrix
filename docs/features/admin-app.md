@@ -110,6 +110,7 @@ Ei kram e poro:
 | Zone: `name.bn` lagbe, trim, max 100, area khali `null`, taka poisha, inactive list e, `zone_exists` (11.7 13 vi) | `ZonesCubit`, `showZoneDialog` | `admin/test/features/zones/zones_test.dart` → `create: name.bn lagbe, trim, taka poisha, area khali`, `district 100 er beshi e submit na`, `zone_exists er lekha` |
 | Customer `q`, block list, block (normalize phone, karon), unblock confirm, detail e order ar block/unblock (11.7 item 12) | `CustomersCubit`, `CustomerDetailCubit` | `admin/test/features/customers/customers_test.dart` → `khoja: q trim kore GET`, `blocked list, notun block (reason), unblock confirm er por`, `detail block: reason optional, tarpor abar load` |
 | Audit filter (`action`, `staff_id`, `from`, `to`), bhul din e GET na, before/after JSON (11.7 item 11) | `AuditCubit`, `AuditPage` | `admin/test/features/audit/audit_test.dart` → `filter: action, staff_id, from, to`, `row khulle before/after JSON` |
+| Kaj safol, refetch fail: `...Failed` (abar load), kaj abar na; temporary password haray na (8.12, 11.7 item 11) | `StaffCubit`, `VariantStockCubit`, `OrderDetailCubit`, `ShipmentsCubit` er `_run` | `staff_test.dart` → `$name safol, list load fail: temp password tobu dekhay`; `inventory_test.dart` → `batch safol, refetch fail: Failed (abar load), POST ekbar-i`; `order_detail_test.dart` → `note safol, refetch fail: Failed (abar load), POST ekbar-i`; `shipments_test.dart` → `ship safol, refetch fail: Failed (abar load), purono list na` |
 | Admin tab er title Flutter default na | `web/index.html` | `admin/test/web_shell_test.dart` → `web/index.html ar manifest e admin er naam` |
 | Admin er CSP (`default-src`, `script-src`, `connect-src`) ar `Referrer-Policy`, production ar local Caddy te (12.2, 13.3) | `infra/caddy/Caddyfile`, `Caddyfile.local` | `scripts/check-rules.sh` |
 | Rong token theke, Bangla lekha shudhu `core/l10n/bn.dart` e (Rule 4, 11.7 item 10) | `buildTheme`, `l10n/` | `scripts/check-rules.sh` |
@@ -123,6 +124,7 @@ Nai (API: [auth.md](auth.md); session cookie `__Host-asid`, Dart e ba localStora
 - API bhul: page e `error.<code>` (shared lekha); setup password e `fields.old`/`fields.new` field er niche.
 - Session expire (`401`, shuru te ba je kono screen e): login page e `error.session_expired` (`SessionClient`).
 - Screen er kaj er bhul (`payment_required`, `invalid_transition`, `forbidden`): page e `error.<code>` (order edit/return er `403` e karon er lekha, coupon er `fields` e lock/below_used er lekha), data thake; load er bhul e "abar cheshta" (`ErrorRetry`).
+- Kaj safol, porer GET fail: screen load er bhul e jay (`ErrorRetry`, abar load); purono data thake na, tai stock/note/shipment duibar hoy na. Staff create/reset er temporary password tobu dekhay.
 - Font e na thaka glyph: CanvasKit `fonts.gstatic.com` chay, CSP atkay (tofu); tai Latin (Noto Sans) ar Bangla (Noto Sans Bengali) duitai asset.
 
 ## Bodlanor age mone rakho

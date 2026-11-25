@@ -98,6 +98,25 @@ void main() {
     expect(api.bodies['PATCH /api/admin/shipments/7'], {'status': 'delivered'});
   });
 
+  test(
+    'ship safol, refetch fail: Failed (abar load), purono list na',
+    () async {
+      final api = api0()
+        ..routes['GET /api/admin/fulfillments'] = [
+          json(200, page([row(1, 'packed')])),
+          json(200, page([])),
+          err(500, 'internal'),
+        ]
+        ..routes['POST /api/admin/fulfillments/1/shipments'] = [
+          json(201, {...shipment, 'fulfillment_id': 1}),
+        ];
+      final c = ShipmentsCubit(api.orders);
+      await c.load();
+      await c.ship(1, 'steadfast');
+      expect(c.state, isA<ShipmentsFailed>());
+    },
+  );
+
   test('bhul (tracking taken) state e', () async {
     final api = api0()
       ..routes['POST /api/admin/fulfillments/1/shipments'] = [

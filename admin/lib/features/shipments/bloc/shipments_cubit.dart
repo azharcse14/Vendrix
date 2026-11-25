@@ -54,10 +54,11 @@ class ShipmentsCubit extends Cubit<ShipmentsState> {
     emit(ShipmentsLoaded(s.toShip, s.onTheWay, busy: true));
     try {
       await action();
-      emit(await _fetch());
     } on ApiError catch (e) {
-      emit(ShipmentsLoaded(s.toShip, s.onTheWay, error: e));
+      return emit(ShipmentsLoaded(s.toShip, s.onTheWay, error: e));
     }
+    // kaj hoye geche: refetch fail e Failed (abar load); purono data dekhale staff abar dito
+    await load();
   }
 
   /// Shipment banano (`packed → shipped`); khali tracking pathano hoy na.

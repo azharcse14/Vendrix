@@ -1,3 +1,4 @@
+import 'package:admin/core/widgets/error_retry.dart';
 import 'package:admin/features/staff/bloc/staff_cubit.dart';
 import 'package:admin/features/staff/pages/staff_page.dart';
 import 'package:flutter/material.dart';
@@ -172,4 +173,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.bodies['PATCH /api/admin/staff/2'], {'is_active': false});
   });
+
+  // Kaj hoye geche, shudhu porer list load fail: temp password harano cholbe na (8.3, TOTP muche geche).
+  for (final (name, route, status) in [
+    ('create', 'POST /api/admin/staff', 201),
+    ('reset', 'POST /api/admin/staff/2/reset', 200),
+  ]) {
+    testWidgets('$name safol, list load fail: temp password tobu dekhay', (
+      tester,
+    ) async {
+      final api = await pump(
+        tester,
+        extra: {
+          'GET /api/admin/staff': [
+            json(200, page([staffJson(2)])),
+            err(500, 'internal'),
+          ],
+          route: [
+            json(status, {...staffJson(3), 'temp_password': 'KEEPME'}),
+          ],
+        },
+      );
+      if (name == 'create') {
+        await tester.tap(find.byKey(const Key('staff.new')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('staff.email')),
+          'k@example.com',
+        );
+        await tester.enterText(find.byKey(const Key('staff.name')), 'Karim');
+        await tester.tap(find.byKey(const Key('staff.save')));
+      } else {
+        await tester.tap(find.byKey(const Key('staff.2.reset')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('confirm.ok')));
+      }
+      await tester.pumpAndSettle();
+      expect(api.calls, contains(route));
+      expect(find.text('KEEPME'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('temp.close')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ErrorRetry), findsOneWidget); // abar load
+    });
+  }
 }

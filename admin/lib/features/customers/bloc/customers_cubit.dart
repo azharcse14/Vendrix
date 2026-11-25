@@ -78,10 +78,11 @@ class CustomersCubit extends Cubit<CustomersState> {
     emit(s.copy(busy: true));
     try {
       await action();
-      emit(await _fetch(1));
     } on ApiError catch (e) {
-      emit(s.copy(error: e));
+      return emit(s.copy(error: e));
     }
+    // kaj hoye geche: refetch fail e Failed (abar load); purono data dekhale staff abar dito
+    await load();
   }
 
   /// [phone] normalize kora (`+880...`).

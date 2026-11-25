@@ -50,9 +50,8 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
     emit(OrderDetailLoaded(s.order, busy: true));
     try {
       await action();
-      emit(OrderDetailLoaded(await repo.order(id)));
     } on ApiError catch (e) {
-      emit(
+      return emit(
         OrderDetailLoaded(
           s.order,
           error: e,
@@ -60,6 +59,8 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
         ),
       );
     }
+    // kaj hoye geche: refetch fail e Failed (abar load); purono data dekhale staff abar dito
+    await load();
   }
 
   /// Order edit (11.7 item 7): item id → notun qty (shudhu kom, `0` = bad), note lagbe.

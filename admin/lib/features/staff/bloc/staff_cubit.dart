@@ -37,19 +37,22 @@ class StaffCubit extends Cubit<StaffState> {
     }
   }
 
-  /// Kaj er uttor (temporary password ba null); bhul hole null ar state e error.
+  /// Kaj er uttor (temporary password ba null); kaj er bhul hole null ar state e error. Porer list load fail holeo
+  /// uttor ferot (temporary password ar paoa jay na).
   Future<T?> _run<T>(Future<T> Function() action) async {
     final s = state;
     if (s is! StaffLoaded || s.busy) return null;
     emit(StaffLoaded(s.staff, busy: true));
+    final T r;
     try {
-      final r = await action();
-      emit(await _fetch());
-      return r;
+      r = await action();
     } on ApiError catch (e) {
       emit(StaffLoaded(s.staff, error: e));
       return null;
     }
+    // kaj hoye geche: refetch fail e Failed (abar load); purono data dekhale staff abar dito
+    await load();
+    return r;
   }
 
   /// Notun staff → temporary password (ekbar dekhano).
