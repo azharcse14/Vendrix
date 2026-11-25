@@ -93,6 +93,10 @@ const messages = {
   'admin.shipments.carrier': 'কুরিয়ার',
   'admin.shipments.tracking': 'ট্র্যাকিং কোড (ঐচ্ছিক)',
   'admin.shipments.cod': 'আদায় {amount}',
+  'admin.shipments.delivered_confirm':
+      'পার্সেল পৌঁছেছে বলে চিহ্নিত করবেন? COD হলে টাকা পাওয়া ধরা হবে।',
+  'admin.shipments.returned_confirm': 'পার্সেল ফেরত এসেছে বলে চিহ্নিত করবেন?',
+  'admin.shipments.cancelled_confirm': 'এই শিপমেন্ট বুকিং বাতিল করবেন?',
   'admin.shipments.delivered': 'ডেলিভারি হয়েছে',
   'admin.shipments.returned': 'পার্সেল ফেরত এসেছে',
   'admin.shipments.cancelled': 'বুকিং ভুল ছিল',

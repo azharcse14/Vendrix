@@ -4,6 +4,7 @@ import 'package:shared/shared.dart';
 
 import '../../../core/auth/auth_bloc.dart';
 import '../../../core/l10n/locale_cubit.dart';
+import '../../../core/widgets/common.dart';
 import '../../../core/widgets/error_retry.dart';
 import '../bloc/shipments_cubit.dart';
 
@@ -74,7 +75,7 @@ class ShipmentsPage extends StatelessWidget {
                         onPressed: s.busy
                             ? null
                             : () =>
-                                  c.updateShipment(r.shipment!.id, 'delivered'),
+                                  _update(context, r.shipment!.id, 'delivered'),
                         child: Text(context.t('admin.shipments.delivered')),
                       ),
                     for (final st in ['returned', 'cancelled'])
@@ -82,7 +83,7 @@ class ShipmentsPage extends StatelessWidget {
                         key: Key('shipment.${r.shipment!.id}.$st'),
                         onPressed: s.busy
                             ? null
-                            : () => c.updateShipment(r.shipment!.id, st),
+                            : () => _update(context, r.shipment!.id, st),
                         child: Text(context.t('admin.shipments.$st')),
                       ),
                   ],
@@ -92,6 +93,14 @@ class ShipmentsPage extends StatelessWidget {
         ),
       },
     );
+  }
+
+  // phone e bhul tap: delivered e COD paid, tai age confirm (11.5)
+  Future<void> _update(BuildContext context, int id, String status) async {
+    final c = context.read<ShipmentsCubit>();
+    if (await confirmDialog(context, 'admin.shipments.${status}_confirm')) {
+      await c.updateShipment(id, status);
+    }
   }
 
   String _error(BuildContext context, ApiError e) =>

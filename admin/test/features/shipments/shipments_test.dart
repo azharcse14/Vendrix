@@ -183,4 +183,38 @@ void main() {
       'tracking_code': 'TR9',
     });
   });
+
+  // Phone e ek tap e delivered (COD paid) hoye jeto: age confirm (11.5).
+  for (final st in ['delivered', 'returned', 'cancelled']) {
+    testWidgets('$st: confirm er age PATCH na; confirm e PATCH', (
+      tester,
+    ) async {
+      final api = api0()
+        ..routes['PATCH /api/admin/shipments/7'] = [
+          json(200, {'id': 7, 'status': st}),
+        ];
+      await pumpPage(
+        tester,
+        BlocProvider(
+          create: (_) => ShipmentsCubit(api.orders)..load(),
+          child: const ShipmentsPage(),
+        ),
+        size: const Size(360, 740),
+      );
+      final b = find.byKey(Key('shipment.7.$st'));
+      await tester.ensureVisible(b);
+      await tester.tap(b);
+      await tester.pumpAndSettle();
+      expect(api.bodies['PATCH /api/admin/shipments/7'], isNull);
+      await tester.tap(find.text('বন্ধ করুন'));
+      await tester.pumpAndSettle();
+      expect(api.bodies['PATCH /api/admin/shipments/7'], isNull);
+      await tester.ensureVisible(b);
+      await tester.tap(b);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm.ok')));
+      await tester.pumpAndSettle();
+      expect(api.bodies['PATCH /api/admin/shipments/7'], {'status': st});
+    });
+  }
 }

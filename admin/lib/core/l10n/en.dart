@@ -94,6 +94,10 @@ const messages = {
   'admin.shipments.carrier': 'Carrier',
   'admin.shipments.tracking': 'Tracking code (optional)',
   'admin.shipments.cod': 'Collect {amount}',
+  'admin.shipments.delivered_confirm':
+      'Mark this parcel as delivered? For COD, the money counts as received.',
+  'admin.shipments.returned_confirm': 'Mark this parcel as returned?',
+  'admin.shipments.cancelled_confirm': 'Cancel this shipment booking?',
   'admin.shipments.delivered': 'Delivered',
   'admin.shipments.returned': 'Parcel came back',
   'admin.shipments.cancelled': 'Booking was wrong',
