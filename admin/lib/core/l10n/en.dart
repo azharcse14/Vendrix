@@ -21,6 +21,8 @@ const messages = {
   'admin.totp.use_recovery': 'Use a recovery code',
   'admin.totp.use_totp': 'Use the authenticator app',
   'admin.totp.back': 'Back to login',
+  'admin.session.title': 'Could not check your login',
+  'admin.session.hint': 'You may still be logged in. Try again, or log out.',
   'admin.setup.password_title': 'Set a new password',
   'admin.setup.password_hint':
       'At least 12 characters, different from the old one',

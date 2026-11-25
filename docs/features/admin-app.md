@@ -13,15 +13,16 @@ Staff browser e admin khole (`admin.<domain>`, local e `https://admin.localhost:
 3. `lib/core/auth/auth_bloc.dart` → `AuthBloc`: state `Unauthenticated`, `TotpRequired(tempToken)`, `SetupRequired(step)`, `Authenticated(staff)`.
    - `LoginSubmitted` → `login`: `totp_required` → `TotpRequired`; `setup_required` → `_setup`; na hole `_me`.
    - `MfaSubmitted` → `totp` ba `recovery`; `setup_required` hole `_setup`, na hole `_me`. `mfa_invalid`/`validation_failed` e oi temp_token e thake, baki bhul (expire, lock) e `Unauthenticated(error)`.
+   - `_me`/`_setup` e `401` chhara bhul (timeout, network, `500`; app shuru te o) → `SessionCheckFailed` → `/login/session` (`SessionPage`): abar cheshta (`AuthStarted`) ba logout (fail hole oi page ei). Session cookie chalu thakte pare, tai login page na.
    - `_setup`: `totp/setup`; `403 password_change_required` → `SetupStep.password`, na hole `SetupStep.totp` (secret, otpauth URL).
    - `PasswordSubmitted` → `password`, tarpor `_me` (TOTP live chhilo hole session active → `Authenticated`; `403 setup_required` → `_setup`).
    - `TotpEnableSubmitted` → `totp/enable` → `SetupStep.recoveryCodes`; `RecoveryCodesSaved` → `_me`.
-   - `LogoutRequested` → `logout` → `Unauthenticated`. `Authenticated` obosthay `401` chhara onno bhul (`500`, network) e `Authenticated(staff, error)` thake ar `AppShell` snackbar (`admin.logout_failed`) dekhay: server er session chalu, tai login page dekhale shared PC te porer jon oi session e dhukto. `SetupRequired` o (setup_pending o server session) ekoi: oi dhap-i (secret, recovery code shoho) error shoho thake. TOTP theke ferot (session nai) shob shomoy `Unauthenticated`.
-4. `lib/router.dart` → `buildRouter(AuthBloc)`: `refreshListenable: GoRouterRefreshStream(auth.stream)`, `redirect` = `authRedirect(state, matchedLocation)`: setup → `/login/setup`, TOTP → `/login/totp`, login chhara → `/login`, login hoye `/login*` → `/`, `canOpen` na hole `/`. Ochena route `errorBuilder`.
+   - `LogoutRequested` → `logout` → `Unauthenticated`. `Authenticated` obosthay `401` chhara onno bhul (`500`, network) e `Authenticated(staff, error)` thake ar `AppShell` snackbar (`admin.logout_failed`) dekhay: server er session chalu, tai login page dekhale shared PC te porer jon oi session e dhukto. `SetupRequired` ar `SessionCheckFailed` o (server session thakte pare) ekoi: oi dhap-i (secret, recovery code shoho) error shoho thake. TOTP theke ferot (session nai) shob shomoy `Unauthenticated`.
+4. `lib/router.dart` → `buildRouter(AuthBloc)`: `refreshListenable: GoRouterRefreshStream(auth.stream)`, `redirect` = `authRedirect(state, matchedLocation)`: session check fail → `/login/session`, setup → `/login/setup`, TOTP → `/login/totp`, login chhara → `/login`, login hoye `/login*` → `/`, `canOpen` na hole `/`. Ochena route `errorBuilder`.
 5. `lib/core/permissions.dart` → `StaffPermissions.canOpen` (`StaffProfile` er extension): route er prothom bhag → 11.2 er role.
 6. `lib/core/theme/theme_cubit.dart` → `ThemeCubit`: `buildTheme(deriveTokens(organicColors))` (9.7, shared er organic preset); font `NotoSans` + fallback `NotoSansBengali` (`assets/fonts`, OFL).
 7. `lib/core/l10n/locale_cubit.dart` → `LocaleCubit` (`bn` default, memory te), `context.t(key)` = shared er `Translator` (`error.*`) + `admin.*` (`bn.dart`, `en.dart`); `context.errorText(ApiError)` = `error.<code>`.
-8. Page: `features/auth/pages/login_page.dart`, `totp_page.dart`, `setup_page.dart` (`AuthCard` widget; setup er tin dhapei `logoutButton`).
+8. Page: `features/auth/pages/login_page.dart`, `totp_page.dart`, `setup_page.dart`, `session_page.dart` (`AuthCard` widget; setup er tin dhapei ar session page e `logoutButton`).
 9. `di.dart` → `registerServices` (`ApiClient`, `Browser`, repository); client `SessionClient` e mora: login er porer kono API `401` → `AuthBloc` e `SessionExpired` → `Unauthenticated(error.session_expired)` → router `/login` (shudhu `Authenticated` state e; login/TOTP er 401 nijer handler e). `getIt` `core/locator.dart` e (router `package:web` chhara compile hoy, test VM e).
 10. `router.dart`: login er porer route `ShellRoute` e `AppShell` (`core/widgets/app_shell.dart`): upore naam, bhasha, logout; menu `menuRoutes` theke `canOpen` diye (11.2), 600px er niche drawer, upore `NavigationRail`. Protiti route e `BlocProvider(create: X(getIt())..load())` (11.3); page shudhu `context.watch`.
 11. **Dashboard** (`/`, `DashboardCubit`): `GET /dashboard` er count card; `pending` → `/orders?tab=awaiting_confirm`, `deadline_soon` → `/orders?tab=deadline_soon`, `to_pack` → `/packing`. Bikri `context.taka` (shared `formatTaka`).
@@ -54,7 +55,7 @@ Ei kram e poro:
 | `admin/lib/core/permissions.dart` → `canOpen` | 11.2 role → route |
 | `admin/lib/core/theme/theme_cubit.dart` → `buildTheme` | Token → `ThemeData` |
 | `admin/lib/core/l10n/` → `LocaleCubit`, `L10n.t` | Bhasha, `admin.*` lekha |
-| `admin/lib/features/auth/` | Login, TOTP, setup page |
+| `admin/lib/features/auth/` | Login, TOTP, setup, session check page |
 | `admin/lib/core/auth/session_client.dart` → `SessionClient` | Screen er `401` → `SessionExpired` |
 | `admin/lib/core/browser.dart` → `Browser` | Notun tab (print), `tel:` |
 | `admin/lib/core/widgets/` → `AppShell`, `showNoteDialog`, `ErrorRetry` | Menu, note dialog, load er bhul |
@@ -83,11 +84,12 @@ Ei kram e poro:
 | Niyom (design section) | Code e kothay | Test |
 |---|---|---|
 | Role onujayi route: 11.2 er table (staff e product/category/coupon na, credential shudhu owner), ochena route na | `canOpen` | `admin/test/core/permissions_test.dart` → `canOpen ${e.key} (11.2)` (protiti route er row), `ochena role kichui khulte pare na` |
-| Redirect: setup, TOTP, login, role (11.3) | `authRedirect` | `admin/test/router_test.dart` → `group('authRedirect (11.3)')` |
+| Redirect: session check fail, setup, TOTP, login, role (11.3) | `authRedirect` | `admin/test/router_test.dart` → `group('authRedirect (11.3)')` |
 | AuthBloc bodlale router nijei redirect (`refreshListenable`) | `GoRouterRefreshStream` | `admin/test/router_test.dart` → `AuthBloc bodlale router nijei redirect kore` |
 | Login → TOTP (bhul code e temp_token thake) → dashboard; recovery code; bhul password; temp_token expire (8.3) | `AuthBloc` | `admin/test/features/auth/auth_bloc_test.dart` |
 | Setup: password (bhul `fields.old`) → TOTP (bhul code e ekoi secret) → recovery code → dashboard; TOTP live + `must_change_password`; reset er por shoja TOTP (8.3 step 4) | `AuthBloc._setup` | `auth_bloc_test.dart` → `prothom login: setup_pending → password → TOTP setup/enable → recovery code → dashboard`, `TOTP live + must_change_password: password er por shoja dashboard`, `reset er por (password bodol lage na): shoja TOTP setup` |
-| Shuru te session nai ba network bhul → login (app atke na) | `AuthBloc` `AuthStarted` | `auth_bloc_test.dart` → `shuru: session nai → Unauthenticated (error chhara)`, `shuru: network bhul o Unauthenticated (app atke na)` |
+| Shuru te session nai (`401`) → login | `AuthBloc` `AuthStarted` | `auth_bloc_test.dart` → `shuru: session nai → Unauthenticated (error chhara)` |
+| `me`/`totp/setup` e `401` chhara bhul → login na, retry ar logout (12.2 Login 5; app atke na) | `AuthBloc` `_checkFailed`, `SessionPage` | `auth_bloc_test.dart` → `shuru: network bhul e SessionCheckFailed (app atke na)`, `totp 200, me 500 → SessionCheckFailed; retry → Authenticated`, `totp/setup 500 → SessionCheckFailed; logout fail e thake, thik hole login`; `setup_page_test.dart` → `session check fail: retry ar logout button` |
 | Logout fail (`500`, network) hole login e jay na, bhul dekhay (setup e o, tin dhapei logout button); `401` ba TOTP theke ferot e `Unauthenticated` (12.2 Login 5) | `LogoutRequested`, `AppShell`, `logoutButton` | `auth_bloc_test.dart` → `logout: 401 (session already nai) hole Unauthenticated`, `logout: $status $code e Authenticated thake, error shoho`, `TOTP theke ferot (session nai): logout fail holeo Unauthenticated`; `session_test.dart` → `logout fail hole shell e bhul dekhay, login e jay na`; `auth_bloc_test.dart` → `setup e logout 500: SetupRequired thake (secret shoho); 401 e login`; `setup_page_test.dart` → `setup ${step.name}: logout button → login`, `setup ${step.name}: logout fail hole page e bhul` |
 | temp_token, secret, recovery code state er `toString` e na (log) | `TotpRequired`, `SetupRequired` | `auth_bloc_test.dart` → `prothom login: setup_pending → password → TOTP setup/enable → recovery code → dashboard` (recovery code; temp_token/secret er `toString` code e) |
 | Screen er `401` → login (`error.session_expired`); login er age 401 e kichu na (11.3) | `SessionClient`, `SessionExpired` | `admin/test/core/session_test.dart` |

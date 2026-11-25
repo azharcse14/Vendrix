@@ -59,7 +59,8 @@ void main() {
     expect((s as Unauthenticated).error, isNull);
   });
 
-  test('shuru: network bhul o Unauthenticated (app atke na)', () async {
+  // 12.2 Login 5: network bhul e session cookie chalu thakte pare, tai login page na.
+  test('shuru: network bhul e SessionCheckFailed (app atke na)', () async {
     final b = AuthBloc(
       AdminAuthRepository(
         ApiClient(
@@ -69,8 +70,54 @@ void main() {
       ),
     )..add(AuthStarted());
     final s = await b.stream.first;
-    expect((s as Unauthenticated).error?.code, 'network_error');
+    expect((s as SessionCheckFailed).error.code, 'network_error');
   });
+
+  test(
+    'totp 200, me 500 → SessionCheckFailed; retry → Authenticated',
+    () async {
+      final api = FakeApi({
+        'POST /api/admin/auth/login': [
+          json(200, {'totp_required': true, 'temp_token': 'tt'}),
+        ],
+        'POST /api/admin/auth/totp': [
+          json(200, {'setup_required': false}),
+        ],
+        'GET /api/admin/me': [
+          err(500, 'internal'),
+          err(500, 'internal'),
+          json(200, me),
+        ],
+      });
+      final b = api.bloc()..add(LoginSubmitted('s', 'e@x.com', 'pw'));
+      await b.stream.first;
+      b.add(MfaSubmitted('123456'));
+      final s = await b.stream.first as SessionCheckFailed;
+      expect(s.error.code, 'internal');
+      b.add(AuthStarted());
+      expect(await b.stream.first, isA<SessionCheckFailed>());
+      b.add(AuthStarted());
+      expect(await b.stream.first, isA<Authenticated>());
+    },
+  );
+
+  test(
+    'totp/setup 500 → SessionCheckFailed; logout fail e thake, thik hole login',
+    () async {
+      final api = FakeApi({
+        'GET /api/admin/me': [err(403, 'setup_required')],
+        'POST /api/admin/auth/totp/setup': [err(500, 'internal')],
+        'POST /api/admin/auth/logout': [err(503, 'internal'), json(204, null)],
+      });
+      final b = api.bloc()..add(AuthStarted());
+      expect(await b.stream.first, isA<SessionCheckFailed>());
+      b.add(LogoutRequested());
+      final s = await b.stream.first as SessionCheckFailed;
+      expect(s.error.status, 503);
+      b.add(LogoutRequested());
+      expect(await b.stream.first, isA<Unauthenticated>());
+    },
+  );
 
   test('shuru: active session → Authenticated', () async {
     final api = FakeApi({

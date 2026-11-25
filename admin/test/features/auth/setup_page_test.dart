@@ -1,6 +1,7 @@
 import 'package:admin/app.dart';
 import 'package:admin/core/auth/auth_bloc.dart';
 import 'package:admin/features/auth/pages/login_page.dart';
+import 'package:admin/features/auth/pages/session_page.dart';
 import 'package:admin/features/auth/pages/setup_page.dart';
 import 'package:admin/router.dart';
 import 'package:flutter/material.dart';
@@ -56,4 +57,29 @@ void main() {
       expect(find.text(text), findsOneWidget);
     });
   }
+
+  testWidgets('session check fail: retry ar logout button', (tester) async {
+    final api = FakeApi({
+      'GET /api/admin/me': [err(403, 'setup_required')],
+      'POST /api/admin/auth/totp/setup': [err(403, 'password_change_required')],
+      'POST /api/admin/auth/logout': [json(204, null)],
+    });
+    final lost = SessionCheckFailed(const ApiError(500, 'internal'));
+    final auth = _Auth(api, lost);
+    await tester.pumpWidget(AdminApp(auth: auth, router: buildRouter(auth)));
+    await tester.pumpAndSettle();
+    expect(find.byType(SessionPage), findsOneWidget);
+    expect(
+      find.text(const Translator('bn').t('error.internal')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('auth.logout')), findsOneWidget);
+    await tester.tap(find.byType(FilledButton)); // retry
+    await tester.pumpAndSettle();
+    expect(find.byType(SetupPage), findsOneWidget);
+
+    auth.add(LogoutRequested());
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginPage), findsOneWidget);
+  });
 }

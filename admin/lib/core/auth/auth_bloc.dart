@@ -4,7 +4,7 @@ import 'package:shared/shared.dart';
 /// Login er event (8.3).
 sealed class AuthEvent {}
 
-/// App shuru: `GET /api/admin/me` diye session ache kina.
+/// App shuru ba abar cheshta: `GET /api/admin/me` diye session ache kina.
 final class AuthStarted extends AuthEvent {}
 
 /// Shop slug, email, password.
@@ -51,6 +51,12 @@ final class AuthUnknown extends AuthState {}
 final class Unauthenticated extends AuthState {
   final ApiError? error;
   Unauthenticated({this.error});
+}
+
+/// `me`/`totp/setup` e `401` chhara bhul (timeout, `500`): session cookie chalu thakte pare, tai login na.
+final class SessionCheckFailed extends AuthState {
+  final ApiError error;
+  SessionCheckFailed(this.error);
 }
 
 /// Password thik, TOTP ba recovery code lage.
@@ -163,6 +169,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         final kept = switch (state) {
           Authenticated s => Authenticated(s.staff, error: err),
           SetupRequired s => s.withError(err),
+          SessionCheckFailed() => SessionCheckFailed(err),
           _ => null, // TOTP: session ekhono hoy ni
         };
         if (kept != null && err.status != 401) return emit(kept);
@@ -181,9 +188,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } on ApiError catch (err) {
       if (err.code == 'setup_required') return _setup(emit);
       // shuru te session na thaka bhul na
-      emit(Unauthenticated(error: quiet && err.status == 401 ? null : err));
+      emit(quiet && err.status == 401 ? Unauthenticated() : _checkFailed(err));
     }
   }
+
+  AuthState _checkFailed(ApiError err) =>
+      err.status == 401 ? Unauthenticated(error: err) : SessionCheckFailed(err);
 
   // Password age lage kina server bole (`password_change_required`); totp/setup ekbar e notun pending secret.
   Future<void> _setup(Emitter<AuthState> emit) async {
@@ -200,7 +210,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(
         err.code == 'password_change_required'
             ? SetupRequired(SetupStep.password)
-            : Unauthenticated(error: err),
+            : _checkFailed(err),
       );
     }
   }

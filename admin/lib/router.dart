@@ -14,6 +14,7 @@ import 'core/widgets/app_shell.dart';
 import 'features/audit/bloc/audit_cubit.dart';
 import 'features/audit/pages/audit_page.dart';
 import 'features/auth/pages/login_page.dart';
+import 'features/auth/pages/session_page.dart';
 import 'features/coupons/bloc/coupons_cubit.dart';
 import 'features/coupons/pages/coupons_page.dart';
 import 'features/customers/bloc/customer_detail_cubit.dart';
@@ -67,6 +68,9 @@ class GoRouterRefreshStream extends ChangeNotifier {
 String? authRedirect(AuthState s, String loc) {
   if (s is SetupRequired) return loc == '/login/setup' ? null : '/login/setup';
   if (s is TotpRequired) return loc == '/login/totp' ? null : '/login/totp';
+  if (s is SessionCheckFailed) {
+    return loc == '/login/session' ? null : '/login/session';
+  }
   if (s is! Authenticated) return loc == '/login' ? null : '/login';
   if (loc.startsWith('/login')) return '/';
   if (!s.staff.canOpen(loc)) return '/';
@@ -245,6 +249,7 @@ GoRouter buildRouter(AuthBloc auth) => GoRouter(
     GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
     GoRoute(path: '/login/totp', builder: (_, _) => const TotpPage()),
     GoRoute(path: '/login/setup', builder: (_, _) => const SetupPage()),
+    GoRoute(path: '/login/session', builder: (_, _) => const SessionPage()),
   ],
   errorBuilder: (context, _) => Scaffold(
     body: Center(

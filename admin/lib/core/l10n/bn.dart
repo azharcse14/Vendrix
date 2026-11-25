@@ -20,6 +20,9 @@ const messages = {
   'admin.totp.use_recovery': 'রিকভারি কোড ব্যবহার করুন',
   'admin.totp.use_totp': 'অথেনটিকেটর অ্যাপ ব্যবহার করুন',
   'admin.totp.back': 'লগইনে ফিরে যান',
+  'admin.session.title': 'লগইন যাচাই করা যায়নি',
+  'admin.session.hint':
+      'আপনি হয়তো এখনও লগইন করা আছেন। আবার চেষ্টা করুন, অথবা লগ আউট করুন।',
   'admin.setup.password_title': 'নতুন পাসওয়ার্ড দিন',
   'admin.setup.password_hint': 'কমপক্ষে ১২ অক্ষর, পুরোনোটির থেকে আলাদা',
   'admin.setup.old': 'বর্তমান পাসওয়ার্ড',

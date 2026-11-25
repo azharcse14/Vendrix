@@ -27,6 +27,7 @@ void main() {
     final setup = SetupRequired(SetupStep.password);
     final totp = TotpRequired('tt');
     final out = Unauthenticated();
+    final lost = SessionCheckFailed(const ApiError(500, 'internal'));
 
     final cases = <(AuthState, String, String?)>[
       (out, '/', '/login'),
@@ -37,6 +38,11 @@ void main() {
       (totp, '/login/totp', null),
       (totp, '/', '/login/totp'),
       (totp, '/login', '/login/totp'),
+      (lost, '/', '/login/session'),
+      (lost, '/login', '/login/session'),
+      (lost, '/login/session', null),
+      (out, '/login/session', '/login'),
+      (owner, '/login/session', '/'),
       (setup, '/login/setup', null),
       (setup, '/', '/login/setup'),
       (setup, '/login', '/login/setup'),
