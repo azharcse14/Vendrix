@@ -4,6 +4,7 @@ typedef PickedFile = ({List<int> bytes, String name});
 /// Browser er kaj (web e `package:web` diye `di.dart` e; test e fake).
 class Browser {
   /// Notun tab: tap er shomoy-i khole (Safari async `window.open` atkay), [url] ele sekhane jay; bhul hole bondho.
+  /// Popup block hole `ApiError(0, 'popup_blocked')` throw kore.
   final void Function(Future<String> url) openTab;
 
   /// Ei tab theke shoja (jemon `tel:`).

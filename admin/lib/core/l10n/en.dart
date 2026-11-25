@@ -40,6 +40,8 @@ const messages = {
   'admin.save': 'Save',
   'admin.note': 'Note',
   'admin.retry': 'Try again',
+  'error.popup_blocked':
+      'Your browser blocked the new tab. Allow pop-ups and try again.',
   'admin.prev': 'Previous page',
   'admin.next': 'Next page',
   'admin.nav.dashboard': 'Dashboard',

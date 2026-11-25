@@ -101,13 +101,24 @@ class OrderDetailCubit extends Cubit<OrderDetailState> with SafeEmit {
   /// Packing slip ba invoice notun tab e (11.6).
   void print(String kind) {
     final url = repo.printLink(kind, orderIds: [id]).then((r) => r.url);
-    openTab(url);
-    url.catchError((Object e) {
+    void fail(Object e) {
       final s = state;
       if (e is ApiError && s is OrderDetailLoaded) {
         emit(OrderDetailLoaded(s.order, error: e));
       }
+    }
+
+    // popup block (`openTab` throw) hole link er bhul sheta ke dhake na
+    var blocked = false;
+    url.catchError((Object e) {
+      if (!blocked) fail(e);
       return '';
     });
+    try {
+      openTab(url);
+    } on ApiError catch (e) {
+      blocked = true;
+      fail(e);
+    }
   }
 }

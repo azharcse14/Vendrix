@@ -39,6 +39,8 @@ const messages = {
   'admin.save': 'সেভ করুন',
   'admin.note': 'নোট',
   'admin.retry': 'আবার চেষ্টা করুন',
+  'error.popup_blocked':
+      'ব্রাউজার নতুন ট্যাব আটকেছে। পপ-আপ অনুমতি দিয়ে আবার চেষ্টা করুন।',
   'admin.prev': 'আগের পাতা',
   'admin.next': 'পরের পাতা',
   'admin.nav.dashboard': 'ড্যাশবোর্ড',

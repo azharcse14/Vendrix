@@ -3,6 +3,7 @@ import 'package:admin/features/orders/pages/order_detail_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared/shared.dart' show ApiError;
 
 import '../../helpers.dart';
 
@@ -119,6 +120,23 @@ void main() {
       'kind': 'invoice',
       'order_ids': [1],
     });
+  });
+
+  test('popup block hole lekha (print chup na thake)', () async {
+    final api = FakeApi({
+      'GET /api/admin/orders/1': [json(200, orderJson(1))],
+      'POST /api/admin/print-links': [err(500, 'internal')],
+    });
+    final c = OrderDetailCubit(
+      api.orders,
+      (_) => throw const ApiError(0, 'popup_blocked'),
+      1,
+    );
+    await c.load();
+    c.print('invoice');
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final s = c.state as OrderDetailLoaded;
+    expect(s.error?.code, 'popup_blocked'); // link er bhul eta ke dhake na
   });
 
   group('page', () {

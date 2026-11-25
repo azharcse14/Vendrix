@@ -5,6 +5,7 @@ import 'package:admin/features/packing/pages/packing_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared/shared.dart' show ApiError;
 
 import '../../helpers.dart';
 
@@ -76,6 +77,20 @@ void main() {
         'kind': 'pick_list',
         'date': '2026-11-17',
       });
+    });
+
+    test('popup block hole lekha', () async {
+      final api = FakeApi({
+        'GET /api/admin/packing/pick-list': [json(200, pickList)],
+      });
+      final c = PickListCubit(
+        api.orders,
+        (_) => throw const ApiError(0, 'popup_blocked'),
+      );
+      await c.load();
+      c.print();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect((c.state as PickListLoaded).error?.code, 'popup_blocked');
     });
 
     testWidgets('360px: overflow nai, fulfillment ar variant dekhay', (

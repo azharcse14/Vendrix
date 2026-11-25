@@ -63,7 +63,9 @@ class _VariantDialogState extends State<_VariantDialog> {
     Navigator.of(context).pop({
       'sku': _sku.text.trim(),
       'options': {
-        ...?widget.v?.options.map((k, l) => MapEntry(k, l.toJson())),
+        // duita label khali = ei option muche
+        for (final e in (widget.v?.options ?? const {}).entries)
+          if (e.key != _key) e.key: e.value.toJson(),
         if (bn.isNotEmpty || en.isNotEmpty) _key: {'bn': bn, 'en': en},
       },
       'price': parseTaka(_price.text),

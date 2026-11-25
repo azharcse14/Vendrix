@@ -44,12 +44,23 @@ class PickListCubit extends Cubit<PickListState> with SafeEmit {
     final url = repo
         .printLink('pick_list', date: s.list.date)
         .then((r) => r.url);
-    openTab(url);
-    url.catchError((Object e) {
+    void fail(Object e) {
       if (e is ApiError && state is PickListLoaded) {
         emit(PickListLoaded(s.list, error: e));
       }
+    }
+
+    // popup block (`openTab` throw) hole link er bhul sheta ke dhake na
+    var blocked = false;
+    url.catchError((Object e) {
+      if (!blocked) fail(e);
       return '';
     });
+    try {
+      openTab(url);
+    } on ApiError catch (e) {
+      blocked = true;
+      fail(e);
+    }
   }
 }

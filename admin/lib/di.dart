@@ -39,11 +39,12 @@ final _browser = Browser(
   openTab: (url) {
     // tap er bhetore-i khola (Safari async window.open atkay); noopener dile handle null, tai hate
     final w = web.window.open('', '_blank');
-    w?.opener = null;
+    if (w == null) throw const ApiError(0, 'popup_blocked');
+    w.opener = null;
     url.then(
-      (u) => w?.location.href = u,
+      (u) => w.location.href = u,
       onError: (Object _) {
-        w?.close();
+        w.close();
         return '';
       },
     );

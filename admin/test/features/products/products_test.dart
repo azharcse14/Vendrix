@@ -265,6 +265,28 @@ void main() {
     expect(body.containsKey('compare_at_price'), isTrue);
   });
 
+  testWidgets('variant: duita label khali korle ager label muche', (
+    tester,
+  ) async {
+    final api = FakeApi({
+      'GET /api/admin/categories': [json(200, categoriesJson)],
+      'GET /api/admin/products/2': [
+        json(200, productJson(2, variants: [variantJson(5)], images: [])),
+      ],
+      'PATCH /api/admin/variants/5': [json(200, variantJson(5))],
+    });
+    await pumpForm(tester, api, id: 2);
+    await tester.ensureVisible(find.byKey(const Key('variant.5')));
+    await tester.tap(find.byKey(const Key('variant.5')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('variant.label_bn')), '');
+    await tester.enterText(find.byKey(const Key('variant.label_en')), ' ');
+    await tester.tap(find.byKey(const Key('variant.save')));
+    await tester.pumpAndSettle();
+    final body = api.bodies['PATCH /api/admin/variants/5'] as Map;
+    expect(body['options'], <String, Object?>{});
+  });
+
   testWidgets('chobi: upload (multipart), kram bodol, delete confirm shoho', (
     tester,
   ) async {
