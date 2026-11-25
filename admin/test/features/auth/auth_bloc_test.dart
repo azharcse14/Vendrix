@@ -304,6 +304,33 @@ void main() {
     });
   }
 
+  // 12.2 Login 5: setup_pending o server session; logout fail e login page na.
+  test(
+    'setup e logout 500: SetupRequired thake (secret shoho); 401 e login',
+    () async {
+      final api = FakeApi({
+        'GET /api/admin/me': [err(403, 'setup_required')],
+        'POST /api/admin/auth/totp/setup': [
+          json(200, {'otpauth_url': 'otpauth://x', 'secret': 'S'}),
+        ],
+        'POST /api/admin/auth/logout': [
+          err(500, 'internal'),
+          err(401, 'unauthenticated'),
+        ],
+      });
+      final b = api.bloc()..add(AuthStarted());
+      await b.stream.first;
+      b.add(LogoutRequested());
+      final s = await b.stream.first as SetupRequired;
+      expect(s.step, SetupStep.totp);
+      expect(s.secret, 'S');
+      expect(s.otpauthUrl, 'otpauth://x');
+      expect(s.error?.code, 'internal');
+      b.add(LogoutRequested());
+      expect(await b.stream.first, isA<Unauthenticated>());
+    },
+  );
+
   test(
     'TOTP theke ferot (session nai): logout fail holeo Unauthenticated',
     () async {

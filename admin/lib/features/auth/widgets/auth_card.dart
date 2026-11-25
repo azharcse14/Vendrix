@@ -104,6 +104,13 @@ class _AuthCardState extends State<AuthCard> {
   }
 }
 
+/// Session chalu emon page e (setup) ber howar button.
+Widget logoutButton(BuildContext context) => TextButton(
+  key: const Key('auth.logout'),
+  onPressed: () => context.read<AuthBloc>().add(LogoutRequested()),
+  child: Text(context.t('admin.logout')),
+);
+
 /// Khali hole `admin.required`.
 String? Function(String?) requiredField(BuildContext context) {
   final msg = context.t('admin.required');

@@ -34,6 +34,7 @@ class _SetupPageState extends State<SetupPage> {
     if (s is! SetupRequired) return const SizedBox.shrink();
     final bloc = context.read<AuthBloc>();
     final req = requiredField(context);
+    final actions = [logoutButton(context)];
     switch (s.step) {
       case SetupStep.password:
         // field er bhul nijer lekha te, baki error.<code>
@@ -44,6 +45,7 @@ class _SetupPageState extends State<SetupPage> {
           hint: context.t('admin.setup.password_hint'),
           error: f.isEmpty ? s.error : null,
           submitLabel: context.t('admin.continue'),
+          actions: actions,
           onSubmit: () => bloc.add(PasswordSubmitted(_old.text, _new.text)),
           fields: [
             TextFormField(
@@ -79,6 +81,7 @@ class _SetupPageState extends State<SetupPage> {
           hint: context.t('admin.setup.totp_hint'),
           error: s.error,
           submitLabel: context.t('admin.continue'),
+          actions: actions,
           onSubmit: () => bloc.add(TotpEnableSubmitted(_code.text.trim())),
           fields: [
             _Copyable(
@@ -101,6 +104,8 @@ class _SetupPageState extends State<SetupPage> {
           key: const ValueKey(SetupStep.recoveryCodes),
           title: context.t('admin.setup.recovery_title'),
           hint: context.t('admin.setup.recovery_hint'),
+          error: s.error,
+          actions: actions,
           submitLabel: context.t('admin.setup.recovery_done'),
           onSubmit: () => bloc.add(RecoveryCodesSaved()),
           fields: [

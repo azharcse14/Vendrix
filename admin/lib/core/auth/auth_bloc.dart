@@ -80,6 +80,15 @@ final class SetupRequired extends AuthState {
     this.error,
   });
 
+  /// Oi dhap-i (secret, code shoho), [error] shoho.
+  SetupRequired withError(ApiError error) => SetupRequired(
+    step,
+    secret: secret,
+    otpauthUrl: otpauthUrl,
+    recoveryCodes: recoveryCodes,
+    error: error,
+  );
+
   @override
   String toString() => 'SetupRequired($step)'; // secret ar code log e na
 }
@@ -136,16 +145,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         final codes = await repo.totpEnable(e.code);
         emit(SetupRequired(SetupStep.recoveryCodes, recoveryCodes: codes));
       } on ApiError catch (err) {
-        emit(
-          _setupError(
-            err,
-            SetupRequired(
-              SetupStep.totp,
-              secret: s.secret,
-              otpauthUrl: s.otpauthUrl,
-            ),
-          ),
-        );
+        emit(_setupError(err, s));
       }
     });
     on<RecoveryCodesSaved>((_, emit) => _me(emit));
@@ -160,24 +160,20 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         await repo.logout();
       } on ApiError catch (err) {
         // shared PC: server e session chalu thakte login page dekhale porer jon oi session e dhoke
-        final s = state;
-        if (s is Authenticated && err.status != 401) {
-          return emit(Authenticated(s.staff, error: err));
-        }
+        final kept = switch (state) {
+          Authenticated s => Authenticated(s.staff, error: err),
+          SetupRequired s => s.withError(err),
+          _ => null, // TOTP: session ekhono hoy ni
+        };
+        if (kept != null && err.status != 401) return emit(kept);
       }
       emit(Unauthenticated());
     });
   }
 
   // Setup er bhul: session gele login e, na hole oi dhap e error shoho.
-  AuthState _setupError(ApiError err, SetupRequired same) => err.status == 401
-      ? Unauthenticated(error: err)
-      : SetupRequired(
-          same.step,
-          secret: same.secret,
-          otpauthUrl: same.otpauthUrl,
-          error: err,
-        );
+  AuthState _setupError(ApiError err, SetupRequired same) =>
+      err.status == 401 ? Unauthenticated(error: err) : same.withError(err);
 
   Future<void> _me(Emitter<AuthState> emit, {bool quiet = false}) async {
     try {
