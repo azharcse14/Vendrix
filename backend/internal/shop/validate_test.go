@@ -163,7 +163,8 @@ func TestSettingsValidate(t *testing.T) {
 			t.Errorf("%s nai: %s", want, s)
 		}
 	}
-	for _, no := range []string{`""`, "OTP_Mode"} {
+	// Optional string er "" bad; localized object er "" (policy en) thake.
+	for _, no := range []string{`"email"`, `"logo_key"`, `"facebook"`, `"ga4_id"`, "OTP_Mode"} {
 		if strings.Contains(s, no) {
 			t.Errorf("%s ache: %s", no, s)
 		}
