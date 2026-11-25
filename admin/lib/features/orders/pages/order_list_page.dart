@@ -140,6 +140,15 @@ class _OrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final phone = o.customerPhone ?? o.recipientPhone;
     final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    // 11.4 highlight; "deadline kache" server er tab er moto (11.7 13 vii)
+    final soon =
+        o.deliveryDeadline != null &&
+        o.deliveryDeadline!.isBefore(
+          DateTime.now().add(const Duration(hours: 24)),
+        ) &&
+        !const {'delivered', 'returned', 'cancelled'}.contains(o.displayStatus);
+    final confirm = o.status == 'pending' && o.paymentMethod == 'cod';
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -166,6 +175,34 @@ class _OrderCard extends StatelessWidget {
                       '${context.taka(o.total)} · ${context.date(o.placedAt)}',
                       style: text.bodySmall,
                     ),
+                    if (o.deliveryDeadline != null)
+                      Text(
+                        context.t('order.deadline', {
+                          'date': context.date(o.deliveryDeadline!),
+                        }),
+                        style: text.bodySmall,
+                      ),
+                    if (soon || confirm)
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
+                          if (soon)
+                            _Badge(
+                              Key('order.${o.id}.deadline_soon'),
+                              context.t('admin.orders.tab.deadline_soon'),
+                              scheme.error,
+                              scheme.onError,
+                            ),
+                          if (confirm)
+                            _Badge(
+                              Key('order.${o.id}.awaiting_confirm'),
+                              context.t('admin.orders.tab.awaiting_confirm'),
+                              scheme.secondary,
+                              scheme.onSecondary,
+                            ),
+                        ],
+                      ),
                     if (o.riskFlags?.isNotEmpty ?? false)
                       Wrap(
                         spacing: 4,
@@ -199,4 +236,25 @@ class _OrderCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Theme rong er chinho (Rule 4).
+class _Badge extends StatelessWidget {
+  final String label;
+  final Color color, onColor;
+  const _Badge(Key key, this.label, this.color, this.onColor) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(top: 4),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Text(
+      label,
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(color: onColor),
+    ),
+  );
 }

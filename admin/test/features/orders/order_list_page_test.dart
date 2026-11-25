@@ -61,4 +61,67 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.calls.last, 'GET /api/admin/orders?tab=awaiting_confirm&page=1');
   });
+
+  // 11.4: "confirm er opekkhay" (COD pending) ar "deadline kache" (< 24h, shesh hoyni) card e chinho.
+  testWidgets('card e deadline; 24h er bhetore ar COD pending e badge', (
+    tester,
+  ) async {
+    String inHours(int h) =>
+        DateTime.now().toUtc().add(Duration(hours: h)).toIso8601String();
+    Map<String, Object?> order(
+      int id, {
+      String status = 'confirmed',
+      String method = 'cod',
+      String? deadline,
+    }) => {
+      ...orderJson(id, status: status, method: method),
+      'delivery_deadline': deadline,
+    };
+    final api = FakeApi({
+      'GET /api/admin/orders': [
+        json(
+          200,
+          page([
+            order(1, deadline: inHours(5)),
+            order(2, deadline: inHours(72)),
+            order(3, status: 'delivered', deadline: inHours(-5)),
+            order(4, status: 'pending'),
+            order(5, status: 'pending', method: 'sslcommerz'),
+            order(6, deadline: inHours(-5)), // periye geche
+          ]),
+        ),
+      ],
+    });
+    await pumpPage(
+      tester,
+      BlocProvider(
+        create: (_) => OrderListBloc(api.orders)..add(OrderListStarted()),
+        child: const OrderListPage(),
+      ),
+      size: const Size(360, 3000),
+      locale: 'en',
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Delivery by'), findsNWidgets(4)); // 1, 2, 3, 6
+    Finder badge(int id, String k) => find.byKey(Key('order.$id.$k'));
+    for (final (id, deadline, confirm) in [
+      (1, true, false),
+      (2, false, false),
+      (3, false, false),
+      (4, false, true),
+      (5, false, false),
+      (6, true, false),
+    ]) {
+      expect(
+        badge(id, 'deadline_soon'),
+        deadline ? findsOneWidget : findsNothing,
+        reason: '$id',
+      );
+      expect(
+        badge(id, 'awaiting_confirm'),
+        confirm ? findsOneWidget : findsNothing,
+        reason: '$id',
+      );
+    }
+  });
 }
