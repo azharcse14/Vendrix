@@ -78,7 +78,7 @@ class _CouponDialogState extends State<_CouponDialog> {
       final p = parseTaka(s);
       return p != null && p > 0 ? p : null;
     }
-    final n = int.tryParse(s.trim());
+    final n = parseCount(s);
     return n != null && n >= 1 && n <= 100 ? n : null;
   }
 
@@ -94,8 +94,8 @@ class _CouponDialogState extends State<_CouponDialog> {
       'value': _valueOf(_value.text),
       'min_order': parseTaka(_min.text),
       'max_discount': _max.text.trim().isEmpty ? null : parseTaka(_max.text),
-      'usage_limit': limit.isEmpty ? null : int.parse(limit),
-      'per_phone_limit': int.parse(_perPhone.text.trim()),
+      'usage_limit': limit.isEmpty ? null : parseCount(limit),
+      'per_phone_limit': parseCount(_perPhone.text),
       // din na bodlale field pathai na: server ager shomoy rakhe (00:00/23:59 e bodle jeto)
       if (cp == null || _starts.text.trim() != _day(cp!.startsAt))
         'starts_at': _at(_starts, '00:00:00'),
@@ -205,12 +205,12 @@ class _CouponDialogState extends State<_CouponDialog> {
               field('usage_limit', _limit, 'admin.coupon.usage_limit', (v) {
                 final t = (v ?? '').trim();
                 if (t.isEmpty) return null;
-                final n = int.tryParse(t);
+                final n = parseCount(t);
                 if (n == null || n < 1 || n > 2147483647) return badNumber;
                 return n < used ? belowUsed : null;
               }, helper: context.plural('admin.coupon.used', used)),
               field('per_phone', _perPhone, 'admin.coupon.per_phone', (v) {
-                final n = int.tryParse((v ?? '').trim());
+                final n = parseCount(v ?? '');
                 return n != null && n >= 1 && n <= 2147483647
                     ? null
                     : badNumber;

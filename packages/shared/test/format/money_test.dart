@@ -106,4 +106,12 @@ void main() {
       }
     });
   });
+  test('parseCount: Bangla ar English digit, baki null (admin qty/gram)', () {
+    expect(parseCount(' ১২০০ '), 1200);
+    expect(parseCount('42'), 42);
+    expect(parseCount('-১'), -1);
+    for (final bad in ['', '১২.৫', 'x', '1,000']) {
+      expect(parseCount(bad), isNull, reason: bad);
+    }
+  });
 }

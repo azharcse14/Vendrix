@@ -50,7 +50,7 @@ class _EditDialogState extends State<_EditDialog> {
     if (!_form.currentState!.validate()) return;
     final changed = {
       for (final i in widget.items)
-        if (int.parse(_qty[i.id]!.text.trim()) case final q when q < i.quantity)
+        if (parseCount(_qty[i.id]!.text)! case final q when q < i.quantity)
           i.id: q,
     };
     if (changed.isEmpty) return setState(() => _noChange = true);
@@ -83,7 +83,7 @@ class _EditDialogState extends State<_EditDialog> {
                     }),
                   ),
                   validator: (v) {
-                    final n = int.tryParse((v ?? '').trim());
+                    final n = parseCount(v ?? '');
                     return n != null && n >= 0 && n <= i.quantity
                         ? null
                         : badQty;

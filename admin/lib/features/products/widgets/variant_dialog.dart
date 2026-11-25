@@ -69,7 +69,7 @@ class _VariantDialogState extends State<_VariantDialog> {
       'price': parseTaka(_price.text),
       'compare_at_price': _opt(_compare),
       'cost_price': _opt(_cost),
-      'nominal_weight_g': int.tryParse(_weight.text.trim()),
+      'nominal_weight_g': parseCount(_weight.text),
       'is_active': _active,
     });
   }
@@ -156,7 +156,7 @@ class _VariantDialogState extends State<_VariantDialog> {
                 keyboard: TextInputType.number,
                 validator: (v) {
                   final t = (v ?? '').trim();
-                  final n = int.tryParse(t);
+                  final n = parseCount(t);
                   return t.isEmpty || (n != null && n > 0 && n <= 2147483647)
                       ? null
                       : badWeight;

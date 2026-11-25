@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared/shared.dart' show parseCount;
 
 import '../../../core/l10n/locale_cubit.dart';
 import '../../../core/widgets/common.dart';
@@ -109,7 +110,7 @@ class _FilterState extends State<_Filter> {
     if (!_form.currentState!.validate()) return;
     widget.c.apply((
       action: _or(_action),
-      staffId: int.tryParse(_staff.text.trim()),
+      staffId: parseCount(_staff.text),
       from: _or(_from),
       to: _or(_to),
     ));
@@ -153,7 +154,7 @@ class _FilterState extends State<_Filter> {
               ),
               validator: (v) {
                 final t = (v ?? '').trim();
-                final n = int.tryParse(t);
+                final n = parseCount(t);
                 return t.isEmpty || (n != null && n > 0) ? null : badNumber;
               },
             ),

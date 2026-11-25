@@ -190,6 +190,32 @@ void main() {
       );
     });
 
+    testWidgets('Bangla digit er gram neya hoy', (tester) async {
+      final api = FakeApi({
+        'GET /api/admin/orders/1': [json(200, packOrder)],
+        'POST /api/admin/fulfillments/10/pack': [
+          json(200, {'status': 'packed', 'display_status': 'packed'}),
+        ],
+      });
+      await pumpPage(
+        tester,
+        BlocProvider(
+          create: (_) => PackCubit(api.orders, 1, 10)..load(),
+          child: const PackPage(),
+        ),
+        size: const Size(360, 740),
+      );
+      await tester.enterText(find.byKey(const Key('pack.item.2')), '১০৫০');
+      await tester.tap(find.byKey(const Key('pack.submit')));
+      await tester.pumpAndSettle();
+      expect(
+        (api.bodies['POST /api/admin/fulfillments/10/pack']! as Map)['items'],
+        [
+          {'item_id': 2, 'packed_weight_g': 1050},
+        ],
+      );
+    });
+
     testWidgets('gram khali hole submit na (validation)', (tester) async {
       final api = FakeApi({
         'GET /api/admin/orders/1': [json(200, packOrder)],

@@ -21,7 +21,7 @@ const _maxQty = 1000000; // inventory handler er maxQty
 String? _orNull(String s) => s.trim().isEmpty ? null : s.trim();
 
 int? _qty(String? v) {
-  final n = int.tryParse((v ?? '').trim());
+  final n = parseCount(v ?? '');
   return n != null && n >= 1 && n <= _maxQty ? n : null;
 }
 

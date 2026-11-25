@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared/shared.dart' show parseCount;
 
 import '../../../core/l10n/locale_cubit.dart';
 import '../../../core/widgets/error_retry.dart';
@@ -29,7 +30,7 @@ class _PackPageState extends State<PackPage> {
   }
 
   Map<int, int> get _weights => {
-    for (final e in _grams.entries) e.key: int.parse(e.value.text),
+    for (final e in _grams.entries) e.key: parseCount(e.value.text)!,
   };
 
   void _submit() {
@@ -108,7 +109,11 @@ class _PackPageState extends State<PackPage> {
                               ),
                               keyboardType: TextInputType.number,
                               inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
+                                FilteringTextInputFormatter.allow(
+                                  RegExp(
+                                    r'[0-9\u09E6-\u09EF]',
+                                  ), // ASCII ar Bangla digit
+                                ),
                               ],
                               decoration: InputDecoration(
                                 labelText:
@@ -119,7 +124,7 @@ class _PackPageState extends State<PackPage> {
                                 suffixText: context.t('admin.pack.grams'),
                               ),
                               validator: (v) {
-                                final g = int.tryParse(v ?? '');
+                                final g = parseCount(v ?? '');
                                 return g == null || g < 1 || g > 1000000
                                     ? invalid
                                     : null;

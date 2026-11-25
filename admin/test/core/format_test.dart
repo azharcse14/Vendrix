@@ -97,6 +97,17 @@ void main() {
     }
   });
 
+  test('form er shonkhya parseCount diye (Bangla digit)', () {
+    final bad = [
+      for (final f in Directory('lib/features').listSync(recursive: true))
+        if (f is File &&
+            RegExp(r'(pages|widgets)/').hasMatch(f.path) &&
+            RegExp(r'int\.(try)?[pP]arse').hasMatch(f.readAsStringSync()))
+          f.path,
+    ];
+    expect(bad, isEmpty);
+  });
+
   test('tarikh er hint translation key theke (Rule 4)', () {
     final bad = [
       for (final f in Directory('lib/features').listSync(recursive: true))

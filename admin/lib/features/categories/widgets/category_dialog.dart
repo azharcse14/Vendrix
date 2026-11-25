@@ -50,7 +50,7 @@ class _CategoryDialogState extends State<_CategoryDialog> {
       'name': {'bn': _bn.text.trim(), 'en': _en.text.trim()},
       'slug': _slugC.text.trim(),
       'parent_id': _parent,
-      'sort_order': int.parse(_sort.text.trim()),
+      'sort_order': parseCount(_sort.text),
       'is_active': _active,
     });
   }
@@ -130,7 +130,7 @@ class _CategoryDialogState extends State<_CategoryDialog> {
                   labelText: context.t('admin.sort_order'),
                 ),
                 validator: (v) {
-                  final n = int.tryParse((v ?? '').trim());
+                  final n = parseCount(v ?? '');
                   return n != null && n.abs() <= 2147483647 ? null : badNumber;
                 },
               ),

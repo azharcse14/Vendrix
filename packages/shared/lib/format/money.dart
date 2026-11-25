@@ -59,13 +59,18 @@ int? discountPercent(int price, int? compareAt) {
 
 final _takaInput = RegExp(r'^(\d{0,12})(?:\.(\d{1,2}))?$');
 
+// Bangla digit (০–৯) → ASCII; baki okkhor hubohu.
+String _asciiDigits(String s) => String.fromCharCodes([
+  for (final c in s.runes) c >= 0x09E6 && c <= 0x09EF ? c - 0x09E6 + 0x30 : c,
+]);
+
+/// Form e lekha purno shonkhya (qty, gram, limit; Bangla digit o) → `int`; bhul ba khali hole `null`.
+int? parseCount(String s) => int.tryParse(_asciiDigits(s.trim()));
+
 /// Form e lekha taka (`120.50`, `১২০.৫০`, `1,25,000`) → poisha `int`; string diye, `double` na. Khali, negative,
 /// 2 er beshi doshomik ba bhul lekha hole `null` (admin form, Rule 1: hishab na, shudhu input).
 int? parseTaka(String s) {
-  final t = String.fromCharCodes([
-    for (final c in s.trim().replaceAll(',', '').runes)
-      c >= 0x09E6 && c <= 0x09EF ? c - 0x09E6 + 0x30 : c,
-  ]);
+  final t = _asciiDigits(s.trim().replaceAll(',', ''));
   final m = _takaInput.firstMatch(t);
   if (m == null || t.isEmpty || t == '.') return null;
   final whole = m[1]!.isEmpty ? 0 : int.parse(m[1]!);
