@@ -3,7 +3,7 @@
 Design: Section 11 (11.1 route, 11.2 role, 11.3 code er niyom, 11.4 screen, 11.5 mobile, 11.6 print, 11.7 item 10 Flutter setup); shathe 1.4 (Rule 4, 13, 15), 2.3 (Dart package), 4.5, 4.6, 9.7 (Flutter theme), 9.8 (l10n), 13.3 (admin CSP `'wasm-unsafe-eval'`, `no-cache`) (file: [01](../design/01-overview.md), [02](../design/02-tech-stack.md), [04](../design/04-repo-structure.md), [09](../design/09-theme-l10n.md), [11](../design/11-admin.md), [13](../design/13-infra-ops.md), [15](../design/15-milestones.md))
 Branch: main
 
-**Obostha: cholche** (step 1, 2, 4, 6 shesh 17 November 2026; browser test ekhon chole, Safari step 3, 5, 7 alada agent kore; porer step 8). Plan user approve korechen 16 November 2026 (M7 plan er step 15–19, launch er screen age; decision 11.7). [M7a](M7a.md) shesh na hole shuru na (API ar shared repository M7a te).
+**Obostha: cholche** (step 1, 2, 4, 6, 8 shesh 17 November 2026; step 9 er review ar finding fix 25 November 2026, `make check` green baki; Safari step 3, 5, 7 alada agent). Plan user approve korechen 16 November 2026 (M7 plan er step 15–19, launch er screen age; decision 11.7). [M7a](M7a.md) shesh na hole shuru na (API ar shared repository M7a te).
 
 ## Scope (15 er row theke)
 - **Already ache** (M7a shesh hole): shob admin API (`/api/admin/*`, role ar vendor scope), shared admin model ar repository (`ApiClient.multipart`; catalog e shudhu chobi, product/variant/category CRUD er repository ar model step 4 e, M7a step 13 decision), print page, `img.localhost`, dev seed (batch, `staff` user, coupon). Flutter 3.47.9 (Dart 3.13.7) Mac e fvm: `~/fvm/versions/3.47.9/bin` (Homebrew 3.50 na; 16.1 v1.49).
@@ -63,6 +63,17 @@ Protiti step ek commit (ba test + code duita), por `make quick-check`. Widget/bl
 - [x] **8. Feature doc**: `admin-app.md` notun, baki milano. Commit `docs(M7b): feature doc`.
   - Hoyeche (17 November 2026): `admin-app.md` code er sathe milano ("Niyom ar tar test" e auth/permission er test naam hubohu: `canOpen ${e.key} (11.2)`, `prothom login: ...`, `shuru: ...`, `logout: ...` puro naam; recovery code `toString` test e, temp_token/secret er `toString` code e); `README.md` (admin row obostha, admin code map e `core/auth`/`core/widgets` ar `features/<screen>`, fulfillment row e admin screen link), `api-client.md` (item 10: admin `SessionClient`, `registerServices` er 10 repository), `l10n.md` (admin `LocaleCubit`/`L10n`, `admin.*`, Rule 4 check; code map row), `theme.md` (code map e `buildTheme`/`ThemeCubit`), `coupon.md`, `delivery-zone.md`, `audit.md`, `fulfillment.md`, `admin-api.md`, `inventory.md`, `catalog.md`, `media.md`, `auth.md` e admin screen er link. Code bodol na; gap pawa jay ni. `go test ./internal/docsync`, `make quick-check` green.
 - [ ] **9.** `make check` green (Flutter shoho); `security-reviewer` (cookie/CORS, CSP, token localStorage e na, role UI vs backend) ar `design-reviewer` (11, 9.7, 9.8, 1.4 Rule 4); finding thik ba karon; acceptance ☑. Commit `fix(M7b): review fix` (dorkar hole).
+  - Review (25 November 2026): security high 0, medium 1, low 4; design high 0, medium 7, low 17. Fix (age fail kora test, tarpor fix):
+    - Security M1 CSP + `Referrer-Policy` `d73ccde`; L4 log `q` `96716d6` (design v1.51); L1 setup logout `0f3272b`; L2 `SessionCheckFailed` `ec58874`; L3 (design M3 shoho) refetch `205ae57`.
+    - Design M1 recipient phone `ad78332`; M2 pack form `599d93a`; M3 `205ae57`; M4 deadline badge `3f3517d`; M5 tarikh filter `be3eac3`; M7 shipment confirm `f7486e7`.
+    - Low: L1–L4 `5714e84`; L5, L7 `0041534` (icon placeholder, asol logo M12 er age); L8 `d17224a` (step 6 er "form puro object PATCH" er bodol: edit e na-bodla din jay na); L9, L10 `efa7809`; L11, L12 `46a391d`; L13 `459c2d7`; L14 `eccf485`; L16, L17 ei doc commit.
+    - "Defer lekha pai ni": tracking code bodol, `carrier_fee`, pick list area, risk flag/cancel karon thik `be4fc14`.
+  - Defer (Claude decide (advisor), user bodlate paren):
+    - M6: order detail e shipment/refund M10 step 8 / M11 step 19 e (16.1, v1.52); pending refund totodin UI te nai. Oi plan e shipment `{carrier, tracking, status, cod_amount}` o jog korte hobe.
+    - L6: heading font (9.7) ar shop radius M8 step 11 e; ekhon organic preset, radius 14.
+    - L15: vendor_owner er `/coupons`, `/staff` (API 403) ar category er new/edit/delete button lukano MV te (11.2); MV porjonto vendor staff banano jay na.
+    - Inventory: `low=1` ar `next_expiry` ache; expiring filter/list (dashboard er link shoho) M11 step 16 e (11.7 item 1, 3; tokhon `design-change`).
+  - Jana (finding er baire): login/TOTP er request nijei timeout hole login page ashe (cookie pore bosle reload e dhora pore); thik kora hoyni.
 - [ ] **10. Report** ar `docs/STATUS.md` (M7b shesh, porer kaj M8). Commit `docs(M7b): report`.
 
 ## Report

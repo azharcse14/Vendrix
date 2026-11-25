@@ -77,6 +77,8 @@ GoRouter buildRouter(AuthBloc auth) => GoRouter(
 
 **Order detail**: item (snapshot), total er bhag, status history, allowed transition er button (backend er `CanTransitionOrder`/`CanTransitionFulfillment` er moto; marketplace e fulfillment onujayi bhag kore), note, shipment, refund, print. Online unpaid order e "Confirm" button nai (`payment_required`).
 
+v1.52 (M7b review, Claude decide (advisor), user bodlate paren): order list er card e confirm/cancel button nai, detail e (card tap e khole; bhul tap e confirm/cancel na). Order detail e shipment ar refund er bhag M10/M11 e (16.1); totodin pending refund admin UI te nai, active shipment `/shipments` e.
+
 **Packing**: ajker pick list, order dhore pack, ojon-variable item e asol ojon input (gram), shob pack hole "Packed". Batch automatic (FIFO), staff dekhte pay kon batch.
 
 **Theme editor**: bame preset, 5 ta color picker, font dropdown (Bangla sample lekha shoho), radius slider; dane live preview (product card, header, button) **mobile/desktop toggle** shoho; contrast warning shathe shathe; "Draft save", "Preview website e", "Publish", "History/rollback".
