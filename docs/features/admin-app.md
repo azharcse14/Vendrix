@@ -78,7 +78,7 @@ Ei kram e poro:
 | `admin/web/index.html`, `manifest.json`, `favicon.png`, `icons/` | Tab er title "Vendrix Admin", organic rong er icon |
 | `scripts/admin.sh`, `make admin` | Release build (`--no-web-resources-cdn`, same-origin) |
 | `infra/caddy/Caddyfile.local` → `admin.localhost` | `admin/build/web` + `/api` → `LOCAL_API`, CSP |
-| `infra/caddy/Caddyfile` → `admin.tomarshop.com` | Production: `/srv/admin`, 13.3 er CSP, `Referrer-Policy` |
+| `infra/caddy/Caddyfile` → `{$ADMIN_DOMAIN}` | Production: `/srv/admin`, 13.3 er CSP (`API_DOMAIN`, `IMAGE_DOMAIN` env), `Referrer-Policy`, HSTS, `index.html`/JS (deep link shoho) `no-cache`; proman `scripts/caddy-test.sh` |
 
 ## Niyom ar tar test
 

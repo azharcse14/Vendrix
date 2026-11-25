@@ -62,10 +62,12 @@ admin.localhost {
       X-Content-Type-Options nosniff
       Referrer-Policy strict-origin-when-cross-origin
     }
-    @app path / /index.html /flutter_bootstrap.js /main.dart.js /flutter_service_worker.js
-    header @app Cache-Control "no-cache"
     root * admin/build/web
-    try_files {path} /index.html
-    file_server
+    @app path / /index.html /flutter_bootstrap.js /main.dart.js /flutter_service_worker.js
+    route {
+      try_files {path} /index.html
+      header @app Cache-Control "no-cache"   # try_files er por, tai deep link (/orders) o
+      file_server
+    }
   }
 }

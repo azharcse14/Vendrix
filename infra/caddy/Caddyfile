@@ -1,8 +1,14 @@
-# Vendrix er Caddy (design 13.3). CF_IP_RANGES env e Cloudflare er IPv4/IPv6 range (space diye).
-# Shop er nijer domain (jemon sobujbazar.com) tomarshop.com er block er moto; www Caddy 301 diye apex e pathay.
+# Vendrix er Caddy (design 13.3). Proman: scripts/caddy-test.sh. Env:
+#   CF_IP_RANGES   Cloudflare er IPv4/IPv6 range (space diye)
+#   SHOP_DOMAIN    shop er apex domain; www Caddy 301 diye apex e pathay
+#   API_DOMAIN, ADMIN_DOMAIN
+#   IMAGE_DOMAIN   chobir (R2 public) domain, shudhu admin er CSP e
+#   HSTS_MAX_AGE   second; na dile 300 (staging), production e 31536000
+#   ORIGIN_CERT, ORIGIN_KEY   na dile /etc/caddy/origin.{pem,key}
 {
   servers {
-    trusted_proxies static {$CF_IP_RANGES}   # Cloudflare er IPv4/IPv6 range (13.5)
+    # default ta ichchha kore bhul CIDR: env na thakle config fail, na hole sob customer Cloudflare er IP te dekha jeto
+    trusted_proxies static {$CF_IP_RANGES:CF_IP_RANGES-env-nai}   # Cloudflare er IPv4/IPv6 range (13.5)
     client_ip_headers CF-Connecting-IP
   }
   log {                               # error log o request uri dey (upstream down hole): token ar q muche
@@ -30,40 +36,51 @@
   }
 }
 (origin_tls) {
-  tls /etc/caddy/origin.pem /etc/caddy/origin.key   # Cloudflare origin certificate
+  tls {$ORIGIN_CERT:/etc/caddy/origin.pem} {$ORIGIN_KEY:/etc/caddy/origin.key}   # Cloudflare origin certificate
+}
+(security_headers) {
+  # includeSubDomains/preload na: onno subdomain https e atke jabe, preload ferano kothin
+  header Strict-Transport-Security "max-age={$HSTS_MAX_AGE:300}"   # default choto: bhule gele browser e lomba pin hoy na
+  header >X-Content-Type-Options nosniff   # `>`: upstream nijei dileo header ekbar
 }
 (app_proxy) {
   header_up X-Real-IP {client_ip}    # Cloudflare theke ashle CF-Connecting-IP, na hole connection er IP
   header_up -X-Client-IP             # client nije boshate parbe na (3.2)
   header_up -X-Internal-Auth
 }
-www.tomarshop.com {
+www.{$SHOP_DOMAIN} {
   import origin_tls
-  redir https://tomarshop.com{uri} permanent
+  import security_headers
+  redir https://{$SHOP_DOMAIN}{uri} permanent
 }
-tomarshop.com {                       # shop er nijer domain (jemon sobujbazar.com) holeo ekoi
+{$SHOP_DOMAIN} {
   import origin_tls
+  import security_headers
   import no_token_log
   reverse_proxy 127.0.0.1:8081 {      # Jaspr server
     import app_proxy
   }
 }
-api.tomarshop.com {
+{$API_DOMAIN} {
   import origin_tls
+  import security_headers
   reverse_proxy 127.0.0.1:8080 {      # Go API
     import app_proxy
   }
 }
-admin.tomarshop.com {
+{$ADMIN_DOMAIN} {
   import origin_tls
+  import security_headers
+  vars image_domain {$IMAGE_DOMAIN}   # env khali hole config fail; na hole CSP e chupchap khali `https://`
   header {
-    Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://api.tomarshop.com; img-src 'self' data: blob: https://img.tomarshop.com; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"   # CanvasKit wasm (13.3); domain M12 e asol diye milao
-    X-Content-Type-Options nosniff
+    Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://{$API_DOMAIN}; img-src 'self' data: blob: https://{$IMAGE_DOMAIN}; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"   # CanvasKit wasm (13.3)
     Referrer-Policy strict-origin-when-cross-origin
   }
-  @app path / /index.html /flutter_bootstrap.js /main.dart.js
-  header @app Cache-Control "no-cache"   # deploy er por purono JS na
   root * /srv/admin                   # flutter build web er output
-  try_files {path} /index.html
-  file_server
+  @app path / /index.html /flutter_bootstrap.js /main.dart.js
+  route {
+    try_files {path} /index.html
+    header @app Cache-Control "no-cache"   # deploy er por purono JS na; try_files er por, tai /orders er moto deep link o
+    file_server
+  }
 }
