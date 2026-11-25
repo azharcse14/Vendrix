@@ -68,7 +68,7 @@ class InventoryPage extends StatelessWidget {
                         if (v.nextExpiry != null)
                           Text(
                             context.t('admin.inventory.expiry', {
-                              'date': v.nextExpiry!,
+                              'date': context.day(v.nextExpiry!),
                             }),
                           ),
                       ],

@@ -97,10 +97,11 @@ class CustomersPage extends StatelessWidget {
                     subtitle: Text(
                       [
                         cu.phone,
-                        context.t('admin.customer.orders', {
-                          'n': context.count(cu.orderCount ?? 0),
-                          'amount': context.taka(cu.orderTotal ?? 0),
-                        }),
+                        context.plural(
+                          'admin.customer.orders',
+                          cu.orderCount ?? 0,
+                          {'amount': context.taka(cu.orderTotal ?? 0)},
+                        ),
                         if (cu.blocked) context.t('admin.customer.is_blocked'),
                       ].join(' · '),
                     ),

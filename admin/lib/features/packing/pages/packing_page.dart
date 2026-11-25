@@ -27,7 +27,12 @@ class PackingPage extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(list.date, style: text.titleMedium)),
+                  Expanded(
+                    child: Text(
+                      context.day(list.date),
+                      style: text.titleMedium,
+                    ),
+                  ),
                   OutlinedButton.icon(
                     key: const Key('pick.print'),
                     onPressed: c.print,

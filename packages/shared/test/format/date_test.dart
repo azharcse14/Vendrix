@@ -35,6 +35,16 @@ void main() {
         '27 October 2026',
       );
     });
+    test('time: true hole shop er shomoy shoho (audit, history)', () {
+      expect(
+        formatDate(utc, uiLocale: 'en', banglaDigits: true, time: true),
+        '27 October 2026, 2:00 AM',
+      );
+      expect(
+        formatDate(utc, uiLocale: 'bn', banglaDigits: true, time: true),
+        startsWith('২৭ অক্টোবর ২০২৬, ২:০০'),
+      );
+    });
     test('ochena timezone e error', () {
       expect(
         () => formatDate(

@@ -99,7 +99,7 @@ class VariantStockPage extends StatelessWidget {
                     if (b.expiryDate != null)
                       Text(
                         context.t('admin.inventory.expiry', {
-                          'date': b.expiryDate!,
+                          'date': context.day(b.expiryDate!),
                         }),
                       ),
                     if (b.costPrice != null)
@@ -124,7 +124,7 @@ class VariantStockPage extends StatelessWidget {
                   '${context.t('admin.reason.${m.reason}')}',
                 ),
                 subtitle: Text(
-                  [context.date(m.createdAt), ?m.note].join(' · '),
+                  [context.dateTime(m.createdAt), ?m.note].join(' · '),
                 ),
               ),
           ],

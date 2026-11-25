@@ -40,7 +40,7 @@ class AuditPage extends StatelessWidget {
                       [
                         e.staffName ?? context.t('admin.audit.system'),
                         '${e.entityType} ${e.entityId ?? ''}'.trim(),
-                        context.date(e.createdAt),
+                        context.dateTime(e.createdAt),
                         ?e.ip,
                       ].join(' · '),
                     ),

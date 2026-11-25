@@ -176,7 +176,7 @@ class _Detail extends StatelessWidget {
             dense: true,
             contentPadding: EdgeInsets.zero,
             title: Text(context.t('order.status.${h.toStatus}')),
-            subtitle: Text([context.date(h.at), ?h.note].join(' · ')),
+            subtitle: Text([context.dateTime(h.at), ?h.note].join(' · ')),
           ),
         if (shop) ...[
           const Divider(height: 32),
@@ -187,7 +187,7 @@ class _Detail extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               leading: Icon(n.kind == 'call' ? Icons.call : Icons.notes),
               title: Text(n.note),
-              subtitle: Text(context.date(n.createdAt)),
+              subtitle: Text(context.dateTime(n.createdAt)),
             ),
           Wrap(
             spacing: 8,

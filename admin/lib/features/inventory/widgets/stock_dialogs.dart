@@ -123,14 +123,14 @@ class _BatchDialogState extends State<_BatchDialog> {
                 'harvest',
                 _harvest,
                 'admin.stock.harvest_date',
-                hint: 'YYYY-MM-DD',
+                hint: context.t('admin.date_hint'),
                 validator: date,
               ),
               field(
                 'expiry',
                 _expiry,
                 'admin.stock.expiry_date',
-                hint: 'YYYY-MM-DD',
+                hint: context.t('admin.date_hint'),
                 validator: (v) {
                   final e = date(v);
                   final h = _harvest.text.trim();

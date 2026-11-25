@@ -116,6 +116,7 @@ class _CouponDialogState extends State<_CouponDialog> {
     final badDate = context.t('admin.date_invalid');
     final badRange = context.t('admin.coupon.dates_invalid');
     final used = cp?.usedCount ?? 0;
+    final dateHint = context.t('admin.date_hint');
     String? date(String? v) {
       final t = (v ?? '').trim();
       return t.isEmpty || validDate(t) ? null : badDate;
@@ -128,6 +129,7 @@ class _CouponDialogState extends State<_CouponDialog> {
       String? Function(String?) validator, {
       bool enabled = true,
       String? helper,
+      String? hint,
     }) => TextFormField(
       key: Key('coupon.$key'),
       controller: c,
@@ -135,6 +137,7 @@ class _CouponDialogState extends State<_CouponDialog> {
       decoration: InputDecoration(
         labelText: context.t(label),
         helperText: helper,
+        hintText: hint,
       ),
       validator: validator,
     );
@@ -196,39 +199,43 @@ class _CouponDialogState extends State<_CouponDialog> {
                 final p = parseTaka(t);
                 return t.isEmpty || (p != null && p > 0) ? null : badTaka;
               }),
-              field(
-                'usage_limit',
-                _limit,
-                'admin.coupon.usage_limit',
-                (v) {
-                  final t = (v ?? '').trim();
-                  if (t.isEmpty) return null;
-                  final n = int.tryParse(t);
-                  if (n == null || n < 1 || n > 2147483647) return badNumber;
-                  return n < used ? belowUsed : null;
-                },
-                helper: context.t('admin.coupon.used', {
-                  'n': context.count(used),
-                }),
-              ),
+              field('usage_limit', _limit, 'admin.coupon.usage_limit', (v) {
+                final t = (v ?? '').trim();
+                if (t.isEmpty) return null;
+                final n = int.tryParse(t);
+                if (n == null || n < 1 || n > 2147483647) return badNumber;
+                return n < used ? belowUsed : null;
+              }, helper: context.plural('admin.coupon.used', used)),
               field('per_phone', _perPhone, 'admin.coupon.per_phone', (v) {
                 final n = int.tryParse((v ?? '').trim());
                 return n != null && n >= 1 && n <= 2147483647
                     ? null
                     : badNumber;
               }),
-              field('starts', _starts, 'admin.coupon.starts', date),
-              field('expires', _expires, 'admin.coupon.expires', (v) {
-                final bad = date(v);
-                if (bad != null) return bad;
-                final s = _starts.text.trim(), e = (v ?? '').trim();
-                return s.isNotEmpty &&
-                        e.isNotEmpty &&
-                        validDate(s) &&
-                        s.compareTo(e) > 0
-                    ? badRange
-                    : null;
-              }),
+              field(
+                'starts',
+                _starts,
+                'admin.coupon.starts',
+                date,
+                hint: dateHint,
+              ),
+              field(
+                'expires',
+                _expires,
+                'admin.coupon.expires',
+                hint: dateHint,
+                (v) {
+                  final bad = date(v);
+                  if (bad != null) return bad;
+                  final s = _starts.text.trim(), e = (v ?? '').trim();
+                  return s.isNotEmpty &&
+                          e.isNotEmpty &&
+                          validDate(s) &&
+                          s.compareTo(e) > 0
+                      ? badRange
+                      : null;
+                },
+              ),
               SwitchListTile(
                 key: const Key('coupon.active'),
                 contentPadding: EdgeInsets.zero,

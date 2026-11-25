@@ -49,4 +49,22 @@ extension L10n on BuildContext {
   /// Tarikh shop er timezone e.
   String date(DateTime d) =>
       formatDate(d, uiLocale: watch<LocaleCubit>().state, banglaDigits: true);
+
+  /// Tarikh ar shomoy (history, audit: kram bojha lage).
+  String dateTime(DateTime d) => formatDate(
+    d,
+    uiLocale: watch<LocaleCubit>().state,
+    banglaDigits: true,
+    time: true,
+  );
+
+  /// API er din `YYYY-MM-DD` (shop timezone er din, tai +06:00 e pora).
+  String day(String ymd) => date(DateTime.parse('${ymd}T00:00:00+06:00'));
+
+  /// `key.one`/`key.other` (9.8); `{n}` = [n] locale er digit e.
+  String plural(String key, int n, [Map<String, Object> args = const {}]) =>
+      _translators[watch<LocaleCubit>().state]!.plural(key, n, {
+        'n': count(n),
+        ...args,
+      });
 }
