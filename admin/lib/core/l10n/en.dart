@@ -4,6 +4,7 @@ const messages = {
   'admin.language':
       'বাংলা', // rule4:ok bhasha bodoler button e onno bhashar naam
   'admin.logout': 'Log out',
+  'admin.logout_failed': 'Could not log out. Try again.',
   'admin.continue': 'Continue',
   'admin.required': 'Required',
   'admin.not_found': 'Page not found',

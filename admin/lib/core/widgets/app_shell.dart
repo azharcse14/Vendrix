@@ -58,7 +58,7 @@ class AppShell extends StatelessWidget {
       (r) => r == '/' ? location == '/' : location.startsWith(r),
     );
     final wide = MediaQuery.sizeOf(context).width >= 600;
-    return Scaffold(
+    final shell = Scaffold(
       appBar: AppBar(
         title: Text(
           current < 0
@@ -126,6 +126,18 @@ class AppShell extends StatelessWidget {
               ],
             )
           : child,
+    );
+    // listener e context.t (watch) chole na
+    final logoutFailed = context.t('admin.logout_failed');
+    // Authenticated e error shudhu logout fail e ashe
+    return BlocListener<AuthBloc, AuthState>(
+      listener: (context, s) {
+        if (s is Authenticated && s.error != null) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(logoutFailed)));
+        }
+      },
+      child: shell,
     );
   }
 }

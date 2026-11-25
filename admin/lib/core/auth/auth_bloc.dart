@@ -84,10 +84,11 @@ final class SetupRequired extends AuthState {
   String toString() => 'SetupRequired($step)'; // secret ar code log e na
 }
 
-/// Active session.
+/// Active session; [error] logout fail er karon.
 final class Authenticated extends AuthState {
   final StaffProfile staff;
-  Authenticated(this.staff);
+  final ApiError? error;
+  Authenticated(this.staff, {this.error});
 }
 
 /// App-wide login (11.3). Server e session `__Host-asid` cookie; ekhane token nai.
@@ -157,8 +158,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<LogoutRequested>((_, emit) async {
       try {
         await repo.logout();
-      } on ApiError {
-        // session already nai ba network: local e logout-i
+      } on ApiError catch (err) {
+        // shared PC: server e session chalu thakte login page dekhale porer jon oi session e dhoke
+        final s = state;
+        if (s is Authenticated && err.status != 401) {
+          return emit(Authenticated(s.staff, error: err));
+        }
       }
       emit(Unauthenticated());
     });

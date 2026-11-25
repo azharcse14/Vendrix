@@ -3,6 +3,7 @@ const messages = {
   'admin.title': 'অ্যাডমিন',
   'admin.language': 'English', // bhasha bodoler button e onno bhashar naam
   'admin.logout': 'লগ আউট',
+  'admin.logout_failed': 'লগ আউট হয়নি। আবার চেষ্টা করুন।',
   'admin.continue': 'এগিয়ে যান',
   'admin.required': 'এটি দিতে হবে',
   'admin.not_found': 'পাতাটি পাওয়া যায়নি',

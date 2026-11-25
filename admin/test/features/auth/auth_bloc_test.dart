@@ -257,10 +257,10 @@ void main() {
     expect(s.step, SetupStep.totp);
   });
 
-  test('logout: API fail holeo Unauthenticated', () async {
+  test('logout: 401 (session already nai) hole Unauthenticated', () async {
     final api = FakeApi({
       'GET /api/admin/me': [json(200, me)],
-      'POST /api/admin/auth/logout': [err(500, 'internal')],
+      'POST /api/admin/auth/logout': [err(401, 'unauthorized')],
     });
     final b = api.bloc()..add(AuthStarted());
     await b.stream.first;
@@ -269,4 +269,54 @@ void main() {
     expect(s.error, isNull);
     expect(api.calls.last, 'POST /api/admin/auth/logout');
   });
+
+  // Shared PC: server e session chalu thakle login page dekhano bhul (porer jon A hoye dhuke).
+  for (final (status, code) in [(500, 'internal'), (0, 'network_error')]) {
+    test('logout: $status $code e Authenticated thake, error shoho', () async {
+      final api = FakeApi({
+        'GET /api/admin/me': [json(200, me)],
+        'POST /api/admin/auth/logout': [
+          status == 0
+              ? http.Response('', 200) // niche MockClient throw
+              : err(status, code),
+        ],
+      });
+      final b = AuthBloc(
+        AdminAuthRepository(
+          ApiClient(
+            Uri.parse('https://api.test'),
+            MockClient((req) async {
+              final key = '${req.method} ${req.url.path}';
+              api.calls.add(key);
+              if (status == 0 && key == 'POST /api/admin/auth/logout') {
+                throw http.ClientException('offline');
+              }
+              return api.routes[key]!.first;
+            }),
+          ),
+        ),
+      )..add(AuthStarted());
+      await b.stream.first;
+      b.add(LogoutRequested());
+      final s = await b.stream.first as Authenticated;
+      expect(s.staff.email, 'owner@example.com');
+      expect(s.error?.code, code);
+    });
+  }
+
+  test(
+    'TOTP theke ferot (session nai): logout fail holeo Unauthenticated',
+    () async {
+      final api = FakeApi({
+        'POST /api/admin/auth/login': [
+          json(200, {'totp_required': true, 'temp_token': 'tt'}),
+        ],
+        'POST /api/admin/auth/logout': [err(500, 'internal')],
+      });
+      final b = api.bloc()..add(LoginSubmitted('s', 'e@x.com', 'p'));
+      expect(await b.stream.first, isA<TotpRequired>());
+      b.add(LogoutRequested());
+      expect(await b.stream.first, isA<Unauthenticated>());
+    },
+  );
 }

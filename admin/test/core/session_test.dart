@@ -1,8 +1,10 @@
 import 'package:admin/core/auth/auth_bloc.dart';
 import 'package:admin/core/auth/session_client.dart';
+import 'package:admin/core/l10n/locale_cubit.dart';
 import 'package:admin/core/widgets/app_shell.dart';
 import 'package:admin/router.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
@@ -67,6 +69,39 @@ void main() {
       expect((auth.state as Unauthenticated).error, isNull);
     },
   );
+
+  testWidgets('logout fail hole shell e bhul dekhay, login e jay na', (
+    tester,
+  ) async {
+    final api = FakeApi({
+      'GET /api/admin/me': [
+        json(200, {
+          'name': 'N',
+          'email': 'e@x.com',
+          'role': 'owner',
+          'vendor_id': null,
+        }),
+      ],
+      'POST /api/admin/auth/logout': [err(500, 'internal')],
+    });
+    final auth = AuthBloc(AdminAuthRepository(api.client));
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<AuthBloc>.value(value: auth..add(AuthStarted())),
+          BlocProvider(create: (_) => LocaleCubit()),
+        ],
+        child: const MaterialApp(
+          home: AppShell(location: '/', child: SizedBox()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('লগ আউট'));
+    await tester.pumpAndSettle();
+    expect(auth.state, isA<Authenticated>());
+    expect(find.text('লগ আউট হয়নি। আবার চেষ্টা করুন।'), findsOneWidget);
+  });
 
   group('menu (11.2, canOpen)', () {
     for (final (role, want, hidden) in [
