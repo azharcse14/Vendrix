@@ -21,6 +21,9 @@ ThemeData buildTheme(Map<String, String> tokens, {double radius = 14}) {
       onPrimary: t['on-primary']!,
       secondary: t['accent']!,
       onSecondary: t['on-accent']!,
+      // selected chip, rail indicator (9.5); na dile Material accent boshay
+      secondaryContainer: t['tint'],
+      onSecondaryContainer: t['text'],
       surface: t['background']!,
       onSurface: t['text']!,
       onSurfaceVariant: t['text-muted']!,
