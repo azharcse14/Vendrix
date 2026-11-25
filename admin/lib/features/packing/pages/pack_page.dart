@@ -80,73 +80,79 @@ class _PackPageState extends State<PackPage> {
           ),
           PackReady() => Form(
             key: _form,
-            child: ListView(
+            // lazy list na: screen er bairer field unmount hole validate dhore na
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  context.t('order.title', {'number': s.order.orderNumber}),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                Text(
-                  '${s.order.recipientName} · ${s.order.area}, ${s.order.district}',
-                ),
-                const SizedBox(height: 12),
-                for (final i in s.fulfillment.items.where(
-                  (i) => i.status == 'active',
-                ))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: i.variableWeight
-                        ? TextFormField(
-                            key: Key('pack.item.${i.id}'),
-                            controller: _grams.putIfAbsent(
-                              i.id,
-                              TextEditingController.new,
-                            ),
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            decoration: InputDecoration(
-                              labelText:
-                                  '${context.text(i.productName)} (${context.text(i.variantLabel)})',
-                              helperText: context.t('admin.pack.ordered', {
-                                'n': context.count(i.orderedWeightG ?? 0),
-                              }),
-                              suffixText: context.t('admin.pack.grams'),
-                            ),
-                            validator: (v) {
-                              final g = int.tryParse(v ?? '');
-                              return g == null || g < 1 || g > 1000000
-                                  ? invalid
-                                  : null;
-                            },
-                          )
-                        : ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.check_box_outline_blank),
-                            title: Text(
-                              '${context.text(i.productName)} (${context.text(i.variantLabel)})',
-                            ),
-                            trailing: Text('× ${context.count(i.quantity)}'),
-                          ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    context.t('order.title', {'number': s.order.orderNumber}),
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
-                if (s.error != null && !s.overLimit)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      context.errorText(s.error!),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+                  Text(
+                    '${s.order.recipientName} · ${s.order.area}, ${s.order.district}',
+                  ),
+                  const SizedBox(height: 12),
+                  for (final i in s.fulfillment.items.where(
+                    (i) => i.status == 'active',
+                  ))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: i.variableWeight
+                          ? TextFormField(
+                              key: Key('pack.item.${i.id}'),
+                              controller: _grams.putIfAbsent(
+                                i.id,
+                                TextEditingController.new,
+                              ),
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              decoration: InputDecoration(
+                                labelText:
+                                    '${context.text(i.productName)} (${context.text(i.variantLabel)})',
+                                helperText: context.t('admin.pack.ordered', {
+                                  'n': context.count(i.orderedWeightG ?? 0),
+                                }),
+                                suffixText: context.t('admin.pack.grams'),
+                              ),
+                              validator: (v) {
+                                final g = int.tryParse(v ?? '');
+                                return g == null || g < 1 || g > 1000000
+                                    ? invalid
+                                    : null;
+                              },
+                            )
+                          : ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(
+                                Icons.check_box_outline_blank,
+                              ),
+                              title: Text(
+                                '${context.text(i.productName)} (${context.text(i.variantLabel)})',
+                              ),
+                              trailing: Text('× ${context.count(i.quantity)}'),
+                            ),
+                    ),
+                  if (s.error != null && !s.overLimit)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        context.errorText(s.error!),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                       ),
                     ),
+                  FilledButton(
+                    key: const Key('pack.submit'),
+                    onPressed: s.busy ? null : _submit,
+                    child: Text(context.t('admin.pack.submit')),
                   ),
-                FilledButton(
-                  key: const Key('pack.submit'),
-                  onPressed: s.busy ? null : _submit,
-                  child: Text(context.t('admin.pack.submit')),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         },

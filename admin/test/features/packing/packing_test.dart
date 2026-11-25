@@ -209,5 +209,101 @@ void main() {
         isNot(contains('POST /api/admin/fulfillments/10/pack')),
       );
     });
+
+    // Lazy list e screen er bairer field unmount hoto: validate dhorto na, int.parse('') e button chup.
+    testWidgets(
+      '360px onek item: upor er khali/bhul gram niche theke o dhore',
+      (tester) async {
+        final api = FakeApi({
+          'GET /api/admin/orders/1': [
+            json(
+              200,
+              orderJson(
+                1,
+                status: 'confirmed',
+                fulfillments: [
+                  fulfillmentJson(
+                    10,
+                    items: [
+                      for (var i = 1; i <= 25; i++) itemJson(i, variable: true),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+          'POST /api/admin/fulfillments/10/pack': [
+            json(200, {'status': 'packed', 'display_status': 'packed'}),
+          ],
+        });
+        await pumpPage(
+          tester,
+          BlocProvider(
+            create: (_) => PackCubit(api.orders, 1, 10)..load(),
+            child: const PackPage(),
+          ),
+          size: const Size(360, 640),
+          locale: 'en',
+        );
+        // shob field tree te thakte hobe, na hole validate/int.parse e bad pore
+        expect(
+          find.byKey(const Key('pack.item.25'), skipOffstage: false),
+          findsOneWidget,
+        );
+        Future<void> fill(int id, String v) async {
+          final f = find.byKey(Key('pack.item.$id'));
+          await tester.scrollUntilVisible(
+            f,
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.enterText(f, v);
+        }
+
+        Future<void> submit() async {
+          // focus thakle field nijeke abar screen e ane, button sore jay
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          final b = find.byKey(const Key('pack.submit'));
+          await tester.scrollUntilVisible(
+            b,
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.ensureVisible(b);
+          await tester.pumpAndSettle();
+          await tester.tap(b);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+
+        for (var i = 2; i <= 25; i++) {
+          await fill(i, '1000');
+        }
+        for (final bad in ['', '0', '1000001']) {
+          await tester.drag(
+            find.byType(Scrollable).first,
+            const Offset(0, 5000),
+          );
+          await tester.pumpAndSettle();
+          await fill(1, bad);
+          await submit();
+          expect(
+            api.calls,
+            isNot(contains('POST /api/admin/fulfillments/10/pack')),
+            reason: 'gram "$bad"',
+          );
+          expect(find.text('Enter the weight in grams'), findsOneWidget);
+        }
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, 5000));
+        await tester.pumpAndSettle();
+        await fill(1, '1000');
+        await submit();
+        expect(
+          (api.bodies['POST /api/admin/fulfillments/10/pack']! as Map)['items'],
+          hasLength(25),
+        );
+      },
+    );
   });
 }
