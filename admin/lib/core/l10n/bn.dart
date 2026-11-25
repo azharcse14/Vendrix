@@ -65,6 +65,7 @@ const messages = {
   'admin.risk.phone_refused_before': 'আগে ফেরত দিয়েছে',
   'admin.risk.many_orders': 'অনেক অর্ডার',
   'admin.risk.new_phone_high_amount': 'নতুন ফোন, বেশি টাকা',
+  'admin.order.cancel_reason': 'বাতিলের কারণ',
   'admin.order.customer': 'অর্ডার করেছেন',
   'admin.order.confirm': 'কনফার্ম করুন',
   'admin.order.cancel': 'অর্ডার বাতিল',
@@ -95,6 +96,8 @@ const messages = {
   'admin.shipments.carrier': 'কুরিয়ার',
   'admin.shipments.tracking': 'ট্র্যাকিং কোড (ঐচ্ছিক)',
   'admin.shipments.cod': 'আদায় {amount}',
+  'admin.shipments.edit_tracking': 'ট্র্যাকিং কোড বদলান',
+  'admin.shipments.fee': 'কুরিয়ার চার্জ (টাকা, ঐচ্ছিক)',
   'admin.shipments.delivered_confirm':
       'পার্সেল পৌঁছেছে বলে চিহ্নিত করবেন? COD হলে টাকা পাওয়া ধরা হবে।',
   'admin.shipments.returned_confirm': 'পার্সেল ফেরত এসেছে বলে চিহ্নিত করবেন?',

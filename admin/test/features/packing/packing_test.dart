@@ -109,6 +109,11 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(find.text('SB-1'), findsOneWidget);
+      // area onujayi bhag (11.7 item 4)
+      expect(
+        find.byKey(const Key('pick.area.Dhaka.Mirpur'), skipOffstage: false),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('pick.10.pack')), findsOneWidget);
       expect(find.byKey(const Key('pick.print')), findsOneWidget);
     });

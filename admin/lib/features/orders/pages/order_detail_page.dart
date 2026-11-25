@@ -77,6 +77,9 @@ class _Detail extends StatelessWidget {
           ],
         ),
         Text(context.date(o.placedAt)),
+        if (o.riskFlags?.isNotEmpty ?? false) RiskChips(o.id, o.riskFlags!),
+        if (o.cancelReason case final r?)
+          Text('${context.t('admin.order.cancel_reason')}: $r'),
         if (o.paymentMethod != null)
           Text(
             '${context.t('order.payment.${o.paymentMethod}')} · '

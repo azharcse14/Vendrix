@@ -66,6 +66,7 @@ const messages = {
   'admin.risk.phone_refused_before': 'Refused before',
   'admin.risk.many_orders': 'Many orders',
   'admin.risk.new_phone_high_amount': 'New phone, high amount',
+  'admin.order.cancel_reason': 'Cancel reason',
   'admin.order.customer': 'Ordered by',
   'admin.order.confirm': 'Confirm',
   'admin.order.cancel': 'Cancel order',
@@ -96,6 +97,8 @@ const messages = {
   'admin.shipments.carrier': 'Carrier',
   'admin.shipments.tracking': 'Tracking code (optional)',
   'admin.shipments.cod': 'Collect {amount}',
+  'admin.shipments.edit_tracking': 'Change tracking code',
+  'admin.shipments.fee': 'Courier fee (taka, optional)',
   'admin.shipments.delivered_confirm':
       'Mark this parcel as delivered? For COD, the money counts as received.',
   'admin.shipments.returned_confirm': 'Mark this parcel as returned?',

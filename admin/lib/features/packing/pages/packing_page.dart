@@ -55,6 +55,15 @@ class PackingPage extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(context.t('print.total'), style: text.titleSmall),
                 for (final v in list.variants) _VariantLine(v),
+                for (final a in list.areas) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '${a.district}, ${a.area}',
+                    key: Key('pick.area.${a.district}.${a.area}'),
+                    style: text.titleSmall,
+                  ),
+                  for (final v in a.variants) _VariantLine(v),
+                ],
                 const SizedBox(height: 8),
                 Text(context.t('print.orders'), style: text.titleSmall),
                 for (final f in list.fulfillments)

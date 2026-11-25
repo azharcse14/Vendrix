@@ -424,6 +424,18 @@ void main() {
       expect(find.byKey(const Key('order.call.customer')), findsNothing);
     });
 
+    testWidgets('risk flag ar cancel er karon detail e', (tester) async {
+      await pump(tester, {
+        ...orderJson(1, status: 'cancelled', risk: ['cod_high_amount']),
+        'cancel_reason': 'phone dhoreni',
+      });
+      expect(
+        find.byKey(const Key('order.1.risk.cod_high_amount')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('phone dhoreni'), findsOneWidget);
+    });
+
     testWidgets('1280px e o overflow nai, en', (tester) async {
       await pump(
         tester,

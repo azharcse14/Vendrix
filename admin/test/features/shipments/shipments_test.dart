@@ -217,4 +217,64 @@ void main() {
       expect(api.bodies['PATCH /api/admin/shipments/7'], {'status': st});
     });
   }
+
+  testWidgets('booking er por tracking code bodol: PATCH (11.7 item 5)', (
+    tester,
+  ) async {
+    final api = api0()
+      ..routes['PATCH /api/admin/shipments/7'] = [
+        json(200, {'id': 7, 'status': 'booked'}),
+      ];
+    await pumpPage(
+      tester,
+      BlocProvider(
+        create: (_) => ShipmentsCubit(api.orders)..load(),
+        child: const ShipmentsPage(),
+      ),
+      size: const Size(360, 740),
+    );
+    final b = find.byKey(const Key('shipment.7.tracking'));
+    await tester.ensureVisible(b);
+    await tester.tap(b);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('note.submit'))); // khali na
+    await tester.pumpAndSettle();
+    expect(api.bodies['PATCH /api/admin/shipments/7'], isNull);
+    await tester.enterText(find.byKey(const Key('note.field')), ' TR2 ');
+    await tester.tap(find.byKey(const Key('note.submit')));
+    await tester.pumpAndSettle();
+    expect(api.bodies['PATCH /api/admin/shipments/7'], {
+      'tracking_code': 'TR2',
+    });
+  });
+
+  testWidgets('ship form: carrier fee taka → poisha; bhul e submit na', (
+    tester,
+  ) async {
+    final api = api0()
+      ..routes['POST /api/admin/fulfillments/1/shipments'] = [
+        json(201, {...shipment, 'fulfillment_id': 1}),
+      ];
+    await pumpPage(
+      tester,
+      BlocProvider(
+        create: (_) => ShipmentsCubit(api.orders)..load(),
+        child: const ShipmentsPage(),
+      ),
+      size: const Size(360, 740),
+    );
+    await tester.tap(find.byKey(const Key('ship.1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('ship.fee')), 'abc');
+    await tester.tap(find.byKey(const Key('ship.submit')));
+    await tester.pumpAndSettle();
+    expect(api.bodies['POST /api/admin/fulfillments/1/shipments'], isNull);
+    await tester.enterText(find.byKey(const Key('ship.fee')), '৬০.৫০');
+    await tester.tap(find.byKey(const Key('ship.submit')));
+    await tester.pumpAndSettle();
+    expect(api.bodies['POST /api/admin/fulfillments/1/shipments'], {
+      'carrier': 'own_rider',
+      'carrier_fee': 6050,
+    });
+  });
 }

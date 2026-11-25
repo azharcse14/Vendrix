@@ -64,13 +64,26 @@ class ShipmentsCubit extends Cubit<ShipmentsState> with SafeEmit {
   }
 
   /// Shipment banano (`packed → shipped`); khali tracking pathano hoy na.
-  Future<void> ship(int fulfillmentId, String carrier, {String tracking = ''}) {
+  Future<void> ship(
+    int fulfillmentId,
+    String carrier, {
+    String tracking = '',
+    int? carrierFee,
+  }) {
     final t = tracking.trim();
     return _run(
-      () =>
-          repo.ship(fulfillmentId, carrier, trackingCode: t.isEmpty ? null : t),
+      () => repo.ship(
+        fulfillmentId,
+        carrier,
+        trackingCode: t.isEmpty ? null : t,
+        carrierFee: carrierFee,
+      ),
     );
   }
+
+  /// Booking er por tracking code bodol (11.7 item 5).
+  Future<void> setTracking(int id, String code) =>
+      _run(() => repo.updateShipment(id, trackingCode: code));
 
   /// `delivered`, `returned` (parcel ferot) ba `cancelled` (booking bhul).
   Future<void> updateShipment(int id, String status) =>

@@ -257,23 +257,7 @@ class _OrderCard extends StatelessWidget {
                         ],
                       ),
                     if (o.riskFlags?.isNotEmpty ?? false)
-                      Wrap(
-                        spacing: 4,
-                        runSpacing: 4,
-                        children: [
-                          for (final f in o.riskFlags!)
-                            Chip(
-                              key: Key('order.${o.id}.risk.$f'),
-                              avatar: Icon(
-                                Icons.warning_amber,
-                                color: Theme.of(context).colorScheme.error,
-                                size: 18,
-                              ),
-                              label: Text(context.t('admin.risk.$f')),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                        ],
-                      ),
+                      RiskChips(o.id, o.riskFlags!),
                   ],
                 ),
               ),

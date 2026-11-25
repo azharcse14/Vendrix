@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/locale_cubit.dart';
 
 /// Note chay emon kaj (cancel, undo, ojon beshi): note dile trim kora lekha, bondho korle null.
-/// [title], [hint] translation key (dialog er build e lekha; callback e `context.t` na). [required] hole khali
+/// [title], [hint], [label] translation key (dialog er build e lekha; callback e `context.t` na). [required] hole khali
 /// note e submit na.
 Future<String?> showNoteDialog(
   BuildContext context, {
@@ -11,6 +11,7 @@ Future<String?> showNoteDialog(
   String? hint,
   bool required = true,
   int maxLength = 500,
+  String label = 'admin.note',
 }) => showDialog<String>(
   context: context,
   builder: (_) => _NoteDialog(
@@ -18,6 +19,7 @@ Future<String?> showNoteDialog(
     hint: hint,
     required: required,
     maxLength: maxLength,
+    label: label,
   ),
 );
 
@@ -26,7 +28,9 @@ class _NoteDialog extends StatefulWidget {
   final String? hint;
   final bool required;
   final int maxLength;
+  final String label;
   const _NoteDialog({
+    required this.label,
     required this.title,
     this.hint,
     required this.required,
@@ -70,7 +74,7 @@ class _NoteDialogState extends State<_NoteDialog> {
               controller: _note,
               autofocus: true,
               maxLength: widget.maxLength,
-              decoration: InputDecoration(labelText: context.t('admin.note')),
+              decoration: InputDecoration(labelText: context.t(widget.label)),
               validator: (v) =>
                   widget.required && (v ?? '').trim().isEmpty ? req : null,
             ),

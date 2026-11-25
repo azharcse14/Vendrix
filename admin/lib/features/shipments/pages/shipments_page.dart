@@ -6,6 +6,7 @@ import '../../../core/auth/auth_bloc.dart';
 import '../../../core/l10n/locale_cubit.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/error_retry.dart';
+import '../../../core/widgets/note_dialog.dart';
 import '../bloc/shipments_cubit.dart';
 
 /// `/shipments` (11.5: 360px e list, boro button): pathano baki ar pothe.
@@ -92,6 +93,15 @@ class ShipmentsPage extends StatelessWidget {
                                 context.t('admin.shipments.delivered'),
                               ),
                             ),
+                          OutlinedButton(
+                            key: Key('shipment.${r.shipment!.id}.tracking'),
+                            onPressed: s.busy
+                                ? null
+                                : () => _tracking(context, r.shipment!.id),
+                            child: Text(
+                              context.t('admin.shipments.edit_tracking'),
+                            ),
+                          ),
                           for (final st in ['returned', 'cancelled'])
                             OutlinedButton(
                               key: Key('shipment.${r.shipment!.id}.$st'),
@@ -120,6 +130,17 @@ class ShipmentsPage extends StatelessWidget {
     }
   }
 
+  Future<void> _tracking(BuildContext context, int id) async {
+    final c = context.read<ShipmentsCubit>();
+    final code = await showNoteDialog(
+      context,
+      title: 'admin.shipments.edit_tracking',
+      label: 'admin.shipments.tracking',
+      maxLength: 40,
+    );
+    if (code != null) await c.setTracking(id, code);
+  }
+
   String _error(BuildContext context, ApiError e) =>
       e.fields['tracking_code'] == 'taken'
       ? context.t('admin.shipments.tracking_taken')
@@ -127,11 +148,13 @@ class ShipmentsPage extends StatelessWidget {
 
   Future<void> _shipDialog(BuildContext context, FulfillmentRow r) async {
     final c = context.read<ShipmentsCubit>();
-    final res = await showDialog<(String, String)>(
+    final res = await showDialog<(String, String, int?)>(
       context: context,
       builder: (_) => _ShipDialog(r.orderNumber),
     );
-    if (res != null) await c.ship(r.id, res.$1, tracking: res.$2);
+    if (res != null) {
+      await c.ship(r.id, res.$1, tracking: res.$2, carrierFee: res.$3);
+    }
   }
 }
 
@@ -171,56 +194,85 @@ class _ShipDialog extends StatefulWidget {
 class _ShipDialogState extends State<_ShipDialog> {
   var _carrier = carriers.first;
   final _tracking = TextEditingController();
+  final _fee = TextEditingController();
+  final _form = GlobalKey<FormState>();
 
   @override
   void dispose() {
     _tracking.dispose();
+    _fee.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(context.t('order.title', {'number': widget.orderNumber})),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        DropdownButtonFormField<String>(
-          key: const Key('ship.carrier'),
-          isExpanded: true,
-          initialValue: _carrier,
-          decoration: InputDecoration(
-            labelText: context.t('admin.shipments.carrier'),
-          ),
-          items: [
-            for (final c in carriers)
-              DropdownMenuItem(
-                value: c,
-                child: Text(context.t('admin.carrier.$c')),
+  Widget build(BuildContext context) {
+    final badTaka = context.t('admin.taka_invalid'); // validator e watch na
+    return AlertDialog(
+      title: Text(context.t('order.title', {'number': widget.orderNumber})),
+      content: Form(
+        key: _form,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                key: const Key('ship.carrier'),
+                isExpanded: true,
+                initialValue: _carrier,
+                decoration: InputDecoration(
+                  labelText: context.t('admin.shipments.carrier'),
+                ),
+                items: [
+                  for (final c in carriers)
+                    DropdownMenuItem(
+                      value: c,
+                      child: Text(context.t('admin.carrier.$c')),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _carrier = v!),
               ),
-          ],
-          onChanged: (v) => setState(() => _carrier = v!),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('ship.tracking'),
-          controller: _tracking,
-          maxLength: 40,
-          decoration: InputDecoration(
-            labelText: context.t('admin.shipments.tracking'),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('ship.tracking'),
+                controller: _tracking,
+                maxLength: 40,
+                decoration: InputDecoration(
+                  labelText: context.t('admin.shipments.tracking'),
+                ),
+              ),
+              TextFormField(
+                key: const Key('ship.fee'),
+                controller: _fee,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: context.t('admin.shipments.fee'),
+                ),
+                validator: (v) =>
+                    (v ?? '').trim().isEmpty || parseTaka(v!) != null
+                    ? null
+                    : badTaka,
+              ),
+            ],
           ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.t('admin.close')),
+        ),
+        FilledButton(
+          key: const Key('ship.submit'),
+          onPressed: () {
+            if (!_form.currentState!.validate()) return;
+            Navigator.of(context)
+                .pop((_carrier, _tracking.text, parseTaka(_fee.text)));
+          },
+          child: Text(context.t('admin.fulfillment.ship')),
         ),
       ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: Text(context.t('admin.close')),
-      ),
-      FilledButton(
-        key: const Key('ship.submit'),
-        onPressed: () => Navigator.of(context).pop((_carrier, _tracking.text)),
-        child: Text(context.t('admin.fulfillment.ship')),
-      ),
-    ],
-  );
+    );
+  }
 }
