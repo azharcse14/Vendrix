@@ -64,6 +64,7 @@ const messages = {
   'admin.risk.phone_refused_before': 'Refused before',
   'admin.risk.many_orders': 'Many orders',
   'admin.risk.new_phone_high_amount': 'New phone, high amount',
+  'admin.order.customer': 'Ordered by',
   'admin.order.confirm': 'Confirm',
   'admin.order.cancel': 'Cancel order',
   'admin.order.subtotal': 'Subtotal',

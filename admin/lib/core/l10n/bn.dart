@@ -63,6 +63,7 @@ const messages = {
   'admin.risk.phone_refused_before': 'আগে ফেরত দিয়েছে',
   'admin.risk.many_orders': 'অনেক অর্ডার',
   'admin.risk.new_phone_high_amount': 'নতুন ফোন, বেশি টাকা',
+  'admin.order.customer': 'অর্ডার করেছেন',
   'admin.order.confirm': 'কনফার্ম করুন',
   'admin.order.cancel': 'অর্ডার বাতিল',
   'admin.order.subtotal': 'পণ্যের দাম',

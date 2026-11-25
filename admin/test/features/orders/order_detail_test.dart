@@ -383,6 +383,29 @@ void main() {
       );
     });
 
+    // Gift order: rider/staff recipient ke call kore, customer ke na (11.4).
+    testWidgets('recipient er phone ar call; customer alada hole alada line', (
+      tester,
+    ) async {
+      await pump(tester, {
+        ...orderJson(1),
+        'recipient_phone': '+8801811000002',
+        'customer_name': 'Selim',
+      });
+      expect(find.textContaining('+8801811000002'), findsOneWidget);
+      expect(find.textContaining('Selim'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('order.call.recipient')));
+      await tester.ensureVisible(find.byKey(const Key('order.call.customer')));
+      await tester.tap(find.byKey(const Key('order.call.customer')));
+      expect(openedUrls, ['tel:+8801811000002', 'tel:+8801711000001']);
+    });
+
+    testWidgets('customer == recipient hole alada line nai', (tester) async {
+      await pump(tester, orderJson(1));
+      expect(find.byKey(const Key('order.call.recipient')), findsOneWidget);
+      expect(find.byKey(const Key('order.call.customer')), findsNothing);
+    });
+
     testWidgets('1280px e o overflow nai, en', (tester) async {
       await pump(
         tester,

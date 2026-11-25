@@ -48,7 +48,7 @@ class _Detail extends StatelessWidget {
     final shop = !role.startsWith('vendor');
     final actions = orderActions(o, role);
     final text = Theme.of(context).textTheme;
-    final phone = o.customerPhone ?? o.recipientPhone;
+    final buyer = o.customerPhone;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -140,20 +140,18 @@ class _Detail extends StatelessWidget {
         ),
         const Divider(height: 32),
         Text(context.t('order.recipient'), style: text.titleSmall),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                '${o.recipientName}\n$phone\n${o.address}, ${o.area}, ${o.district}',
-              ),
-            ),
-            IconButton(
-              tooltip: context.t('admin.orders.call'),
-              onPressed: () => context.read<Browser>().open('tel:$phone'),
-              icon: const Icon(Icons.call),
-            ),
-          ],
+        _Contact(
+          'recipient',
+          '${o.recipientName}\n${o.recipientPhone}\n${o.address}, ${o.area}, ${o.district}',
+          o.recipientPhone,
         ),
+        // gift order: je kinlo se alada (vendor role e null)
+        if (buyer != null && buyer != o.recipientPhone)
+          _Contact(
+            'customer',
+            '${context.t('admin.order.customer')}: ${o.customerName ?? ''}\n$buyer',
+            buyer,
+          ),
         if (o.note != null) Text('${context.t('print.note')}: ${o.note}'),
         for (final f in o.fulfillments)
           _FulfillmentCard(o, f, role, busy: s.busy),
@@ -215,6 +213,25 @@ class _Detail extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Lekha ar call button.
+class _Contact extends StatelessWidget {
+  final String who, text, phone;
+  const _Contact(this.who, this.text, this.phone);
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: Text(text)),
+      IconButton(
+        key: Key('order.call.$who'),
+        tooltip: context.t('admin.orders.call'),
+        onPressed: () => context.read<Browser>().open('tel:$phone'),
+        icon: const Icon(Icons.call),
+      ),
+    ],
+  );
 }
 
 class _Amount extends StatelessWidget {
