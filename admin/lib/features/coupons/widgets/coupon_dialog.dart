@@ -13,8 +13,8 @@ String _day(DateTime? t) =>
     t == null ? '' : t.toUtc().add(_offset).toIso8601String().substring(0, 10);
 
 /// Coupon form (11.7 item 13 v): puro object (create ar PATCH e ekoi; lock field ekoi value e server e chole) ba
-/// null. `code` trim + upper; percent 1–100, fixed taka → poisha; tarikh shop er din: shuru 00:00, shesh 23:59:59.
-/// `used_count > 0` hole code/kind/value bodlano jay na.
+/// null; edit e na-bodla din bad. `code` trim + upper; percent 1–100, fixed taka → poisha; tarikh shop er din: shuru
+/// 00:00, shesh 23:59:59. `used_count > 0` hole code/kind/value bodlano jay na.
 Future<Map<String, Object?>?> showCouponDialog(
   BuildContext context,
   Coupon? cp,
@@ -96,8 +96,11 @@ class _CouponDialogState extends State<_CouponDialog> {
       'max_discount': _max.text.trim().isEmpty ? null : parseTaka(_max.text),
       'usage_limit': limit.isEmpty ? null : int.parse(limit),
       'per_phone_limit': int.parse(_perPhone.text.trim()),
-      'starts_at': _at(_starts, '00:00:00'),
-      'expires_at': _at(_expires, '23:59:59'),
+      // din na bodlale field pathai na: server ager shomoy rakhe (00:00/23:59 e bodle jeto)
+      if (cp == null || _starts.text.trim() != _day(cp!.startsAt))
+        'starts_at': _at(_starts, '00:00:00'),
+      if (cp == null || _expires.text.trim() != _day(cp!.expiresAt))
+        'expires_at': _at(_expires, '23:59:59'),
       'is_active': _active,
     });
   }

@@ -176,6 +176,41 @@ void main() {
     expect(body['usage_limit'], isNull);
   });
 
+  // API te dupur e shesh emon coupon er shudhu min order bodlale meyad bare na.
+  testWidgets('edit: din na bodlale starts_at/expires_at jay na', (
+    tester,
+  ) async {
+    final api = await pump(
+      tester,
+      extra: {
+        'PATCH /api/admin/coupons/1': [
+          json(200, couponJson(1)),
+          json(200, couponJson(1)),
+        ],
+      },
+    );
+    Future<Map<String, Object?>> save() async {
+      await tester.tap(find.byKey(const Key('coupon.save')));
+      await tester.pumpAndSettle();
+      return api.bodies['PATCH /api/admin/coupons/1']! as Map<String, Object?>;
+    }
+
+    await tester.tap(find.byKey(const Key('coupon.1.edit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('coupon.min_order')), '600');
+    var body = await save();
+    expect(body['min_order'], 60000);
+    expect(body.containsKey('expires_at'), isFalse);
+    expect(body.containsKey('starts_at'), isFalse);
+
+    await tester.tap(find.byKey(const Key('coupon.1.edit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('coupon.expires')), '');
+    body = await save();
+    expect(body.containsKey('expires_at'), isTrue);
+    expect(body['expires_at'], isNull);
+  });
+
   testWidgets('server er below_used ar locked er lekha', (tester) async {
     await pump(
       tester,
