@@ -1,6 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/safe_emit.dart';
+
 /// Tree er ek line: category ar gobhirota (root 0).
 typedef CategoryRow = ({AdminCategory category, int depth});
 
@@ -60,7 +62,7 @@ final class CategoriesLoaded extends CategoriesState {
 }
 
 /// `/categories` (11.1, 7.7): tree, notun, edit, delete.
-class CategoriesCubit extends Cubit<CategoriesState> {
+class CategoriesCubit extends Cubit<CategoriesState> with SafeEmit {
   final AdminCatalogRepository repo;
   CategoriesCubit(this.repo) : super(CategoriesLoading());
 

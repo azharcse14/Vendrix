@@ -131,11 +131,15 @@ class OrderListBloc extends Bloc<OrderListEvent, OrderListState> {
     on<OrderPageRequested>((e, emit) => _load(emit, state.filter, e.page));
   }
 
+  // shesh anurodh er number: event ekshathe chole, purono dhir uttor fele dei
+  var _seq = 0;
+
   Future<void> _load(
     Emitter<OrderListState> emit,
     OrderFilter f,
     int page,
   ) async {
+    final seq = ++_seq;
     emit(OrderListLoading(f));
     try {
       final p = await repo.orders(
@@ -147,9 +151,9 @@ class OrderListBloc extends Bloc<OrderListEvent, OrderListState> {
         to: f.to.isEmpty ? null : f.to,
         page: page,
       );
-      emit(OrderListLoaded(f, p));
+      if (seq == _seq) emit(OrderListLoaded(f, p));
     } on ApiError catch (e) {
-      emit(OrderListFailed(f, e));
+      if (seq == _seq) emit(OrderListFailed(f, e));
     }
   }
 }

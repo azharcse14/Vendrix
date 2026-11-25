@@ -1,6 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/safe_emit.dart';
+
 /// Order detail er obostha.
 sealed class OrderDetailState {}
 
@@ -25,7 +27,7 @@ final class OrderDetailFailed extends OrderDetailState {
 
 /// `/orders/:id` (11.4): confirm/cancel, fulfillment er kaj, note, print. Protiti kaj er por abar load
 /// (cancel cascade, display_status server e).
-class OrderDetailCubit extends Cubit<OrderDetailState> {
+class OrderDetailCubit extends Cubit<OrderDetailState> with SafeEmit {
   final AdminOrderRepository repo;
   final void Function(Future<String> url) openTab;
   final int id;

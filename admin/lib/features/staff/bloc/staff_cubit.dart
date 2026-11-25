@@ -1,6 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/safe_emit.dart';
+
 /// Staff screen er obostha.
 sealed class StaffState {}
 
@@ -22,7 +24,7 @@ final class StaffLoaded extends StaffState {
 }
 
 /// `/staff` (owner, 11.7 item 11): create, role/active, reset.
-class StaffCubit extends Cubit<StaffState> {
+class StaffCubit extends Cubit<StaffState> with SafeEmit {
   final StaffRepository repo;
   StaffCubit(this.repo) : super(StaffLoading());
 

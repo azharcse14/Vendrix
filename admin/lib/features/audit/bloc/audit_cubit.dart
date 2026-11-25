@@ -1,6 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/safe_emit.dart';
+
 /// Audit screen er obostha.
 sealed class AuditState {}
 
@@ -28,7 +30,7 @@ typedef AuditFilter = ({
 });
 
 /// `/audit` (owner/admin, read-only, 11.7 item 11): filter `action`, `staff_id`, `from`, `to`.
-class AuditCubit extends Cubit<AuditState> {
+class AuditCubit extends Cubit<AuditState> with SafeEmit {
   final AuditRepository repo;
   AuditFilter filter = (action: null, staffId: null, from: null, to: null);
   AuditCubit(this.repo) : super(AuditLoading());

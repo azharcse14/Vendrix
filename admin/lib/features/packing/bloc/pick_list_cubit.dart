@@ -1,6 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/safe_emit.dart';
+
 /// Pick list er obostha.
 sealed class PickListState {}
 
@@ -21,7 +23,7 @@ final class PickListFailed extends PickListState {
 }
 
 /// `/packing` (8.11 item 1, 11.4): ajker pick list ar tar print.
-class PickListCubit extends Cubit<PickListState> {
+class PickListCubit extends Cubit<PickListState> with SafeEmit {
   final AdminOrderRepository repo;
   final void Function(Future<String> url) openTab;
   PickListCubit(this.repo, this.openTab) : super(PickListLoading());

@@ -39,7 +39,8 @@ Staff browser e admin khole (`admin.<domain>`, local e `https://admin.localhost:
 22. **Zone** (`/zones`, `ZonesCubit`, `showZoneDialog`): list (inactive o, "puro jela"), form puro object: `name.bn` lagbe, district lagbe, district/area trim max 100 (area khali → `null`), charge/min order taka, free delivery optional (> 0), same city, active; `zone_exists`.
 23. **Customer** (`/customers`, `CustomersCubit`): customer tab (`q` trim, max 64, page) ar block list tab; notun block (phone `normalizePhone`, karon max 200 optional), unblock confirm (phone body te). **Detail** (`/customers/:id`, `CustomerDetailCubit`): profile, shesh 50 order (tap → order), block (karon `showNoteDialog` optional) / unblock confirm, tarpor abar load.
 24. **Audit** (`/audit`, `AuditCubit`): filter `action` (trim), `staff_id` (shonkhya), `from`/`to` (`YYYY-MM-DD` asol din, bhul hole GET na), page; row khulle before/after JSON (indent).
-25. Lekha `admin.*` (bn/en) ar shared `order.status.*`, `order.payment.*`, `print.*`; dialog er title/hint key hishebe pathano (callback e `context.t` `watch` kore, tai na), validator er lekha build e.
+25. Async: protiti page cubit `with SafeEmit` (`core/safe_emit.dart`): page chere gele (close) pore asha uttor fele dey. `OrderListBloc` shesh anurodh er number (`_seq`) rakhe: druto tab/filter bodole purono dhir uttor notun ta dhake na.
+26. Lekha `admin.*` (bn/en) ar shared `order.status.*`, `order.payment.*`, `print.*`; dialog er title/hint key hishebe pathano (callback e `context.t` `watch` kore, tai na), validator er lekha build e.
 
 ## Code er map
 
@@ -116,6 +117,7 @@ Ei kram e poro:
 | Customer `q`, block list, block (normalize phone, karon), unblock confirm, detail e order ar block/unblock (11.7 item 12) | `CustomersCubit`, `CustomerDetailCubit` | `admin/test/features/customers/customers_test.dart` → `khoja: q trim kore GET`, `blocked list, notun block (reason), unblock confirm er por`, `detail block: reason optional, tarpor abar load` |
 | Audit filter (`action`, `staff_id`, `from`, `to`), bhul din e GET na, before/after JSON (11.7 item 11) | `AuditCubit`, `AuditPage` | `admin/test/features/audit/audit_test.dart` → `filter: action, staff_id, from, to`, `row khulle before/after JSON` |
 | Kaj safol, refetch fail: `...Failed` (abar load), kaj abar na; temporary password haray na (8.12, 11.7 item 11) | `StaffCubit`, `VariantStockCubit`, `OrderDetailCubit`, `ShipmentsCubit` er `_run` | `staff_test.dart` → `$name safol, list load fail: temp password tobu dekhay`; `inventory_test.dart` → `batch safol, refetch fail: Failed (abar load), POST ekbar-i`; `order_detail_test.dart` → `note safol, refetch fail: Failed (abar load), POST ekbar-i`; `shipments_test.dart` → `ship safol, refetch fail: Failed (abar load), purono list na` |
+| Close hoya cubit e emit na; order list e purono dhir uttor bad; notun cubit e `SafeEmit` badhyotamulok | `SafeEmit`, `OrderListBloc._load` | `async_state_test.dart` → `load er majhe page chharle (close) emit StateError na`, `shob cubit SafeEmit use kore`, `order list: purono tab er dhir uttor fele dey` |
 | Admin tab er title Flutter default na | `web/index.html` | `admin/test/web_shell_test.dart` → `web/index.html ar manifest e admin er naam` |
 | Admin er CSP (`default-src`, `script-src`, `connect-src`) ar `Referrer-Policy`, production ar local Caddy te (12.2, 13.3) | `infra/caddy/Caddyfile`, `Caddyfile.local` | `scripts/check-rules.sh` |
 | Rong token theke, Bangla lekha shudhu `core/l10n/bn.dart` e (Rule 4, 11.7 item 10) | `buildTheme`, `l10n/` | `scripts/check-rules.sh` |

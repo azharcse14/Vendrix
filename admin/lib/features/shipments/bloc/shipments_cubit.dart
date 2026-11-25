@@ -1,6 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/safe_emit.dart';
+
 /// Carrier (6.7, 11.7 item 5), manual.
 const carriers = ['own_rider', 'steadfast', 'pathao', 'redx', 'other'];
 
@@ -26,7 +28,7 @@ final class ShipmentsFailed extends ShipmentsState {
 }
 
 /// `/shipments` (11.1, 11.7 item 5): shipment banano, delivered, parcel ferot, booking bhul.
-class ShipmentsCubit extends Cubit<ShipmentsState> {
+class ShipmentsCubit extends Cubit<ShipmentsState> with SafeEmit {
   final AdminOrderRepository repo;
   ShipmentsCubit(this.repo) : super(ShipmentsLoading());
 

@@ -2,6 +2,7 @@ import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
 import '../../../core/browser.dart';
+import '../../../core/safe_emit.dart';
 
 /// Product form er obostha.
 sealed class ProductFormState {}
@@ -31,7 +32,7 @@ final class ProductFormReady extends ProductFormState {
 
 /// `/products/new`, `/products/:id` (11.1, 7.7, 11.7 item 9): product, variant, chobi. Protiti kaj er por product
 /// abar load (variant/chobi er kram server er).
-class ProductFormCubit extends Cubit<ProductFormState> {
+class ProductFormCubit extends Cubit<ProductFormState> with SafeEmit {
   final AdminCatalogRepository repo;
   int? id;
   ProductFormCubit(this.repo, {this.id}) : super(ProductFormLoading());

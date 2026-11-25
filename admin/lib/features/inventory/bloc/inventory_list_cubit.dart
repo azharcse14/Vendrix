@@ -1,6 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/safe_emit.dart';
+
 /// Inventory list er obostha.
 sealed class InventoryListState {}
 
@@ -20,7 +22,7 @@ final class InventoryListFailed extends InventoryListState {
 }
 
 /// `/inventory` (11.7 item 1): variant khoja (`q` naam ba SKU), `low` = stock ≤ shima, page.
-class InventoryListCubit extends Cubit<InventoryListState> {
+class InventoryListCubit extends Cubit<InventoryListState> with SafeEmit {
   final InventoryRepository repo;
   String q = '';
   bool low = false;

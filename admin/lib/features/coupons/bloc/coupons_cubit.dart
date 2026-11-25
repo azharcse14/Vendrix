@@ -1,6 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/safe_emit.dart';
+
 /// Coupon screen er obostha.
 sealed class CouponsState {}
 
@@ -22,7 +24,7 @@ final class CouponsLoaded extends CouponsState {
 }
 
 /// `/coupons` (owner/admin, 11.7 item 13 v): list, notun, edit, active (delete na).
-class CouponsCubit extends Cubit<CouponsState> {
+class CouponsCubit extends Cubit<CouponsState> with SafeEmit {
   final AdminCouponRepository repo;
   CouponsCubit(this.repo) : super(CouponsLoading());
 

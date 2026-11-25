@@ -1,6 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/safe_emit.dart';
+
 /// Product list er obostha.
 sealed class ProductListState {}
 
@@ -20,7 +22,7 @@ final class ProductListFailed extends ProductListState {
 }
 
 /// `/products` (11.1): notun age, page (API te khoja nai).
-class ProductListCubit extends Cubit<ProductListState> {
+class ProductListCubit extends Cubit<ProductListState> with SafeEmit {
   final AdminCatalogRepository repo;
   ProductListCubit(this.repo) : super(ProductListLoading());
 

@@ -1,6 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/safe_emit.dart';
+
 /// Dashboard er obostha.
 sealed class DashboardState {}
 
@@ -20,7 +22,7 @@ final class DashboardFailed extends DashboardState {
 }
 
 /// `/`: `GET /api/admin/dashboard`.
-class DashboardCubit extends Cubit<DashboardState> {
+class DashboardCubit extends Cubit<DashboardState> with SafeEmit {
   final DashboardRepository repo;
   DashboardCubit(this.repo) : super(DashboardLoading());
 

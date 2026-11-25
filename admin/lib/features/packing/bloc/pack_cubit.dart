@@ -1,6 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/safe_emit.dart';
+
 /// Pack er obostha.
 sealed class PackState {}
 
@@ -36,7 +38,7 @@ final class PackFailed extends PackState {
 }
 
 /// `/packing/:orderId/:fid`: fulfillment er item (order detail theke), ojon diye pack.
-class PackCubit extends Cubit<PackState> {
+class PackCubit extends Cubit<PackState> with SafeEmit {
   final AdminOrderRepository repo;
   final int orderId, fulfillmentId;
   PackCubit(this.repo, this.orderId, this.fulfillmentId) : super(PackLoading());

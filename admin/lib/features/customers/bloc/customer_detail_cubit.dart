@@ -1,6 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/safe_emit.dart';
+
 /// Customer detail er obostha.
 sealed class CustomerDetailState {}
 
@@ -22,7 +24,7 @@ final class CustomerDetailLoaded extends CustomerDetailState {
 }
 
 /// `/customers/:id` (11.7 item 12): profile, order, phone block/unblock.
-class CustomerDetailCubit extends Cubit<CustomerDetailState> {
+class CustomerDetailCubit extends Cubit<CustomerDetailState> with SafeEmit {
   final AdminCustomerRepository repo;
   final int id;
   CustomerDetailCubit(this.repo, this.id) : super(CustomerDetailLoading());

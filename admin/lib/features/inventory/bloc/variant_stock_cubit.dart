@@ -1,6 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/safe_emit.dart';
+
 /// Variant er stock screen er obostha.
 sealed class VariantStockState {}
 
@@ -28,7 +30,7 @@ final class VariantStockLoaded extends VariantStockState {
 }
 
 /// `/inventory/:variantId` (8.12, 11.7 item 2): batch, movement, stock entry (batch), komano (adjust/wastage).
-class VariantStockCubit extends Cubit<VariantStockState> {
+class VariantStockCubit extends Cubit<VariantStockState> with SafeEmit {
   final InventoryRepository repo;
   final int variantId;
   VariantStockCubit(this.repo, this.variantId) : super(VariantStockLoading());

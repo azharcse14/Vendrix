@@ -1,6 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/safe_emit.dart';
+
 /// Customer screen er obostha.
 sealed class CustomersState {}
 
@@ -37,7 +39,7 @@ final class CustomersLoaded extends CustomersState {
 
 /// `/customers` (owner/admin, 11.7 item 12): customer khoja (`q` phone ba naam), ar block kora phone (block,
 /// unblock; idempotent server e).
-class CustomersCubit extends Cubit<CustomersState> {
+class CustomersCubit extends Cubit<CustomersState> with SafeEmit {
   final AdminCustomerRepository repo;
   String q = '';
   bool showBlocked = false;

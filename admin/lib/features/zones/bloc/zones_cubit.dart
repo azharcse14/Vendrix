@@ -1,6 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/safe_emit.dart';
+
 /// Zone screen er obostha.
 sealed class ZonesState {}
 
@@ -22,7 +24,7 @@ final class ZonesLoaded extends ZonesState {
 }
 
 /// `/zones` (owner/admin, 11.7 item 13 vi): list, notun, edit (delete na, `is_active`).
-class ZonesCubit extends Cubit<ZonesState> {
+class ZonesCubit extends Cubit<ZonesState> with SafeEmit {
   final AdminZoneRepository repo;
   ZonesCubit(this.repo) : super(ZonesLoading());
 
