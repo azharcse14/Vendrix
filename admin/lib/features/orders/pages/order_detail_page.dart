@@ -6,6 +6,7 @@ import 'package:shared/shared.dart';
 import '../../../core/auth/auth_bloc.dart';
 import '../../../core/browser.dart';
 import '../../../core/l10n/locale_cubit.dart';
+import '../../../core/widgets/common.dart';
 import '../../../core/widgets/error_retry.dart';
 import '../../../core/widgets/note_dialog.dart';
 import '../bloc/order_detail_cubit.dart';
@@ -29,7 +30,22 @@ class OrderDetailPage extends StatelessWidget {
           error,
           onRetry: context.read<OrderDetailCubit>().load,
         ),
-        OrderDetailLoaded() => _Detail(s),
+        // kaj er bhul upore atka: niche scroll kora thakleo chokhe pore (11.5)
+        OrderDetailLoaded() => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (s.error != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: ErrorLine(
+                  s.errorKey != null
+                      ? context.t(s.errorKey!)
+                      : context.errorText(s.error!),
+                ),
+              ),
+            Expanded(child: _Detail(s)),
+          ],
+        ),
       },
     );
   }
@@ -71,16 +87,6 @@ class _Detail extends StatelessWidget {
             context.t('order.deadline', {
               'date': context.date(o.deliveryDeadline!),
             }),
-          ),
-        if (s.error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              s.errorKey != null
-                  ? context.t(s.errorKey!)
-                  : context.errorText(s.error!),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
           ),
         const SizedBox(height: 12),
         Wrap(

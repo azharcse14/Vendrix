@@ -121,6 +121,7 @@ Ei kram e poro:
 | Close hoya cubit e emit na; order list e purono dhir uttor bad; notun cubit e `SafeEmit` badhyotamulok | `SafeEmit`, `OrderListBloc._load` | `async_state_test.dart` → `load er majhe page chharle (close) emit StateError na`, `shob cubit SafeEmit use kore`, `order list: purono tab er dhir uttor fele dey` |
 | API er din locale er lekhay, history/audit e shomoy shoho, en plural, tarikh hint translation theke (9.8, Rule 4) | `L10n.day`, `dateTime`, `plural` | `format_test.dart` → `din locale er lekhay, raw 2026-11-17 na (9.8)`, `batch er meyad locale er lekhay`, `audit e shomoy shoho (shop timezone)`, `en plural: 1 order, 2 orders; Used 1 time (9.8)`, `tarikh er hint translation key theke (Rule 4)` |
 | Selected chip/rail `tint` (9.5); manifest rong ar icon Flutter er default na (9.4) | `buildTheme`, `web/` | `theme_test.dart` → `secondaryContainer = tint, tar upor text`; `web_shell_test.dart` → `manifest er rong organic preset, icon Flutter er default na (9.4)` |
+| Phone e niche er button er bhul chokhe pore; scroll e filter lekha thake (11.5) | `OrderDetailPage`, `ShipmentsPage`, `AuditPage`, `CustomersPage`, `InventoryPage` | `phone_layout_test.dart` → `order detail: niche er button er bhul chokhe pore`, `shipments: niche er row er bhul chokhe pore`, `$name: scroll korle filter er lekha muche na` |
 | Admin tab er title Flutter default na | `web/index.html` | `admin/test/web_shell_test.dart` → `web/index.html ar manifest e admin er naam` |
 | Admin er CSP (`default-src`, `script-src`, `connect-src`) ar `Referrer-Policy`, production ar local Caddy te (12.2, 13.3) | `infra/caddy/Caddyfile`, `Caddyfile.local` | `scripts/check-rules.sh` |
 | Rong token theke, Bangla lekha shudhu `core/l10n/bn.dart` e (Rule 4, 11.7 item 10) | `buildTheme`, `l10n/` | `scripts/check-rules.sh` |
@@ -134,6 +135,7 @@ Nai (API: [auth.md](auth.md); session cookie `__Host-asid`, Dart e ba localStora
 - API bhul: page e `error.<code>` (shared lekha); setup password e `fields.old`/`fields.new` field er niche.
 - Session expire (`401`, shuru te ba je kono screen e): login page e `error.session_expired` (`SessionClient`).
 - Screen er kaj er bhul (`payment_required`, `invalid_transition`, `forbidden`): page e `error.<code>` (order edit/return er `403` e karon er lekha, coupon er `fields` e lock/below_used er lekha), data thake; load er bhul e "abar cheshta" (`ErrorRetry`).
+- Order detail ar shipment er kaj er bhul list er upore atka (`ErrorLine`), scroll korleo dekha jay. Audit, customer, inventory page lazy list na: scroll e filter er lekha muche na.
 - Kaj safol, porer GET fail: screen load er bhul e jay (`ErrorRetry`, abar load); purono data thake na, tai stock/note/shipment duibar hoy na. Staff create/reset er temporary password tobu dekhay.
 - Font e na thaka glyph: CanvasKit `fonts.gstatic.com` chay, CSP atkay (tofu); tai Latin (Noto Sans) ar Bangla (Noto Sans Bengali) duitai asset.
 

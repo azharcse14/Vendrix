@@ -35,106 +35,113 @@ class CustomersPage extends StatelessWidget {
     final router = GoRouter.maybeOf(context);
     final busy = s is CustomersLoaded && s.busy;
     return Scaffold(
-      body: ListView(
+      // lazy list na: scroll e filter field unmount hole lekha muche jeto
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        children: [
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final blocked in [false, true])
-                ChoiceChip(
-                  key: Key(blocked ? 'customers.blocked' : 'customers.all'),
-                  label: Text(
-                    context.t(
-                      blocked ? 'admin.customer.blocked' : 'admin.customer.all',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final blocked in [false, true])
+                  ChoiceChip(
+                    key: Key(blocked ? 'customers.blocked' : 'customers.all'),
+                    label: Text(
+                      context.t(
+                        blocked
+                            ? 'admin.customer.blocked'
+                            : 'admin.customer.all',
+                      ),
                     ),
+                    selected: c.showBlocked == blocked,
+                    onSelected: (_) => c.tab(blocked: blocked),
                   ),
-                  selected: c.showBlocked == blocked,
-                  onSelected: (_) => c.tab(blocked: blocked),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (c.showBlocked)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: FilledButton.icon(
-                key: const Key('blocked.new'),
-                onPressed: busy ? null : () => _block(context),
-                icon: const Icon(Icons.block),
-                label: Text(context.t('admin.customer.block')),
-              ),
-            )
-          else
-            TextField(
-              key: const Key('customers.search'),
-              textInputAction: TextInputAction.search,
-              maxLength: 64,
-              decoration: InputDecoration(
-                labelText: context.t('admin.customer.search'),
-                prefixIcon: const Icon(Icons.search),
-                counterText: '',
-              ),
-              onSubmitted: c.search,
+              ],
             ),
-          ...switch (s) {
-            CustomersLoading() => [
-              const Center(child: CircularProgressIndicator()),
-            ],
-            CustomersFailed(:final error) => [
-              ErrorRetry(error, onRetry: c.load),
-            ],
-            final CustomersLoaded s => [
-              if (s.error != null) ErrorLine(context.errorText(s.error!)),
-              if ((s.customers?.items ?? s.blocked!.items).isEmpty)
-                Text(context.t('admin.empty')),
-              for (final cu in s.customers?.items ?? <Customer>[])
-                Card(
-                  margin: const EdgeInsets.only(top: 8),
-                  child: ListTile(
-                    key: Key('customer.${cu.id}'),
-                    title: Text(cu.name ?? cu.phone),
-                    subtitle: Text(
-                      [
-                        cu.phone,
-                        context.plural(
-                          'admin.customer.orders',
-                          cu.orderCount ?? 0,
-                          {'amount': context.taka(cu.orderTotal ?? 0)},
-                        ),
-                        if (cu.blocked) context.t('admin.customer.is_blocked'),
-                      ].join(' · '),
-                    ),
-                    onTap: () => router?.go('/customers/${cu.id}'),
-                  ),
+            const SizedBox(height: 8),
+            if (c.showBlocked)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilledButton.icon(
+                  key: const Key('blocked.new'),
+                  onPressed: busy ? null : () => _block(context),
+                  icon: const Icon(Icons.block),
+                  label: Text(context.t('admin.customer.block')),
                 ),
-              for (final b in s.blocked?.items ?? <BlockedPhone>[])
-                Card(
-                  margin: const EdgeInsets.only(top: 8),
-                  child: ListTile(
-                    title: Text(b.phone),
-                    subtitle: Text(
-                      [?b.reason, context.date(b.createdAt)].join(' · '),
-                    ),
-                    trailing: IconButton(
-                      key: Key('blocked.${b.phone}.unblock'),
-                      tooltip: context.t('admin.customer.unblock'),
-                      onPressed: s.busy
-                          ? null
-                          : () => _unblock(context, b.phone),
-                      icon: const Icon(Icons.lock_open),
-                    ),
-                  ),
+              )
+            else
+              TextField(
+                key: const Key('customers.search'),
+                textInputAction: TextInputAction.search,
+                maxLength: 64,
+                decoration: InputDecoration(
+                  labelText: context.t('admin.customer.search'),
+                  prefixIcon: const Icon(Icons.search),
+                  counterText: '',
                 ),
-              PageBar(
-                prefix: 'customers',
-                page: s.customers?.page ?? s.blocked!.page,
-                hasNext: s.customers?.hasNext ?? s.blocked!.hasNext,
-                onPage: c.load,
+                onSubmitted: c.search,
               ),
-            ],
-          },
-        ],
+            ...switch (s) {
+              CustomersLoading() => [
+                const Center(child: CircularProgressIndicator()),
+              ],
+              CustomersFailed(:final error) => [
+                ErrorRetry(error, onRetry: c.load),
+              ],
+              final CustomersLoaded s => [
+                if (s.error != null) ErrorLine(context.errorText(s.error!)),
+                if ((s.customers?.items ?? s.blocked!.items).isEmpty)
+                  Text(context.t('admin.empty')),
+                for (final cu in s.customers?.items ?? <Customer>[])
+                  Card(
+                    margin: const EdgeInsets.only(top: 8),
+                    child: ListTile(
+                      key: Key('customer.${cu.id}'),
+                      title: Text(cu.name ?? cu.phone),
+                      subtitle: Text(
+                        [
+                          cu.phone,
+                          context.plural(
+                            'admin.customer.orders',
+                            cu.orderCount ?? 0,
+                            {'amount': context.taka(cu.orderTotal ?? 0)},
+                          ),
+                          if (cu.blocked)
+                            context.t('admin.customer.is_blocked'),
+                        ].join(' · '),
+                      ),
+                      onTap: () => router?.go('/customers/${cu.id}'),
+                    ),
+                  ),
+                for (final b in s.blocked?.items ?? <BlockedPhone>[])
+                  Card(
+                    margin: const EdgeInsets.only(top: 8),
+                    child: ListTile(
+                      title: Text(b.phone),
+                      subtitle: Text(
+                        [?b.reason, context.date(b.createdAt)].join(' · '),
+                      ),
+                      trailing: IconButton(
+                        key: Key('blocked.${b.phone}.unblock'),
+                        tooltip: context.t('admin.customer.unblock'),
+                        onPressed: s.busy
+                            ? null
+                            : () => _unblock(context, b.phone),
+                        icon: const Icon(Icons.lock_open),
+                      ),
+                    ),
+                  ),
+                PageBar(
+                  prefix: 'customers',
+                  page: s.customers?.page ?? s.blocked!.page,
+                  hasNext: s.customers?.hasNext ?? s.blocked!.hasNext,
+                  onPage: c.load,
+                ),
+              ],
+            },
+          ],
+        ),
       ),
     );
   }

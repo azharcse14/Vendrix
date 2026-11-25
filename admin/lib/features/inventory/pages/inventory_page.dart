@@ -24,86 +24,90 @@ class InventoryPage extends StatelessWidget {
     final s = context.watch<InventoryListCubit>().state;
     final router = GoRouter.maybeOf(context);
     return Scaffold(
-      body: ListView(
+      // lazy list na: scroll e filter field unmount hole lekha muche jeto
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        children: [
-          TextField(
-            key: const Key('inventory.search'),
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              labelText: context.t('admin.inventory.search'),
-              prefixIcon: const Icon(Icons.search),
-            ),
-            onSubmitted: c.search,
-          ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: FilterChip(
-              key: const Key('inventory.low'),
-              label: Text(context.t('admin.inventory.low')),
-              selected: c.low,
-              onSelected: (_) => c.toggleLow(),
-            ),
-          ),
-          ...switch (s) {
-            InventoryListLoading() => [
-              const Center(child: CircularProgressIndicator()),
-            ],
-            InventoryListFailed(:final error) => [
-              ErrorRetry(error, onRetry: c.load),
-            ],
-            InventoryListLoaded(:final page) => [
-              if (page.items.isEmpty) Text(context.t('admin.empty')),
-              for (final v in page.items)
-                Card(
-                  margin: const EdgeInsets.only(top: 8),
-                  child: ListTile(
-                    key: Key('variant.${v.variantId}'),
-                    title: Text(variantName(context, v)),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(v.sku),
-                        if (v.nextExpiry != null)
-                          Text(
-                            context.t('admin.inventory.expiry', {
-                              'date': context.day(v.nextExpiry!),
-                            }),
-                          ),
-                      ],
-                    ),
-                    trailing: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          context.count(v.stock),
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        if (v.stock <= v.lowStockAt)
-                          Text(
-                            context.t('admin.inventory.low_badge'),
-                            key: Key('variant.${v.variantId}.low'),
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                      ],
-                    ),
-                    onTap: () =>
-                        router?.go('/inventory/${v.variantId}', extra: v),
-                  ),
-                ),
-              PageBar(
-                prefix: 'inventory',
-                page: page.page,
-                hasNext: page.hasNext,
-                onPage: c.load,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              key: const Key('inventory.search'),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                labelText: context.t('admin.inventory.search'),
+                prefixIcon: const Icon(Icons.search),
               ),
-            ],
-          },
-        ],
+              onSubmitted: c.search,
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilterChip(
+                key: const Key('inventory.low'),
+                label: Text(context.t('admin.inventory.low')),
+                selected: c.low,
+                onSelected: (_) => c.toggleLow(),
+              ),
+            ),
+            ...switch (s) {
+              InventoryListLoading() => [
+                const Center(child: CircularProgressIndicator()),
+              ],
+              InventoryListFailed(:final error) => [
+                ErrorRetry(error, onRetry: c.load),
+              ],
+              InventoryListLoaded(:final page) => [
+                if (page.items.isEmpty) Text(context.t('admin.empty')),
+                for (final v in page.items)
+                  Card(
+                    margin: const EdgeInsets.only(top: 8),
+                    child: ListTile(
+                      key: Key('variant.${v.variantId}'),
+                      title: Text(variantName(context, v)),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(v.sku),
+                          if (v.nextExpiry != null)
+                            Text(
+                              context.t('admin.inventory.expiry', {
+                                'date': context.day(v.nextExpiry!),
+                              }),
+                            ),
+                        ],
+                      ),
+                      trailing: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            context.count(v.stock),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          if (v.stock <= v.lowStockAt)
+                            Text(
+                              context.t('admin.inventory.low_badge'),
+                              key: Key('variant.${v.variantId}.low'),
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                        ],
+                      ),
+                      onTap: () =>
+                          router?.go('/inventory/${v.variantId}', extra: v),
+                    ),
+                  ),
+                PageBar(
+                  prefix: 'inventory',
+                  page: page.page,
+                  hasNext: page.hasNext,
+                  onPage: c.load,
+                ),
+              ],
+            },
+          ],
+        ),
       ),
     );
   }

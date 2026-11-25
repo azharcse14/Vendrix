@@ -19,57 +19,61 @@ class AuditPage extends StatelessWidget {
     final c = context.read<AuditCubit>();
     final s = context.watch<AuditCubit>().state;
     return Scaffold(
-      body: ListView(
+      // lazy list na: scroll e filter field unmount hole lekha muche jeto
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        children: [
-          _Filter(c),
-          ...switch (s) {
-            AuditLoading() => [
-              const Center(child: CircularProgressIndicator()),
-            ],
-            AuditFailed(:final error) => [ErrorRetry(error, onRetry: c.load)],
-            AuditLoaded(:final page) => [
-              if (page.items.isEmpty) Text(context.t('admin.empty')),
-              for (final e in page.items)
-                Card(
-                  key: Key('audit.${e.id}'),
-                  margin: const EdgeInsets.only(top: 8),
-                  child: ExpansionTile(
-                    title: Text(e.action),
-                    subtitle: Text(
-                      [
-                        e.staffName ?? context.t('admin.audit.system'),
-                        '${e.entityType} ${e.entityId ?? ''}'.trim(),
-                        context.dateTime(e.createdAt),
-                        ?e.ip,
-                      ].join(' · '),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Filter(c),
+            ...switch (s) {
+              AuditLoading() => [
+                const Center(child: CircularProgressIndicator()),
+              ],
+              AuditFailed(:final error) => [ErrorRetry(error, onRetry: c.load)],
+              AuditLoaded(:final page) => [
+                if (page.items.isEmpty) Text(context.t('admin.empty')),
+                for (final e in page.items)
+                  Card(
+                    key: Key('audit.${e.id}'),
+                    margin: const EdgeInsets.only(top: 8),
+                    child: ExpansionTile(
+                      title: Text(e.action),
+                      subtitle: Text(
+                        [
+                          e.staffName ?? context.t('admin.audit.system'),
+                          '${e.entityType} ${e.entityId ?? ''}'.trim(),
+                          context.dateTime(e.createdAt),
+                          ?e.ip,
+                        ].join(' · '),
+                      ),
+                      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      children: [
+                        for (final (k, v) in [
+                          ('admin.audit.before', e.before),
+                          ('admin.audit.after', e.after),
+                        ])
+                          if (v != null) ...[
+                            Text(
+                              context.t(k),
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            SelectableText(_json.convert(v)),
+                          ],
+                      ],
                     ),
-                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    children: [
-                      for (final (k, v) in [
-                        ('admin.audit.before', e.before),
-                        ('admin.audit.after', e.after),
-                      ])
-                        if (v != null) ...[
-                          Text(
-                            context.t(k),
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                          SelectableText(_json.convert(v)),
-                        ],
-                    ],
                   ),
+                PageBar(
+                  prefix: 'audit',
+                  page: page.page,
+                  hasNext: page.hasNext,
+                  onPage: c.load,
                 ),
-              PageBar(
-                prefix: 'audit',
-                page: page.page,
-                hasNext: page.hasNext,
-                onPage: c.load,
-              ),
-            ],
-          },
-        ],
+              ],
+            },
+          ],
+        ),
       ),
     );
   }

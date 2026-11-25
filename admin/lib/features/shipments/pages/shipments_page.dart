@@ -25,71 +25,88 @@ class ShipmentsPage extends StatelessWidget {
       body: switch (s) {
         ShipmentsLoading() => const Center(child: CircularProgressIndicator()),
         ShipmentsFailed(:final error) => ErrorRetry(error, onRetry: c.load),
-        ShipmentsLoaded() => RefreshIndicator(
-          onRefresh: c.load,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (s.error != null)
-                Text(
-                  _error(context, s.error!),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              Text(
-                context.t('admin.shipments.to_ship'),
-                style: text.titleSmall,
+        // kaj er bhul upore atka: niche scroll kora thakleo chokhe pore (11.5)
+        ShipmentsLoaded() => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (s.error != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: ErrorLine(_error(context, s.error!)),
               ),
-              if (s.toShip.isEmpty) Text(context.t('admin.shipments.empty')),
-              for (final r in s.toShip)
-                _Row(
-                  r,
-                  actions: [
-                    FilledButton(
-                      key: Key('ship.${r.id}'),
-                      onPressed: s.busy ? null : () => _shipDialog(context, r),
-                      child: Text(context.t('admin.fulfillment.ship')),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: c.load,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(
+                      context.t('admin.shipments.to_ship'),
+                      style: text.titleSmall,
                     ),
+                    if (s.toShip.isEmpty)
+                      Text(context.t('admin.shipments.empty')),
+                    for (final r in s.toShip)
+                      _Row(
+                        r,
+                        actions: [
+                          FilledButton(
+                            key: Key('ship.${r.id}'),
+                            onPressed: s.busy
+                                ? null
+                                : () => _shipDialog(context, r),
+                            child: Text(context.t('admin.fulfillment.ship')),
+                          ),
+                        ],
+                      ),
+                    const SizedBox(height: 16),
+                    Text(
+                      context.t('admin.shipments.on_the_way'),
+                      style: text.titleSmall,
+                    ),
+                    if (s.onTheWay.isEmpty)
+                      Text(context.t('admin.shipments.empty')),
+                    for (final r in s.onTheWay)
+                      _Row(
+                        r,
+                        detail: [
+                          context.t('admin.carrier.${r.shipment!.carrier}'),
+                          ?r.shipment!.trackingCode,
+                          if (r.shipment!.codAmount! > 0)
+                            context.t('admin.shipments.cod', {
+                              'amount': context.taka(r.shipment!.codAmount!),
+                            }),
+                        ],
+                        actions: [
+                          if (deliver)
+                            FilledButton(
+                              key: Key('shipment.${r.shipment!.id}.delivered'),
+                              onPressed: s.busy
+                                  ? null
+                                  : () => _update(
+                                      context,
+                                      r.shipment!.id,
+                                      'delivered',
+                                    ),
+                              child: Text(
+                                context.t('admin.shipments.delivered'),
+                              ),
+                            ),
+                          for (final st in ['returned', 'cancelled'])
+                            OutlinedButton(
+                              key: Key('shipment.${r.shipment!.id}.$st'),
+                              onPressed: s.busy
+                                  ? null
+                                  : () => _update(context, r.shipment!.id, st),
+                              child: Text(context.t('admin.shipments.$st')),
+                            ),
+                        ],
+                      ),
                   ],
                 ),
-              const SizedBox(height: 16),
-              Text(
-                context.t('admin.shipments.on_the_way'),
-                style: text.titleSmall,
               ),
-              if (s.onTheWay.isEmpty) Text(context.t('admin.shipments.empty')),
-              for (final r in s.onTheWay)
-                _Row(
-                  r,
-                  detail: [
-                    context.t('admin.carrier.${r.shipment!.carrier}'),
-                    ?r.shipment!.trackingCode,
-                    if (r.shipment!.codAmount! > 0)
-                      context.t('admin.shipments.cod', {
-                        'amount': context.taka(r.shipment!.codAmount!),
-                      }),
-                  ],
-                  actions: [
-                    if (deliver)
-                      FilledButton(
-                        key: Key('shipment.${r.shipment!.id}.delivered'),
-                        onPressed: s.busy
-                            ? null
-                            : () =>
-                                  _update(context, r.shipment!.id, 'delivered'),
-                        child: Text(context.t('admin.shipments.delivered')),
-                      ),
-                    for (final st in ['returned', 'cancelled'])
-                      OutlinedButton(
-                        key: Key('shipment.${r.shipment!.id}.$st'),
-                        onPressed: s.busy
-                            ? null
-                            : () => _update(context, r.shipment!.id, st),
-                        child: Text(context.t('admin.shipments.$st')),
-                      ),
-                  ],
-                ),
-            ],
-          ),
+            ),
+          ],
         ),
       },
     );
