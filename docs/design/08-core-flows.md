@@ -100,6 +100,7 @@ Packing hoy **fulfillment** dhore. Single store e order ar fulfillment ek, tai s
 | Mil (protidin job) | `batch_expiry` on thakle `sum(batch remaining) = stock + open fulfillment er qty` mile kina; na mille alert |
 | Protidin (job) | Low stock (`stock <= low_stock_at`) ar expiry (setting er din er moddhe, default 7) alert |
 | v1.41 (M7) | Stock barano shudhu `POST /batches`; adjust shudhu komano; `batch_expiry` off e batch row hoy kintu adjust shudhu `variant.stock`; lock age variant, tarpor batch `id` kram e; expire job `expiry_date < aj` er shob batch (miss hole-o); restock e expire batch e ferot na; M7 e shudhu `inventory.expire` job, mil ar alert job M12 (11.7 item 2, 3) |
+| v1.54 (M8) | `batch_expiry` off theke on (publish ba rollback): oi tx e batch remaining `stock + open qty` porjonto namano, purono batch theke (11.8 item 5) |
 | Vendor | Stock variant e, variant ek vendor er. Vendor staff shudhu nijer variant er batch, adjust, wastage; alert oi vendor ke-o jay |
 
 ### 8.13 Coupon
@@ -151,6 +152,8 @@ Template gulo translation key (`sms.*`), admin bodlate pare. Customer er `locale
 v1.19 (M4): `sms.otp` er default lekha Go te (`notify` e bn/en), shop er `translations` (`sms.otp`) override kore; `{code}` placeholder, bn ≤ 70 unit. M4 e provider adapter na: local e log, staging/production e `ErrNoProvider` (job fail ar alert); provider thik hole adapter ar `shop_credentials` pora, M12 er age (16.1).
 
 v1.32 (M6, user 15 November 2026): `sms.order_placed` job confirm lagle notun key `sms.order_confirm` ("confirm korun", `/confirm/` link), na hole `sms.order_placed` (`/order/` link); `sms.cancelled` karon chhara; bn ≤ 134 unit (2 part), en ≤ 160; link e primary domain (8.19 item 7, [08-checkout.md](08-checkout.md)).
+
+v1.54 (M8, 7.7): admin `sms.*` override (default lekha Go te, API `sms_defaults` e dey) shudhu Go er jana key e (`otp`, `order_placed`, `order_confirm`, `cancelled`, `shipped`, `total_changed`; notun key er milestone list barae). Lagbei: `otp` e `{code}`; `order_placed`, `order_confirm` e `{number}`, `{link}`; `cancelled` e `{number}`; `shipped` e `{number}`, `{link}`, `{tracking}`; `total_changed` e `{number}`, `{total}`; na thakle `missing_placeholder`. `{shop}` ichchha (`otp` e na); onno `{...}` `invalid`. Dairgho: namuna man (`shops.name[locale]`, khali hole `bn`; 13 okkhor er number; 60 er link; 6 digit code; `" (12 okkhor)"` tracking; lakh er total) boshiye UTF-16 unit `otp` e ≤ 70, baki te ≤ 134, ba puro printable ASCII hole ≤ 160; beshi hole `too_long`. Go er default 18 unit er shop naam e ei niyom pass kore (test).
 
 ### 8.17 Background job
 

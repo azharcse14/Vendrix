@@ -93,6 +93,7 @@
 | M10 plan Q1–Q17 | [M10](../milestones/M10.md) | v1.53, Claude decide (advisor agent) 25 November 2026, user bodlate paren: Q1 (b), baki (a); Q2 local origin override env na; Q5 email customer → `branding.email` → `noreply@`; Q9 `MaxAttempts: 6` |
 | M11 plan Q1–Q14 | [M11](../milestones/M11.md) | v1.53, Claude decide (advisor agent) 25 November 2026, user bodlate paren: Q1, Q2, Q7, Q10, Q13, Q14 (a); baki plan er recommendation; Q4 = M10 Q10–Q12 |
 | M12 plan Q1–Q13 (Q14 domain, region, SMS provider: user) | [M12](../milestones/M12.md) | v1.53, Claude decide (advisor agent) 25 November 2026, user bodlate paren: Q1 (b) infra age; Q2–Q7, Q9, Q10, Q12, Q13 (a); Q8 (a) + production e `SMS_ALLOWLIST` error; Q11 (a) + 80% alert |
+| M8 design step 0: API shape, validation ar plan e na thaka niyom (25 November 2026) | Option [M8](../milestones/M8.md) er "Step 0" e | v1.54, Claude decide (advisor agent) 25 November 2026, user bodlate paren: shape 7.7, validation 9.2, SMS 8.16, baki 11.8. Plan er upore: rollback eo `updated_at` (`409`); publish/rollback e `shops.name = branding.name`; preview verify te owner/admin; `sms.shipped` e `{tracking}` lagbei; typed marshal kore save. Konflikt: certificate JPEG/PNG, PDF pore (7.7, 5.2); Caddy er config shudhu file e (13.3) |
 
 ### 16.2 Assumption
 

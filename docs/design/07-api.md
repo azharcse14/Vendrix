@@ -44,7 +44,7 @@ Error er format shob jaygay ekoi:
 | 405 | Path ache, method na | v1.26: `method_not_allowed` (`Allow` header shoho) |
 | 404 | Pawa jayni | `not_found`, `shop_not_found` (v1.10: `closed` shop o) |
 | 423 | Shop bondho | `shop_suspended` |
-| 409 | Obostha mile na | `out_of_stock`, `coupon_invalid`, `coupon_limit_reached`, `otp_required`, `invalid_transition`, `area_not_served`, `below_min_order`, `vendor_unavailable`, `price_changed`, `payment_required`, v1.10: `slug_taken`, `category_not_empty`, v1.11: `sku_taken`, v1.28: `cart_full` (cart e 50 ta alada variant), v1.29: `wishlist_full` (wishlist e 200), v1.37: `weight_over_limit` (COD pack e +10% er beshi, v1.42: `details {items: [{item_id, ordered_weight_g, max_weight_g}]}` (details shob shomoy object), 8.11), `out_of_stock` e cart er `details {variant_id, max_quantity}` (8.4), v1.41: `coupon_exists`, `zone_exists` (admin duplicate), v1.46: `staff_exists` (staff email duplicate, 11.7 item 11), `out_of_stock` e pack er `details {item_id, variant_id, available}` ar adjust er `{available}` (11.7) |
+| 409 | Obostha mile na | `out_of_stock`, `coupon_invalid`, `coupon_limit_reached`, `otp_required`, `invalid_transition`, `area_not_served`, `below_min_order`, `vendor_unavailable`, `price_changed`, `payment_required`, v1.10: `slug_taken`, `category_not_empty`, v1.11: `sku_taken`, v1.28: `cart_full` (cart e 50 ta alada variant), v1.29: `wishlist_full` (wishlist e 200), v1.37: `weight_over_limit` (COD pack e +10% er beshi, v1.42: `details {items: [{item_id, ordered_weight_g, max_weight_g}]}` (details shob shomoy object), 8.11), `out_of_stock` e cart er `details {variant_id, max_quantity}` (8.4), v1.41: `coupon_exists`, `zone_exists` (admin duplicate), v1.46: `staff_exists` (staff email duplicate, 11.7 item 11), `out_of_stock` e pack er `details {item_id, variant_id, available}` ar adjust er `{available}` (11.7), v1.54: `settings_conflict` (draft onno keu bodleche; abar load, 7.7) |
 | 422 | Ekoi `Idempotency-Key` e alada body | `idempotency_key_reused` |
 | 429 | Beshi request | `rate_limited` (`Retry-After` header shoho) |
 | 500 | Server er bhul | `internal` (details log e, client e na) |
@@ -57,7 +57,7 @@ Error er format shob jaygay ekoi:
 | GET | `/healthz` | Server ar database thik ache kina |
 | GET | `/api/settings` | Published settings er public onsho. v1.10: whitelist (9.2): `branding`, `theme`, `locales`, `features`, `homepage`, `seo`, `integrations`, `checkout.payment_methods`, `checkout.return_window_days`, `marketplace.show_vendor_name`; baki jay na |
 | GET | `/api/settings/version` | Shudhu version number (Jaspr cache check) |
-| GET | `/api/settings/preview?token=` | Draft settings (signed preview token, 30 min) |
+| GET | `/api/settings/preview?token=` | Draft settings (signed preview token, 30 min). v1.54: `GET /api/settings` er moto public whitelist, `no-store`; je kono fail e (signature, expiry, token er shop != host er shop, staff inactive ba ar owner/admin na) `404 not_found` |
 | GET | `/api/policies/{kind}` | v1.13: shop er policy lekha (`terms`, `return`, `refund`, `delivery`, `privacy`), published settings er `policies` block theke `{"bn","en"}` resolve kore (ochena kind `404`) |
 | GET | `/api/translations?locale=bn` | Admin override gulo (default file er upore) |
 | GET | `/api/categories` | Category tree |
@@ -172,15 +172,33 @@ v1.10: staff login M4 e; tar age admin route thake kintu fail-closed (staff cont
 | Coupon | `GET, POST /coupons`; `PATCH /coupons/{id}` |
 | Review | `GET /reviews`; `PATCH /reviews/{id} {is_hidden}` |
 | Customer | `GET /customers?q=`; `GET /customers/{id}`; `GET, POST /blocked-phones`; v1.41: `DELETE /blocked-phones` body `{phone}` (phone URL/log e na; age `/{phone}`) |
-| Settings | `GET /settings` (draft + published + version); `PUT /settings/draft`; `POST /settings/preview-token`; `POST /settings/publish`; `GET /settings/history`; `POST /settings/rollback {version}` |
+| Settings | `GET /settings` (draft + published + version); `PUT /settings/draft`; `POST /settings/preview-token`; `POST /settings/publish`; `GET /settings/history`; `POST /settings/rollback {version, updated_at}` (v1.54: body ar response niche) |
 | Credential | `PUT /credentials/{provider}` (shudhu owner, write-only, kokhono ferot dey na); `GET /credentials` (shudhu kon gulo set ache). M8 er age CLI (3.8) |
 | Translation | `GET /translations?locale=`; `PUT /translations/{locale}/{key}`; `DELETE /translations/{locale}/{key}` (default e ferot) |
-| Upload | `POST /uploads` (logo, banner, certificate; JPEG/PNG/PDF, SVG na; 2.2) → `{storage_key, url}` |
+| Upload | `POST /uploads` (logo, banner, certificate er chobi; v1.54: shudhu JPEG/PNG, PDF pore; SVG na; 2.2) → `201 {storage_key}` (`url` na) |
 | Staff | `GET, POST /staff`; `PATCH /staff/{id}` (deactivate ba role bodlale shob session revoke); `POST /staff/{id}/reset-2fa` (owner; vendor_owner nijer vendor er staff); v1.41: `reset-2fa` er bodole `POST /staff/{id}/reset` (owner): notun temporary password, `must_change_password`, 2FA muche, session revoke (11.7 item 11). Owner nijer TOTP harale recovery code, na hole CLI |
 | Log ar support | `GET /audit-logs`; `GET, PATCH /complaints`; `GET, PATCH /privacy-requests` |
 | Report | `GET /reports/sales?from=&to=&vendor_id=`; `GET /exports/orders.csv` |
 
 Vendor staff (`vendor_owner`, `vendor_staff`) ekoi endpoint use kore, kintu backend session er `vendor_id` diye scope kore: onno vendor er product, fulfillment, stock `404`. Vendor shudhu nijer fulfillment er delivery er jonno dorkari customer tottho pay (recipient er naam, phone, thikana), payment ar onno vendor er item na.
+
+v1.54 (M8; niyom 11.8, validation 9.2). Role: shob owner/admin, `/credentials` shudhu owner; baki `403`. Shop session theke.
+
+| Request | Response ar error |
+|---|---|
+| `GET /settings` | `{draft, published, version, updated_at}`. `updated_at` opaque string (RFC 3339, microsecond); client parse na kore hubohu ferot dey |
+| `PUT /settings/draft {draft, updated_at}` | `200 {draft, updated_at, warnings: [{code: "theme.low_contrast", foreground, background, ratio}]}` (`draft` normalize kora, jemon phone). Na mille `409 settings_conflict`. `400 validation_failed`, `fields` dotted path (`branding.phone`, `homepage.banners.0.link`), man `required`, `invalid`, `too_long`, `too_many`, `out_of_range`, `invalid_phone` |
+| `POST /settings/publish {updated_at}` | `200 {version, updated_at}`; draft abar validate (`400`); `409 settings_conflict`; na bodlano draft o publish hoy |
+| `GET /settings/history` | `{items: [{version, created_at, staff_name}]}`, notun age, max 50, paging nai; `staff_name` `null` hote pare |
+| `POST /settings/rollback {version, updated_at}` | `200 {version, updated_at}`; `409 settings_conflict`; ochena ba onno shop er version `404`; history data ajker validator e fail `400`, kichu bodlay na |
+| `POST /settings/preview-token` | `200 {url, expires_at}`; `url` = shop er primary domain er `/_/preview?token=` |
+| `GET /translations?locale=` | `{overrides: {key: value}, sms_defaults: {key: value}}` |
+| `PUT /translations/{locale}/{key} {value}` | `204`. `400 validation_failed`: `fields.locale: invalid`, `fields.key: invalid`, `fields.value: required, too_long, missing_placeholder, invalid` (8.16) |
+| `DELETE /translations/{locale}/{key}` | `204`; row na thakleo (tokhon `version` ar audit na); bhul locale/key `400` |
+| `POST /uploads` (multipart, shudhu `file`) | `201 {storage_key}`; `400 fields.file: required, unsupported, too_large`; onno ba duibar part `400 fields.body: invalid`; 10 MB er beshi `413` |
+| `PUT /credentials/{provider}` | body-i secret JSON object (khali na, max 64 KB, beshi hole `413`) → `204`; ochena provider `404`; object na `400 fields.secret: invalid` |
+| `GET /credentials` | `{items: [{provider, updated_at}]}`, `no-store` |
+| `GET /me` | v1.54: `shop: {name, theme, bangla_digits}` jog (published; theme na thakle `null`) |
 
 ### 7.8 Rate limit
 

@@ -20,51 +20,12 @@ MVP er jonno ekta VPS jothesto (shuru te 2 vCPU, 4 GB RAM, SSD), tate Go API, Ja
 
 v1.8: file `infra/caddy/Caddyfile`. Local er https (v1.27): `infra/caddy/Caddyfile.local` (13.1).
 
-```
-{
-  servers {
-    trusted_proxies static {$CF_IP_RANGES}   # Cloudflare er IPv4/IPv6 range (13.5)
-    client_ip_headers CF-Connecting-IP
-  }
-}
-(origin_tls) {
-  tls /etc/caddy/origin.pem /etc/caddy/origin.key   # Cloudflare origin certificate
-}
-(app_proxy) {
-  header_up X-Real-IP {client_ip}    # Cloudflare theke ashle CF-Connecting-IP, na hole connection er IP
-  header_up -X-Client-IP             # client nije boshate parbe na (3.2)
-  header_up -X-Internal-Auth
-}
-www.tomarshop.com {
-  import origin_tls
-  redir https://tomarshop.com{uri} permanent
-}
-tomarshop.com {                       # shop er nijer domain (jemon sobujbazar.com) holeo ekoi
-  import origin_tls
-  reverse_proxy 127.0.0.1:8081 {      # Jaspr server
-    import app_proxy
-  }
-}
-api.tomarshop.com {
-  import origin_tls
-  reverse_proxy 127.0.0.1:8080 {      # Go API
-    import app_proxy
-  }
-}
-admin.tomarshop.com {
-  import origin_tls
-  header {
-    Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://api.tomarshop.com; img-src 'self' data: blob: https://img.tomarshop.com; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"   # v1.41: CanvasKit wasm
-    X-Content-Type-Options nosniff
-    Referrer-Policy strict-origin-when-cross-origin   # v1.51: 12.2
-  }
-  @app path / /index.html /flutter_bootstrap.js /main.dart.js
-  header @app Cache-Control "no-cache"   # deploy er por purono JS na
-  root * /srv/admin                   # flutter build web er output
-  try_files {path} /index.html
-  file_server
-}
-```
+v1.54: asol config oi file-i (age ekhane copy chhilo, file er sathe mil thakto na); proman `scripts/caddy-test.sh`, env 13.5. Niyom:
+
+1. Cloudflare er range e `trusted_proxies` ar `client_ip_headers CF-Connecting-IP`; env na thakle config fail.
+2. `www` → apex `301`; shob site e Cloudflare origin certificate, `Strict-Transport-Security` (`includeSubDomains`/preload chhara) ar `X-Content-Type-Options: nosniff`.
+3. Shop domain → Jaspr `127.0.0.1:8081` (shop er nijer domain holeo ekoi), API domain → Go `127.0.0.1:8080`; upstream e `X-Real-IP {client_ip}`, client er `X-Client-IP`/`X-Internal-Auth` muche.
+4. Admin: static `/srv/admin` (SPA fallback `index.html`), `index.html` ar JS e (deep link shoho) `Cache-Control: no-cache`, `Referrer-Policy: strict-origin-when-cross-origin` ar CSP.
 
 v1.41 (M7, 11.7 item 8, 10): admin CSP e `'wasm-unsafe-eval'` (CanvasKit wasm compile; `unsafe-eval` na), CanvasKit ar font nijer server theke (`--no-web-resources-cdn`); `img-src` e chobir domain (R2 public URL), M12 e asol domain diye milao. Print link er token query string e, tai shop domain er access log e `/print*` ar `/api/print*` er query string bad (Caddy `log` e `uri` er query filter, ba ei path e log na); M7a te local Caddy te, M12 e production e.
 
@@ -117,14 +78,18 @@ Jaspr er jonno ekoi rokom `shop-web.service` (ekoi `RestartSec`, `StartLimitInte
 | `DATABASE_URL` | Postgres connection, `shop_app` role (DDL nai, 6.1) |
 | `MIGRATE_DATABASE_URL` | Table er malik role, shudhu `shop-api migrate` e |
 | `OTP_SECRET` | OTP HMAC er secret (32 byte random). v1.19: OTP SMS job payload er AES-GCM key o eta theke `crypto/hkdf` (8.2) |
-| `CREDENTIALS_KEY` | AES-GCM key (32 byte, base64). Rotation: notun key notun version e, purono row `key_version` dekhe pore re-encrypt |
+| `CREDENTIALS_KEY` | AES-GCM key (32 byte, base64). Rotation: notun key notun version e, purono row `key_version` dekhe pore re-encrypt. v1.54: M8 theke API server (`serve`) eo lagbe (credential `PUT`, 11.8) |
 | `ADMIN_ORIGINS` | Admin panel er origin, comma diye (CrossOriginProtection ar CORS), jemon `https://admin.tomarshop.com` |
-| `PREVIEW_SECRET`, `PRINT_SECRET` | Signed preview/print link |
+| `PREVIEW_SECRET`, `PRINT_SECRET` | Signed preview/print link. v1.54: `PREVIEW_SECRET` API server e lagbe; `local` chhara `local-only` value hole start hoy na (11.8) |
 | `TURNSTILE_SECRET` | Cloudflare Turnstile. v1.19: local e Cloudflare er test secret (`1x0000000000000000000000000000000AA` shob shomoy pass; fail test e `2x0000000000000000000000000000000AA`), `env.example` e. v1.20: `APP_ENV` local chhara Cloudflare er test secret (`1x`/`2x`/`3x0000000000000000000000000000000AA`) dile config error, API start hoy na (`local-only` er moto; test secret production e Turnstile bondho kore dito). v1.22: test secret e siteverify er `hostname` check bad (10.11) |
 | `TURNSTILE_SITE_KEY` | v1.19, website (Jaspr): platform er Turnstile widget er site key (10.11); local e test key `1x00000000000000000000AA` |
 | `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | File storage (platform er, Rule 15) |
 | `STORAGE`, `UPLOAD_DIR` | v1.41: `r2` (default) ba `local`; `local` shudhu `APP_ENV=local` e (onno env e config error), `UPLOAD_DIR` default `backend/.data/uploads` (gitignore; 11.7 item 9) |
 | `CF_IP_RANGES` | Cloudflare er IP range (space diye), shudhu Caddy er `trusted_proxies` e (13.3). Go API ar Jaspr eta dekhe na, shudhu loopback theke asha `X-Real-IP` mane (3.2) |
+| `SHOP_DOMAIN`, `API_DOMAIN`, `ADMIN_DOMAIN` | v1.54, shudhu Caddy: shop er apex, API ar admin domain; lagbei |
+| `IMAGE_DOMAIN` | v1.54, shudhu Caddy: chobir public domain (admin CSP `img-src`); khali hole config fail |
+| `HSTS_MAX_AGE` | v1.54, Caddy: second; default 300 (staging), production e `31536000` |
+| `ORIGIN_CERT`, `ORIGIN_KEY` | v1.54, Caddy: origin certificate ar key er path; default `/etc/caddy/origin.pem`, `origin.key` |
 | `JASPR_INTERNAL_SECRET` | Jaspr → API er `X-Internal-Auth` (API ar website duitatei) |
 | `CONFIRM_SECRET` | v1.4: COD confirm token er HMAC (32 byte random, 8.10). v1.7: rotate korleo ager pathano link kaj kore (hash diye lookup); bhange pending order er SMS resend, tai rotation e pending COD order er `confirm_token_hash` abar likho (8.10 step 5) |
 | `TOTP_KEY` | v1.5: staff TOTP secret er AES-GCM key (32 byte, base64), AAD = `shop_id:staff_id:key_version` (8.3). Rotation: notun key notun version e (`staff.totp_key_version`), purono row pore re-encrypt |

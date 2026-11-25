@@ -19,7 +19,7 @@
 | `/reviews` | Review moderation |
 | `/zones` | Delivery zone |
 | `/money/cod`, `/money/payments`, `/money/refunds` | COD settlement, gateway settlement, refund |
-| `/settings/branding`, `/settings/theme`, `/settings/language`, `/settings/translations`, `/settings/homepage`, `/settings/checkout`, `/settings/features`, `/settings/credentials` | Store settings |
+| `/settings/branding`, `/settings/theme`, `/settings/language`, `/settings/translations`, `/settings/homepage`, `/settings/checkout`, `/settings/features`, `/settings/credentials`, v1.54: `/settings/policies` | Store settings (SEO `/settings/branding` e, `locales` `/settings/language` e; 11.8) |
 | `/staff`, `/audit` | Staff, audit log |
 | `/vendors`, `/vendors/:id` | Vendor (marketplace; single store e shudhu house vendor er profile) |
 | `/complaints`, `/privacy` | Support |
@@ -35,7 +35,7 @@
 | Product, category, inventory | Hya | Hya | Stock entry ar wastage (v1.48: `adjust` o, shudhu komano, note shoho) | Nijer product ar stock (category: shudhu list, manage na; v1.37) | Stock entry ar wastage (v1.48: `adjust` o) |
 | Coupon, review, customer block | Hya | Hya | Na | Nijer vendor er coupon (Phase 3) | Na |
 | Delivery zone | Hya | Hya | Na | Na | Na |
-| Store settings (theme, bhasha, homepage, checkout) | Hya | Hya | Na | Na | Na |
+| Store settings (theme, bhasha, homepage, checkout; v1.54: policy, translation, feature, upload, preview) | Hya | Hya | Na | Na | Na |
 | Vendor (jog, suspend, commission) | Hya | Hya | Na | Nijer profile | Na |
 | Credential (payment/SMS/courier secret) | Hya | Na | Na | Na | Na |
 | Staff, 2FA reset | Hya | Na | Na | Nijer vendor er staff | Na |
@@ -114,3 +114,20 @@ User 16 November 2026 e M7 plan er shob recommendation (a) niyeche ([M7a](../mil
 14. **M7b step 2 (v1.50, Claude decide korche advisor agent er recommendation e, user bodlate paren)**: `GET /fulfillments` er row e `shipment` (active: `status NOT IN ('cancelled','returned')`, `shipments_one_active` e ek ta; `{id, carrier, tracking_code, status, cod_amount}` ba `null`), karon kono GET e shipment er `id` chhilo na ar `PATCH /shipments/{id}` (delivered, returned, cancelled) er jonno lage. Shipment form e rider picker ekhon na (`rider_staff_id` optional; `GET /staff` shudhu owner, `admin` dispatcher hote pare; 16.1). Packing e item er batch dekhano ekhon na (FIFO batch pack er shomoy-i thik hoy, `order_item_batches` kono API dey na; 16.1).
 
 **Test (M7a)**: upore er pashe: checkout ar wastage ekoi variant e ekshathe (stock 0 er niche na, deadlock na); pack ar expire job ekshathe; restock e expire batch (cancel, undo, return); return refund ≤ paid − ager refund; edit refund + return refund ≤ paid; print token (`kind` mile na, inactive staff, onno shop, vendor scope); `TestAdminVendorIsolationIntegration` e pick list, print data, dashboard bikri, order list `q` er vendor row.
+
+### 11.8 M8 er decision (v1.54)
+
+25 November 2026, Claude decide (advisor agent), user bodlate paren (16.1; `*` = taka, legal ba khoroch). Proshno ar option [M8](../milestones/M8.md) e. Path 7.7 e, validation 9.2 e. Migration lage na (`001` e shob table).
+
+1. **Draft save** (Q1): puro document `PUT`; `updated_at` ferot pathale mile, na mille `409 settings_conflict` (publish e o). Settings row `FOR UPDATE`. Translation save `version` barae, `updated_at` na.
+2. **Publish ar rollback** (Q2): publish e `published = draft`, `version + 1`, ager `published` `settings_history` te. Rollback e history er data `published` ar `draft` duitate, `version + 1`, ekhon er `published` history te, data abar validate. Admin confirm dialog e "draft muche jabe". Rollback eo `updated_at` mile (dialog khola obosthay onno admin er save kora draft na hole chupchap jeto). Publish ar rollback oi tx e `shops.name = branding.name` (session er shop; SMS er `{shop}` ekhan theke). History row: bodle jaoa published tar version shoho, `created_by`/`created_at` = ke ar kokhon bodlalo (staff join `shop_id` shoho). Audit `settings.draft`, `settings.publish`, `settings.rollback`.
+3. **Preview** (Q3): token `{shop_id, staff_id, exp}`, HMAC `PREVIEW_SECRET`, 30 minute (print token er moto, 11.7 item 8). Admin shop er primary domain er `/_/preview?token=` khole; BFF cookie `preview` boshiye `303 /`. Preview e upore banner ar bondho korar link, `noindex`, `private, no-store`, `Referrer-Policy: no-referrer`; draft settings website er settings cache e dhoke na; Caddy log e `token` nai. Shudhu settings (theme, branding, homepage, bhasha) draft; policy page ar translation published/live. API verify te token er shop = host er shop, staff active ar ekhono owner/admin. Signature `HMAC(PREVIEW_SECRET, "preview:" + payload)`; `local` chhara secret er shima baki secret er moto (13.5). Audit `settings.preview` (data chhara). Website cookie boshay shudhu token `^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$` ar max 512 hole; bondho `GET /_/preview?off=1` (cookie muche `303 /`); API `404` dile published dekhay ar cookie muche; token website er log ba error e na.
+4. **Validation** (Q4): 9.2. Validator e `DefaultSettings`, dev-seed ar purono history er shape pass korbe (test), na hole rollback bhange. M10 (`sslcommerz`) ar M11 (`faq`) validator barabe.
+5. **`batch_expiry` off theke on** (Q5): publish ba rollback er tx e protiti variant er `sum(batch remaining)` ke `stock + open fulfillment er qty` porjonto namano, purono batch theke (lock variant, tarpor batch; 11.7 item 2), audit e komano poriman. Na korle expire job asol stock komate pare.
+6. **Feature toggle** (Q6): screen e shudhu `batch_expiry` ar `certification`; `unit_pricing` ar `variable_weight` save hoy kintu kichu atkay na (kono code pore na).
+7. **Upload** (Q7): shudhu JPEG/PNG (logo, favicon, banner, OG, category, certificate er chobi), response `{storage_key}` (admin `IMAGE_BASE_URL` jore), `url` na. PDF pore; certificate product e jora M11. Key `shops/{shop_id}/uploads/{random}.{jpg|png}`; re-encode ar semaphore product chobir sathe ekoi (11.7 item 9). Purono object muche na (jana). Audit `upload.create {storage_key}`; audit fail hole object muche.
+8. **Translation** (Q8): shared er UI key ar `sms.*` editable (8.16); `admin.*` na. Key `^[a-z0-9_]+(\.[a-z0-9_]+)+$`, max 100; `sms.*` shudhu Go er jana key; baki UI key Go jachai kore na (shared porte pare na, 9.8). Value trim, 1–1000 rune, newline chhara control character na; UI key er placeholder harale shudhu admin e warning. Audit `translation.set`, `translation.delete`.
+9. **Credential** (Q9`*`): provider bachai + JSON textarea, write-only, shudhu owner, step-up nai (M12 e live payment er age, 16.1). Audit `credential.set {provider}` ar `alert.security` job (payload shudhu `{provider, staff_id}`); secret ba body log, audit, error e na. Pora ekta helper diye, row er `key_version` shoho.
+10. **Admin font ar theme** (Q10): 6 ta allowed font er Regular ar Bold TTF (OFL) asset, `pubspec` er `fonts:` e na; theme editor khulle `FontLoader`. File namano na gele font er naam + website preview, 16.1 e baki. `GET /api/admin/me` e `shop {name, theme, bangla_digits}` (staff o pay).
+11. **"1 minute"** (Q11): traffic thakle origin e ≤ 60 second (cache 30 second + background check); proman preview chhara notun load ba hard reload e ghori dhore. CDN purge M12.
+12. **Screen** (Q12): SEO (`noindex` shoho) `/settings/branding` e, `/settings/policies`, `locales` `/settings/language` e.

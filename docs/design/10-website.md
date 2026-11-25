@@ -52,7 +52,7 @@ Jaspr version 0.23.x e pin (2.1: `^0.23.5`, `pubspec.lock` commit). Update er ag
 | `__Host-cart` | Guest cart key | `HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=30 din`. v1.28: key Go banay, BFF set kore, protiti cart write e abar (sliding 30 din, 10.12) |
 | `wl` | Guest wishlist (product ID list) | `Secure; SameSite=Lax`. v1.28: `Path=/; Max-Age=1 bochor`, HttpOnly na (`@client WishlistButton` lekhe); koma diye decimal ID, max 50 (10.12) |
 | `lang` | `bn`/`en` | `Secure; SameSite=Lax; Max-Age=1 bochor` |
-| `preview` | Admin er draft theme preview token | `HttpOnly; Secure; SameSite=Lax; Max-Age=30 min` |
+| `preview` | Admin er draft theme preview token | `HttpOnly; Secure; SameSite=Lax; Max-Age=30 min` (v1.54: `Path=/`; set ar muche fela `/_/preview`, 11.8 item 3) |
 
 Jaspr server cookie theke token/key niye Go API te `Authorization: Bearer` ar `X-Cart-Key` header e pathay. Browser kokhono Go API ke shorasori token dey na.
 

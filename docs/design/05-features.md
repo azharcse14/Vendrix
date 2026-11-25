@@ -52,7 +52,7 @@
 |---|---|---|
 | Dashboard | Ajker order, bikri, pending, low stock, expiry kache | MVP |
 | Alert | Notun order (email/SMS), delivery deadline, low stock, expiry | MVP |
-| Product | Product/variant/chobi/category, Bangla + English, SEO, search keyword, BFSA number, certificate upload | MVP |
+| Product | Product/variant/chobi/category, Bangla + English, SEO, search keyword, BFSA number, certificate upload (v1.54: JPEG/PNG chobi, M8; product e jora M11; PDF pore, 7.7) | MVP |
 | Product | Unit (kg/gram/litre/piece), ojon-variable product | MVP |
 | Product | CSV diye bulk upload | 2 |
 | Inventory | Batch (harvest, expiry, kena dam), stock movement itihash, wastage entry | MVP |
