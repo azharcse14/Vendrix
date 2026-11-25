@@ -50,7 +50,7 @@ Ei kram e poro:
 
 ## Bodlanor age mone rakho
 
-- Formula bodlale 9.3 (design-change), golden test er hex, ar M8 e Go er draft save er warning ekoi hishab rakhte hobe.
+- Formula bodlale 9.3 (design-change), golden test er hex, ar Go er `backend/internal/shop/contrast.go` (`TestContrastWarnings` er vector, [store-settings.md](store-settings.md)) eksathe.
 - Preset er rong bodlale Go er `presets` ar ei test er `presets` duitai.
 
 ## Proshno-uttor
