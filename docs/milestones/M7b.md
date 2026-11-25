@@ -73,6 +73,7 @@ Protiti step ek commit (ba test + code duita), por `make quick-check`. Widget/bl
     - L6: heading font (9.7) ar shop radius M8 step 11 e; ekhon organic preset, radius 14.
     - L15: vendor_owner er `/coupons`, `/staff` (API 403) ar category er new/edit/delete button lukano MV te (11.2); MV porjonto vendor staff banano jay na.
     - Inventory: `low=1` ar `next_expiry` ache; expiring filter/list (dashboard er link shoho) M11 step 16 e (11.7 item 1, 3; tokhon `design-change`).
+  - Follow-up (test, andaj, 25 November 2026): `TestLoginIPLimit` (`backend/internal/auth`) ek `make check` e `429` er jaygay `200`; limiter er fixed window ghori-bhittik (`httpx` `now.Truncate`), test window er shima par hole gona reset hote pare; alada 3 bar pass, Mac oi shomoy sleep e chhilo. Fix: test e fake clock (`fix` skill; test durbol na).
   - Jana (finding er baire): login/TOTP er request nijei timeout hole login page ashe (cookie pore bosle reload e dhora pore); thik kora hoyni.
 - [ ] **10. Report** ar `docs/STATUS.md` (M7b shesh, porer kaj M8). Commit `docs(M7b): report`.
 
