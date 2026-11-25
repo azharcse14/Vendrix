@@ -74,5 +74,15 @@ if git rev-parse --git-dir >/dev/null 2>&1; then
     "$(git ls-files | grep -E '(^|/)\.env($|\.)|\.env$' || true)"
 fi
 
+# 12.2, 13.3: admin er CSP e shudhu frame-ancestors jothesto na; production ar local duitatei
+report "13.3: Caddy er admin block e CSP (default-src, script-src, connect-src) ba Referrer-Policy nai" "$(
+  for f in infra/caddy/Caddyfile infra/caddy/Caddyfile.local; do
+    [ -f "$f" ] || continue
+    for want in "default-src 'self'" "script-src 'self' 'wasm-unsafe-eval'" "connect-src 'self'" \
+      "Referrer-Policy strict-origin-when-cross-origin"; do
+      grep -qF "$want" "$f" || echo "$f: $want"
+    done
+  done)"
+
 [ $fail -eq 0 ] && echo "rule check: ok"
 exit $fail

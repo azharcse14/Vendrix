@@ -56,6 +56,7 @@ admin.tomarshop.com {
   header {
     Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://api.tomarshop.com; img-src 'self' data: blob: https://img.tomarshop.com; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"   # v1.41: CanvasKit wasm
     X-Content-Type-Options nosniff
+    Referrer-Policy strict-origin-when-cross-origin   # v1.51: 12.2
   }
   @app path / /index.html /flutter_bootstrap.js /main.dart.js
   header @app Cache-Control "no-cache"   # deploy er por purono JS na

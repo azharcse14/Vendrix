@@ -76,6 +76,7 @@ Ei kram e poro:
 | `admin/web/index.html`, `manifest.json` | Tab er title "Vendrix Admin" |
 | `scripts/admin.sh`, `make admin` | Release build (`--no-web-resources-cdn`, same-origin) |
 | `infra/caddy/Caddyfile.local` → `admin.localhost` | `admin/build/web` + `/api` → `LOCAL_API`, CSP |
+| `infra/caddy/Caddyfile` → `admin.tomarshop.com` | Production: `/srv/admin`, 13.3 er CSP, `Referrer-Policy` |
 
 ## Niyom ar tar test
 
@@ -108,6 +109,7 @@ Ei kram e poro:
 | Customer `q`, block list, block (normalize phone, karon), unblock confirm, detail e order ar block/unblock (11.7 item 12) | `CustomersCubit`, `CustomerDetailCubit` | `admin/test/features/customers/customers_test.dart` → `khoja: q trim kore GET`, `blocked list, notun block (reason), unblock confirm er por`, `detail block: reason optional, tarpor abar load` |
 | Audit filter (`action`, `staff_id`, `from`, `to`), bhul din e GET na, before/after JSON (11.7 item 11) | `AuditCubit`, `AuditPage` | `admin/test/features/audit/audit_test.dart` → `filter: action, staff_id, from, to`, `row khulle before/after JSON` |
 | Admin tab er title Flutter default na | `web/index.html` | `admin/test/web_shell_test.dart` → `web/index.html ar manifest e admin er naam` |
+| Admin er CSP (`default-src`, `script-src`, `connect-src`) ar `Referrer-Policy`, production ar local Caddy te (12.2, 13.3) | `infra/caddy/Caddyfile`, `Caddyfile.local` | `scripts/check-rules.sh` |
 | Rong token theke, Bangla lekha shudhu `core/l10n/bn.dart` e (Rule 4, 11.7 item 10) | `buildTheme`, `l10n/` | `scripts/check-rules.sh` |
 
 ## Data
@@ -127,7 +129,7 @@ Nai (API: [auth.md](auth.md); session cookie `__Host-asid`, Dart e ba localStora
 - Page e `getIt` na: route er `BlocProvider(create:)` e; `context.t` shudhu build e (callback e na).
 - `getIt<...>()` shudhu `di.dart` ar `BlocProvider(create:)` e (4.5).
 - Flutter 3.47.9 (2.3; local e fvm), CI Flutter job ekoi version.
-- Admin CSP (13.3) bodlale `Caddyfile.local` er `admin.localhost` o.
+- Admin CSP (13.3) bodlale duita Caddy file e (`Caddyfile`, `Caddyfile.local` er `admin.localhost`); `check-rules.sh` shudhu dorkari ongsho dekhe, puro line doc er sathe milao.
 
 ## Proshno-uttor
 
