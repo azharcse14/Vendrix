@@ -84,5 +84,13 @@ report "13.3: Caddy er admin block e CSP (default-src, script-src, connect-src) 
     done
   done)"
 
+# 12 Data 5, 13.3: log query filter e print token ar khoja (`q`: phone number thake) duitai muche
+report "13.3: Caddy log query filter e delete token er sathe delete q nai" "$(
+  for f in infra/caddy/Caddyfile infra/caddy/Caddyfile.local; do
+    [ -f "$f" ] || continue
+    t=$(grep -cE '^[[:space:]]*delete token$' "$f"); q=$(grep -cE '^[[:space:]]*delete q$' "$f")
+    [ "$t" = "$q" ] || echo "$f: delete token $t ta, delete q $q ta"
+  done)"
+
 [ $fail -eq 0 ] && echo "rule check: ok"
 exit $fail

@@ -68,6 +68,8 @@ admin.tomarshop.com {
 
 v1.41 (M7, 11.7 item 8, 10): admin CSP e `'wasm-unsafe-eval'` (CanvasKit wasm compile; `unsafe-eval` na), CanvasKit ar font nijer server theke (`--no-web-resources-cdn`); `img-src` e chobir domain (R2 public URL), M12 e asol domain diye milao. Print link er token query string e, tai shop domain er access log e `/print*` ar `/api/print*` er query string bad (Caddy `log` e `uri` er query filter, ba ei path e log na); M7a te local Caddy te, M12 e production e.
 
+v1.51 (M7b security review, L4): khoja `q` te customer er phone/naam thake (admin `/api/admin/orders`, `/customers`; 12.2 Data 5), tai Caddy `log` er query filter e `token` er sathe `q` o delete (global error log ar access log, duita Caddy file e).
+
 Cloudflare proxy on, SSL mode "Full (strict)", Caddy te Cloudflare origin certificate. Server er firewall e 80/443 shudhu Cloudflare er IP range theke (ba Authenticated Origin Pulls), na hole Cloudflare er WAF ar DDoS shurokkha edano jay. Cloudflare er range Caddy-i dekhe (`trusted_proxies`, `client_ip_headers`); Jaspr ar Go API shudhu loopback theke asha `X-Real-IP` mane (3.2).
 
 **Multi-tenant (Phase 3)**: shop er nijer domain er jonno duita upay: Cloudflare for SaaS (custom hostname), ba Caddy on-demand TLS jar `ask` endpoint shudhu `shop_domains.verified_at` thaka domain allow kore. Domain verify (DNS TXT record) na hoya porjonto certificate na, na hole keu je kono domain point kore certificate banate parbe.

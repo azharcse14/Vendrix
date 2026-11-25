@@ -8,11 +8,12 @@
   auto_https disable_redirects       # :80 e listen na
   https_port 8443
   default_bind 127.0.0.1             # shudhu ei machine theke
-  log {                              # error log o request uri dey (upstream down hole): token muche
+  log {                              # error log o request uri dey (upstream down hole): token ar q muche
     format filter {
       fields {
         request>uri query {
           delete token
+          delete q
         }
       }
     }
@@ -23,13 +24,14 @@
   header_up -X-Client-IP             # client nije boshate parbe na (3.2)
   header_up -X-Internal-Auth
 }
-# Print link er token query te (11.7 item 8, 13.3): access log e token muche.
+# Print link er token (11.7 item 8) ar khoja `q` (phone, 12 Data 5) query te: access log e duitai muche (13.3).
 (no_token_log) {
   log {
     format filter {
       fields {
         request>uri query {
           delete token
+          delete q
         }
       }
     }

@@ -105,7 +105,7 @@ Nai (website database dhore na; shob Go API theke).
 - `Document(base: null)` (`render.dart`): `<base>` CSP `base-uri 'none'` e atke, tokhon client script relative path e `/c/...`, `/p/...` e 404, hydration chole na; base na thakle Jaspr `/main.client.dart.js` dey.
 - Cookie shob jaygay `parseCookies` (`bff.dart`; page e `requestCookies`) diye; Jaspr er `context.cookies` na: oita `dart:io` `Cookie` e pore, `wl` er koma te `FormatException` e puro page bhange (`cart_test.dart`).
 - Jaspr update hole `jaspr install-skills --agent claude-code` abar ar `*.options.dart` (`dart run build_runner build`).
-- Local Caddy (`infra/caddy/Caddyfile.local`): `img.localhost` `UPLOAD_DIR` (default `backend/.data/uploads`) serve kore (`IMAGE_BASE_URL=https://img.localhost:8443`); log e `token` query param muche (access ar error log, 13.3).
+- Local Caddy (`infra/caddy/Caddyfile.local`): `img.localhost` `UPLOAD_DIR` (default `backend/.data/uploads`) serve kore (`IMAGE_BASE_URL=https://img.localhost:8443`); log e `token` ar `q` query param muche (access ar error log, 13.3).
 - `__Host-sid` e `Secure` ar `__Host-` prefix: browser shudhu https e rakhe, tai local `make web` (http) e login cookie thake na; browser e login `make https` (`https://sobujbazar.localhost:8443`, 13.1). Cookie naam env onujayi bodlabe na.
 
 ## Proshno-uttor

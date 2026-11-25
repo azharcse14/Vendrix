@@ -5,23 +5,25 @@
     trusted_proxies static {$CF_IP_RANGES}   # Cloudflare er IPv4/IPv6 range (13.5)
     client_ip_headers CF-Connecting-IP
   }
-  log {                               # error log o request uri dey (upstream down hole): print token muche
+  log {                               # error log o request uri dey (upstream down hole): token ar q muche
     format filter {
       fields {
         request>uri query {
           delete token
+          delete q
         }
       }
     }
   }
 }
-# Print link er token query te (11.7 item 8, 13.3): access log e token muche.
+# Print link er token (11.7 item 8) ar khoja `q` (phone, 12 Data 5) query te: access log e duitai muche (13.3).
 (no_token_log) {
   log {
     format filter {
       fields {
         request>uri query {
           delete token
+          delete q
         }
       }
     }

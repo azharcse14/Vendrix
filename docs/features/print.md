@@ -12,7 +12,7 @@ Packing er staff `GET /api/admin/packing/pick-list` e ek diner (shop er timezone
 2. `print.go` → `AdminPrintLink`: body `{kind, order_ids | date}`; `packing_slip`/`invoice` e 1–50 alada positive id, `date` na; `pick_list` e `order_ids` na, `date` na dile `shopToday` token e (midnight er por khulleo ekoi list). Vendor role e `invoice` `403`. Token `PrintToken{shop_id, kind, ids|date, staff_id, vendor_id?, exp}`, `SignPrint`; url = primary domain (`shop_domains.is_primary`) `https://<domain>/print/<kind>?token=`; audit `print.link` (`entity_type` = kind, after `{kind, count}` ba `{kind, date}`); `200 {url, expires_at}`.
 3. `SignPrint`/`VerifyPrint`: `base64url(json) + "." + base64url(HMAC-SHA256(PRINT_SECRET, "print:" + payload))` (padding chhara). Verify: signature `hmac.Equal` JSON porar age, ochena field na, `exp` (unix second) por na, `shop_id`/`staff_id` > 0, kind er sathe ids|date mile.
 4. `print.go` → `Print` (public, `ShopFromHost` er pore) → `LoadPrint`: verify, token `kind` = `?kind=`, token shop = host er shop, invoice token e `vendor_id` na, issuing staff ekhono `is_active`; tarpor data abar scope e: `loadSlips` (fulfillment onujayi, cancelled fulfillment ar removed item bad, vendor e shudhu nijer, `cod_amount` COD e fulfillment `total`), `loadInvoices` (puro order, cancelled order bad, taka order er snapshot theke), `pick_list` e `LoadPickList`. Kichu na thakle ba kono check fail e `404 not_found`. Response `no-store`.
-5. Website (`website/lib/pages/print.dart` → `PrintPage`, `lib/services/print.dart` → `loadPrint`): `/print/{kind}?token=` SSR e `GET /api/print?kind=&token=`; A4 ba `?paper=80mm`, client JS na, site er chrome na; Go `404` → page `404`. UI: [website-pages.md](website-pages.md). Local Caddy log e `token` query param muche (`infra/caddy/Caddyfile.local`, 13.3).
+5. Website (`website/lib/pages/print.dart` → `PrintPage`, `lib/services/print.dart` → `loadPrint`): `/print/{kind}?token=` SSR e `GET /api/print?kind=&token=`; A4 ba `?paper=80mm`, client JS na, site er chrome na; Go `404` → page `404`. UI: [website-pages.md](website-pages.md). Local Caddy log e `token` ar `q` query param muche (`infra/caddy/Caddyfile.local`, 13.3).
 
 ## Code er map
 
@@ -28,7 +28,7 @@ Ei kram e poro:
 | `backend/internal/order/handler.go` → `Routes`, `Guard.PrintSecret` | `GET /api/print` |
 | `backend/internal/config/config.go` → `Load` | `PRINT_SECRET` (32+ okkhor, `local-only` shudhu local e) |
 | `website/lib/pages/print.dart` → `PrintPage`; `lib/services/print.dart` → `loadPrint` | Print page (HTML, A4/80mm) |
-| `infra/caddy/Caddyfile.local` | Log e `token` na |
+| `infra/caddy/Caddyfile.local` | Log e `token`, `q` na |
 
 ## Niyom ar tar test
 
@@ -58,7 +58,7 @@ Kono table e lekha na (link stateless, migration nai). Pore: `order_fulfillments
 - Token er JSON field bodlale purono link (10 minute) bhenge jay; website page `kind` query pathay ar token er akar (`x.y`) dekhe.
 - `PRINT_SECRET` bodlale chalu link bondho (10 minute er moddhe kichu na).
 - Pick list er din `confirmed_at` diye, `GET /fulfillments` er `date` `placed_at` diye: duita alada.
-- Caddy log e token jabe na (13.3): `Caddyfile` ar `Caddyfile.local` duitai `token` param muche (global error log + shop host er access log, `no_token_log`).
+- Caddy log e token jabe na (13.3): `Caddyfile` ar `Caddyfile.local` duitai `token` ar `q` param muche (global error log + shop host er access log, `no_token_log`).
 - `GET /api/print` er JSON field bodlale website er `Slip`/`Invoice` (`lib/services/print.dart`) o.
 
 ## Proshno-uttor
