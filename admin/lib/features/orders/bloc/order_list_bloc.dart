@@ -21,12 +21,29 @@ const _tabParams = {'awaiting_confirm', 'deadline_soon'};
 /// Order list er filter.
 class OrderFilter {
   final String tab, q;
-  final bool risk;
-  const OrderFilter({this.tab = 'all', this.q = '', this.risk = false});
 
-  OrderFilter copyWith({String? tab, String? q, bool? risk}) => OrderFilter(
+  /// Order er din `YYYY-MM-DD` (shop timezone, `to` shoho); khali = nai.
+  final String from, to;
+  final bool risk;
+  const OrderFilter({
+    this.tab = 'all',
+    this.q = '',
+    this.from = '',
+    this.to = '',
+    this.risk = false,
+  });
+
+  OrderFilter copyWith({
+    String? tab,
+    String? q,
+    String? from,
+    String? to,
+    bool? risk,
+  }) => OrderFilter(
     tab: tab ?? this.tab,
     q: q ?? this.q,
+    from: from ?? this.from,
+    to: to ?? this.to,
     risk: risk ?? this.risk,
   );
 }
@@ -47,6 +64,12 @@ final class OrderTabSelected extends OrderListEvent {
 final class OrderSearchSubmitted extends OrderListEvent {
   final String q;
   OrderSearchSubmitted(this.q);
+}
+
+/// Tarikh filter (11.1); khali = shob.
+final class OrderDatesSubmitted extends OrderListEvent {
+  final String from, to;
+  OrderDatesSubmitted(this.from, this.to);
 }
 
 /// Shudhu risk flag er order, chalu/bondho.
@@ -81,7 +104,7 @@ final class OrderListFailed extends OrderListState {
   const OrderListFailed(super.filter, this.error);
 }
 
-/// `/orders` (11.4): tab, khoja, risk, page.
+/// `/orders` (11.1, 11.4): tab, khoja, tarikh, risk, page.
 class OrderListBloc extends Bloc<OrderListEvent, OrderListState> {
   final AdminOrderRepository repo;
 
@@ -93,6 +116,13 @@ class OrderListBloc extends Bloc<OrderListEvent, OrderListState> {
     );
     on<OrderSearchSubmitted>(
       (e, emit) => _load(emit, state.filter.copyWith(q: e.q.trim()), 1),
+    );
+    on<OrderDatesSubmitted>(
+      (e, emit) => _load(
+        emit,
+        state.filter.copyWith(from: e.from.trim(), to: e.to.trim()),
+        1,
+      ),
     );
     on<OrderRiskToggled>(
       (_, emit) =>
@@ -113,6 +143,8 @@ class OrderListBloc extends Bloc<OrderListEvent, OrderListState> {
         tab: _tabParams.contains(f.tab) ? f.tab : null,
         risk: f.risk ? true : null,
         q: f.q.isEmpty ? null : f.q,
+        from: f.from.isEmpty ? null : f.from,
+        to: f.to.isEmpty ? null : f.to,
         page: page,
       );
       emit(OrderListLoaded(f, p));

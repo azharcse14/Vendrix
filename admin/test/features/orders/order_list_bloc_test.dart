@@ -72,6 +72,28 @@ void main() {
     );
   });
 
+  test('tarikh filter from/to onno filter er sathe thake (11.1)', () async {
+    final api = FakeApi({
+      'GET /api/admin/orders': [json(200, page([]))],
+    });
+    final b = OrderListBloc(api.orders, tab: 'pending')
+      ..add(OrderDatesSubmitted('2026-11-01', '2026-11-17'));
+    var s = await next(b);
+    expect(
+      api.calls.last,
+      'GET /api/admin/orders?status=pending&from=2026-11-01&to=2026-11-17&page=1',
+    );
+    b.add(OrderRiskToggled());
+    s = await next(b);
+    expect((s.filter.from, s.filter.to), ('2026-11-01', '2026-11-17'));
+    b.add(OrderDatesSubmitted(' ', ''));
+    await next(b);
+    expect(
+      api.calls.last,
+      'GET /api/admin/orders?status=pending&risk=1&page=1',
+    );
+  });
+
   test('paging: porer/ager page (OFFSET, tai "aro" na; advisor)', () async {
     final api = FakeApi({
       'GET /api/admin/orders': [

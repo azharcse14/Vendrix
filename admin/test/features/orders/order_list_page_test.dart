@@ -124,4 +124,33 @@ void main() {
       );
     }
   });
+
+  testWidgets('360px tarikh filter: bhul din e GET na; thik hole from/to', (
+    tester,
+  ) async {
+    final api = FakeApi({
+      'GET /api/admin/orders': [json(200, page([]))],
+    });
+    await pumpPage(
+      tester,
+      BlocProvider(
+        create: (_) => OrderListBloc(api.orders)..add(OrderListStarted()),
+        child: const OrderListPage(),
+      ),
+      size: const Size(360, 800),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.enterText(find.byKey(const Key('orders.from')), '2026-13-40');
+    await tester.tap(find.byKey(const Key('orders.dates')));
+    await tester.pumpAndSettle();
+    expect(api.calls, hasLength(1));
+    await tester.enterText(find.byKey(const Key('orders.from')), '2026-11-01');
+    await tester.enterText(find.byKey(const Key('orders.to')), '2026-11-17');
+    await tester.tap(find.byKey(const Key('orders.dates')));
+    await tester.pumpAndSettle();
+    expect(
+      api.calls.last,
+      'GET /api/admin/orders?from=2026-11-01&to=2026-11-17&page=1',
+    );
+  });
 }

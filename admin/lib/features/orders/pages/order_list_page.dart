@@ -5,11 +5,12 @@ import 'package:shared/shared.dart';
 
 import '../../../core/browser.dart';
 import '../../../core/l10n/locale_cubit.dart';
+import '../../../core/widgets/common.dart';
 import '../../../core/widgets/error_retry.dart';
 import '../bloc/order_list_bloc.dart';
 import '../widgets/status_chip.dart';
 
-/// `/orders` (11.4, 11.5): tab, number/phone khoja, risk, list (360px e ek column), ager/porer page.
+/// `/orders` (11.4, 11.5): tab, number/phone khoja, tarikh, risk, list (360px e ek column), ager/porer page.
 class OrderListPage extends StatefulWidget {
   const OrderListPage({super.key});
 
@@ -19,11 +20,43 @@ class OrderListPage extends StatefulWidget {
 
 class _OrderListPageState extends State<OrderListPage> {
   final _q = TextEditingController();
+  final _dates = GlobalKey<FormState>();
+  final _from = TextEditingController();
+  final _to = TextEditingController();
 
   @override
   void dispose() {
-    _q.dispose();
+    for (final c in [_q, _from, _to]) {
+      c.dispose();
+    }
     super.dispose();
+  }
+
+  void _applyDates() {
+    if (!_dates.currentState!.validate()) return;
+    context.read<OrderListBloc>().add(
+      OrderDatesSubmitted(_from.text, _to.text),
+    );
+  }
+
+  Widget _dateField(String key, TextEditingController c, String label) {
+    final bad = context.t('admin.date_invalid'); // validator e watch na
+    return Expanded(
+      child: TextFormField(
+        key: Key('orders.$key'),
+        controller: c,
+        decoration: InputDecoration(
+          labelText: context.t(label),
+          hintText: context.t('admin.date_hint'),
+          isDense: true,
+        ),
+        onFieldSubmitted: (_) => _applyDates(),
+        validator: (v) {
+          final t = (v ?? '').trim();
+          return t.isEmpty || validDate(t) ? null : bad;
+        },
+      ),
+    );
   }
 
   @override
@@ -58,6 +91,26 @@ class _OrderListPageState extends State<OrderListPage> {
                   onSelected: (_) => bloc.add(OrderRiskToggled()),
                 ),
               ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
+            child: Form(
+              key: _dates,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _dateField('from', _from, 'admin.audit.from'),
+                  const SizedBox(width: 8),
+                  _dateField('to', _to, 'admin.audit.to'),
+                  IconButton(
+                    key: const Key('orders.dates'),
+                    tooltip: context.t('admin.audit.apply'),
+                    onPressed: _applyDates,
+                    icon: const Icon(Icons.filter_alt_outlined),
+                  ),
+                ],
+              ),
             ),
           ),
           SingleChildScrollView(
