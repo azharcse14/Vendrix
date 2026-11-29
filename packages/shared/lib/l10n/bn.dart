@@ -63,6 +63,8 @@ const bn = {
   'policy.delivery': 'ডেলিভারি নীতি',
   'policy.privacy': 'গোপনীয়তা নীতি',
   'lang.switch': 'English',
+  'preview.banner': 'প্রিভিউ: অপ্রকাশিত খসড়া দেখছেন',
+  'preview.off': 'প্রিভিউ বন্ধ করুন',
   'page.home_link': 'হোমে ফিরে যান',
   'page.not_found.title': 'পাতাটি পাওয়া যায়নি',
   'page.not_found.body': 'লিংকটি ভুল, বা পণ্যটি আর নেই।',

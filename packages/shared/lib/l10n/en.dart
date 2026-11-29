@@ -64,6 +64,8 @@ const en = {
   'policy.delivery': 'Delivery policy',
   'policy.privacy': 'Privacy policy',
   'lang.switch': 'বাংলা',
+  'preview.banner': 'Preview: you are viewing an unpublished draft',
+  'preview.off': 'Close preview',
   'page.home_link': 'Back to home',
   'page.not_found.title': 'Page not found',
   'page.not_found.body':

@@ -4,7 +4,7 @@ Design: 3.5, 7.2, 7.7, 8.16, 9.2, 9.3, 9.8, 11.8, 13.5 · Milestone: M8 · Code:
 
 ## Ki kore
 
-Owner/admin settings er draft save kore (theme er kom contrast e warning shoho), publish korle website e jay, history dekhe, purono version e ferot jay, publish er age draft er preview link banay, ar UI ar SMS er lekha override kore (M8 step 1-5). Logo, banner, OG er chobi `POST /api/admin/uploads` diye tole (step 6, [media.md](media.md)), draft e `storage_key` boshay. Owner er SMS, payment, courier secret er API (step 7) alada doc e: [credentials.md](credentials.md). Admin screen ekhono nai (step 10-15), website er preview page step 8 e. Admin er Dart model ar repository `packages/shared` e ([api-client.md](api-client.md)).
+Owner/admin settings er draft save kore (theme er kom contrast e warning shoho), publish korle website e jay, history dekhe, purono version e ferot jay, publish er age draft er preview link banay, ar UI ar SMS er lekha override kore (M8 step 1-5). Logo, banner, OG er chobi `POST /api/admin/uploads` diye tole (step 6, [media.md](media.md)), draft e `storage_key` boshay. Owner er SMS, payment, courier secret er API (step 7) alada doc e: [credentials.md](credentials.md). Admin screen er kaj cholche (step 10-15). Website preview link khule draft dekhay (step 8, niche ar [website.md](website.md)). Admin er Dart model ar repository `packages/shared` e ([api-client.md](api-client.md)).
 
 ## Kivabe kaj kore
 
@@ -25,6 +25,8 @@ Admin API (7.7; `admin.go` → `service.go` → `store.go`). Session → `Requir
 | `POST /api/admin/settings/preview-token` | `issuePreview`: audit, `{url, expires_at}`; `url` = `https://<primary domain>/_/preview?token=`, 30 minute |
 
 Preview (`preview.go`). Token `base64url({shop_id, staff_id, exp}) . base64url(HMAC-SHA256(PREVIEW_SECRET, "preview:" + payload))`; DB te rakha hoy na. Public `GET /api/settings/preview?token=` (`ShopFromHost` → rate limit → `Preview`): `verifyPreview` (signature, `exp`) → token er shop = host er shop → `draftForStaff` (staff ekhono active owner/admin) → draft er `PublicSettings` (`GET /api/settings` er whitelist), `no-store`.
+
+Website er dik: `/_/preview?token=` cookie `preview` (30 minute) boshay; cookie thakle Jaspr server protiti page e upor er API theke draft ane (settings cache chhara) ar banner, `noindex` shoho dekhay; `?off=1` e bondho, API `404` e published. Bistarito [website.md](website.md) item 14.
 
 Translation (`GET /api/translations` er admin dik; owner/admin, `no-store`):
 
@@ -52,6 +54,7 @@ Ei kram e poro:
 | `backend/internal/shop/validate.go` → `ValidateSettings`, `document`, `validator` | 9.2 er niyom ar normalize; image key `storage.ShopImageKey` ([media.md](media.md)) |
 | `backend/internal/shop/contrast.go` → `ContrastWarnings`, `contrastRatio`, `mixColor` | 9.3 er contrast (shared Dart er sathe ek, [theme.md](theme.md)) |
 | `backend/internal/shop/preview.go` → `PreviewToken`, `Preview`, `issuePreview`, `previewSettings`, `signPreview`, `verifyPreview` | Preview token ar draft; SQL `store.go` er `primaryDomain`, `draftForStaff` |
+| `website/lib/services/preview.dart` → `previewEntry`, `previewDraft` | Website er `/_/preview`, cookie ar draft ana |
 
 ## Niyom ar tar test
 
@@ -72,6 +75,7 @@ Ei kram e poro:
 | Translation audit: `entity_type` `translation`, `entity_id` NULL, `before`/`after` `{locale, key, value}` (11.8 item 8, v1.57) | `writeTranslation` | `TestAdminTranslationIntegration` |
 | Preview link: primary domain, 30 minute, `no-store`, audit `settings.preview` data chhara (7.7, 11.8 item 3) | `issuePreview` | `TestPreviewTokenIntegration` |
 | Preview: shudhu public whitelist, `no-store`; signature, expiry, token er shop != host er shop, staff inactive ba owner/admin na: ekoi `404`; token log e na (7.2, 11.8 item 3, 12.2) | `previewSettings`, `Preview` | `TestPreviewTokenIntegration` |
+| Website preview: cookie, banner, `noindex`, draft settings cache e na, `404` e cookie muche (10.3, 11.8 item 3, 14.2 test 24) | `previewEntry`, `previewDraft`, `resolvePage` | `website/test/server/cache_control_test.dart` → `group('Preview flow (10.3, 11.8 item 3, 14.2 test 24)')` |
 | `PREVIEW_SECRET` lagbe (32+), `local` chhara `local-only` value na (13.5) | `config.Load` ([server.md](server.md)) | `TestLoadRejects`, `TestRejectExampleSecrets` |
 
 ## Data
@@ -98,7 +102,7 @@ Ei kram e poro:
 - Notun setting: `document` e field na dile save `400`; M10 (`sslcommerz`), M11 (`faq`) validator barabe. Purono history jeno pass kore, na hole rollback bhange.
 - `batch_expiry` on korar notun path `goLive` diye-i; `published` sorasori likhle reconcile bad pore.
 - `checkout`, `inventory` er key er type `order.Settings`, `smsCap`, dashboard pore.
-- Preview token query te thake: notun log, proxy ba error e URL query likhbe na (Caddy `token` muche, 13.3; `httpx.Log` shudhu route pattern). Link ta jar kache, meyad porjonto draft dekhte pare; ager link revoke korar upay staff deactivate ba secret bodlano.
+- Preview token query te thake: notun log, proxy ba error e URL query likhbe na (Caddy `token` muche, 13.3; `httpx.Log` shudhu route pattern; website `preview:` log e exception er lekha na). Link ta jar kache, meyad porjonto draft dekhte pare; ager link revoke korar upay staff deactivate ba secret bodlano.
 - Preview er response `publicKeys` diye chate; draft e notun private key jog korle whitelist e dio na.
 - Contrast formula bodlale `tokens.dart` ar duita test er vector eksathe. Font list 9.6, feature key 5.3.
 

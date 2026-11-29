@@ -9,6 +9,7 @@ import 'package:shelf/shelf.dart';
 import 'api.dart';
 import 'config.dart';
 import 'locale.dart';
+import 'preview.dart';
 
 /// BFF er ekta route (10.9): [methods] ar [path] mille Go API er [api] path e forward.
 class BffRoute {
@@ -220,6 +221,8 @@ Middleware bff(Config cfg, http.Client client, List<BffRoute> routes) =>
     (inner) => (request) async {
       final path = '/${request.url.path}';
       if (!path.startsWith('/_/')) return inner(request);
+      // Draft preview: Go te forward na, shudhu cookie (11.8 item 3).
+      if (path == '/_/preview' && request.method == 'GET') return previewEntry(request);
       final host = request.headers['host'] ?? '';
       if (request.method != 'GET' && request.method != 'HEAD' && !sameOrigin(request.headers, host)) {
         return _error(403, 'forbidden');

@@ -82,6 +82,12 @@ class SettingsRepository {
               as Map<String, dynamic>)['version']
           as int;
 
+  /// `GET /api/settings/preview?token=` → draft er public ongsho; token na mille `ApiError` `404` (11.8 item 3).
+  Future<PublicSettings> preview(String token) async => PublicSettings.fromJson(
+    await api.get('/api/settings/preview', query: {'token': token})
+        as Map<String, dynamic>,
+  );
+
   /// `GET /api/translations?locale=` → `Translator` er `overrides[locale]`.
   Future<Map<String, String>> translations(String locale) async =>
       (await api.get('/api/translations', query: {'locale': locale})

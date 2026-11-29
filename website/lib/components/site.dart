@@ -30,6 +30,9 @@ class Site extends InheritedComponent {
   /// `POST /track` er form (10.13 item 6); GET e null.
   final ({String number, String phone})? trackForm;
 
+  /// Admin er draft preview (11.8 item 3): upore banner.
+  final bool preview;
+
   /// Site.
   const Site({
     required this.origin,
@@ -41,6 +44,7 @@ class Site extends InheritedComponent {
     required super.child,
     this.turnstileSiteKey = '',
     this.trackForm,
+    this.preview = false,
     super.key,
   });
 

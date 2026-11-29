@@ -1,11 +1,11 @@
 # Website (Jaspr)
 
-Design: 10.1–10.5, 10.9, 10.10, 10.11, 10.12, 3.2, 13.5 · Milestone: M3, M4, M5, M6, MU · Code: `website/` (page er UI: [website-pages.md](website-pages.md))
+Design: 10.1–10.5, 10.9, 10.10, 10.11, 10.12, 11.8, 3.2, 13.5 · Milestone: M3, M4, M5, M6, M8, MU · Code: `website/` (page er UI: [website-pages.md](website-pages.md))
 
 ## Ki kore
 
 Customer er website: Jaspr server mode e protiti page server e render hoy (SSR), dokan chena jay `Host` theke. Bangla root e, English `/en/...` e. Browser kokhono Go API te jay na; page er data Jaspr server API theke ane.
-Ache: config, request theke API client, `Cache-Control`, BFF, settings cache, theme/font, layout (header, bottom nav, footer), 404/bondho/error page, home, category, product card, chobi, filter, product page, search, policy, SEO ([seo.md](seo.md)) (M3); BFF auth route, `/login`, `/account`, Account link, login page e Turnstile CSP (M4); BFF cart ar wishlist route, verify e cart/`wl` cookie, `/cart`, cart e add, Cart link + badge, heart (`wl`), `/account/wishlist`, login e `cart_notices` (M5); BFF checkout ar order route, `/checkout` + `@client CheckoutForm`, `/order/{token}` (+ `/done`), `/confirm/{token}`, `/track` (SSR POST), `/account/orders`, token page header, `/checkout` e Turnstile CSP (M6); UI pass: component class, icon, page restyle (MU).
+Ache: config, request theke API client, `Cache-Control`, BFF, settings cache, theme/font, layout (header, bottom nav, footer), 404/bondho/error page, home, category, product card, chobi, filter, product page, search, policy, SEO ([seo.md](seo.md)) (M3); BFF auth route, `/login`, `/account`, Account link, login page e Turnstile CSP (M4); BFF cart ar wishlist route, verify e cart/`wl` cookie, `/cart`, cart e add, Cart link + badge, heart (`wl`), `/account/wishlist`, login e `cart_notices` (M5); BFF checkout ar order route, `/checkout` + `@client CheckoutForm`, `/order/{token}` (+ `/done`), `/confirm/{token}`, `/track` (SSR POST), `/account/orders`, token page header, `/checkout` e Turnstile CSP (M6); UI pass: component class, icon, page restyle (MU); admin er draft preview, `/_/preview` (M8).
 
 ## Kivabe kaj kore
 
@@ -22,6 +22,7 @@ Ache: config, request theke API client, `Cache-Control`, BFF, settings cache, th
 11. Local: `make web` (`scripts/web.sh`): `website/.env` load, Tailwind `--watch`, `jaspr serve` (port `pubspec.yaml` er `jaspr.port` 8081). Catalog data: `make dev-seed` (`scripts/dev-seed.sql`, docker er Postgres e `shop_owner` diye; `sobujbazar.localhost` shop lage; 3 category, 5 product, variant, stock batch + movement shoho; abar chalale bad; chobi nai).
 12. Security header (`lib/services/security_headers.dart`, 12.2, 10.10 item 7): `securityHeaders(config.imageBaseUrl)` middleware (`main.server.dart` e shobar baire) protiti response e `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` (dart:io er `SAMEORIGIN` er bodole), CSP `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' <chobir origin> data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`. Inline script nai (Jaspr client `<script src>`); `@client` shudhu `DialogToggle`, `LoginForm`, `VariantSwitch`, `AddToCart`, `WishlistButton` ar `CheckoutForm` (`client_components_test.dart` list dhore). `/login` ar `/checkout` (`/en` shoho) e (10.11 item 3, 10.13 item 2) `script-src 'self' https://challenges.cloudflare.com` ar `frame-src https://challenges.cloudflare.com` (Turnstile); baki page e frame-src nai (`default-src 'self'`).
 13. Token page header (`security_headers.dart`, `cache_control.dart` er `isTokenPage`, `isTrackPage`): `/order/`, `/confirm/`, `/invoice/`, `/print/` (`/en` shoho) e `Referrer-Policy: no-referrer` ar `X-Robots-Tag: noindex`; `cacheControl` token page ar `/track` e `private, no-store`. CSP e Turnstile `/login` ar `/checkout` e.
+14. Draft preview (11.8 item 3; link ar token [store-settings.md](store-settings.md) e): admin `/_/preview?token=` khole. `bff` shudhu `GET` e `previewEntry` (`lib/services/preview.dart`) e dey, Go call nai: token `^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$` ar max 512 hole `preview=<token>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=1800`; `?off=1` e `Max-Age=0`; duitai (bhul token eo) `303 /`. Cookie thakle `renderPage` `previewDraft` → `SettingsRepository.preview` (`GET /api/settings/preview?token=`, `apiFor` er shop ar IP) diye draft ane, `resolvePage` shudhu oi request er `Site` e boshay (theme, branding, homepage, bhasha); `SettingsCache` e dhoke na, translation ar policy published. `Layout` upore `_PreviewBanner` (`preview.banner`, `preview.off` → `/_/preview?off=1`). API `404` ba cookie te bhul format (API call na): published, banner nai, cookie muche. Cookie thaka protiti response (ar `/_/preview`) e `private, no-store`, `no-referrer`, `X-Robots-Tag: noindex`. `/print/*` e draft ana hoy na.
 
 ## Code er map
 
@@ -41,6 +42,7 @@ Ei kram e poro:
 | `website/lib/services/config.dart` → `Config.fromEnv`, `config` | Env (13.5) |
 | `website/lib/services/locale.dart` → `localeOf` | URL theke bhasha |
 | `website/lib/services/cache_control.dart` → `cacheControl`, `isTokenPage`, `isTrackPage` | `Cache-Control` middleware |
+| `website/lib/services/preview.dart` → `previewEntry`, `previewDraft`, `previewSetCookie`, `previewCookie` | `/_/preview`, preview cookie ar draft settings |
 | `website/lib/services/security_headers.dart` → `securityHeaders` | Security header ar CSP |
 | `website/lib/services/settings_cache.dart` → `SettingsCache`, `ShopSettings`; `api.dart` → `settingsCache` | Host onujayi settings ar translation cache |
 | `website/lib/services/bff.dart` → `bff`, `BffRoute`, `bffRoutes`, `_login`, `_mergeWishlist`, `_cart`, `formDone`, `parseCookies`, `validCartKey` | BFF: CSRF, forward, form `303`, auth/cart cookie, verify e `wl` merge |
@@ -58,6 +60,7 @@ Ei kram e poro:
 | `/en/...` → `en`, root → `bn`; `/english` `bn` (9.8, 10.3) | `localeOf` | `website/test/l10n/locale_route_test.dart` → `group('URL theke bhasha (9.8, 10.3)')` |
 | Shop `Host` theke; `X-Client-IP` + `X-Internal-Auth` shudhu Caddy er `X-Real-IP` thakle; `Accept-Language` URL theke (3.2, 10.3) | `apiHeaders`, `apiFor` | `website/test/services/api_test.dart` → `group('API header (3.2, 10.3)')` |
 | Personal cookie (`__Host-sid`, `__Host-cart`, `preview`) ba `Set-Cookie` → `private, no-store` (BFF o); cookie chhara public page `public, max-age=60` (`/cart`, `/checkout` chhara, v1.36); baki BFF `no-store`; non-2xx `no-store` (10.3, 14.2 test 24) | `cacheControl` | `website/test/server/cache_control_test.dart` → `group('Cache-Control (10.3, 14.2 test 24)')` (token page o) |
+| Preview: `/_/preview` e format-thik token hole 30 minute er cookie, `?off=1` e muche, `303 /`; preview page e draft, banner, off link; draft cache e na, translation published; API `404` ba bhul format e published ar cookie muche; onno bhul e published, cookie thake, log e token nai; `private, no-store`, `no-referrer`, `noindex`; print page e draft na (10.3, 11.8 item 3, 14.2 test 24) | `previewEntry`, `previewDraft`, `resolvePage`, `securityHeaders` | `website/test/server/cache_control_test.dart` → `group('Preview flow (10.3, 11.8 item 3, 14.2 test 24)')` |
 | Protiti response e nosniff, `Referrer-Policy`, frame bondho, 10.10 er CSP (chobir origin shoho); Turnstile `script-src`/`frame-src` shudhu `/login` ar `/checkout` e (`/en` shoho); token page e `no-referrer` ar `X-Robots-Tag: noindex` (12.2, 10.1, 10.4 item 7, 10.11 item 3, 10.13 item 2) | `securityHeaders` | `website/test/server/security_headers_test.dart` → `group('Security header ar CSP (12.2, 10.10)')` |
 | `@client` shudhu dorkari jaygay: `lib/` e `@client` er file = `add_to_cart.dart`, `filter_sheet.dart`, `login_form.dart`, `variant_picker.dart`, `wishlist_button.dart`, `checkout_form.dart` (10.2, v1.19, v1.28, v1.32) | `AddToCart`, `DialogToggle`, `LoginForm`, `VariantSwitch`, `WishlistButton`, `CheckoutForm` | `website/test/client_components_test.dart` → `group('@client shudhu 10.2 er list')` |
 | CheckoutForm: `formatTakaDigits` = `formatTaka` (bn, en_IN); `Idempotency-Key` 26 okkhor base32, protibar notun; ekoi body ekoi key, body bodlale notun; OTP box e code shudhu 6 ASCII digit hole submit ; quote er `fields` key (`phone`, `district`, `area`) → form er field (10.13 item 1, 3, 8.6 step 1, 8.2) | `formatTakaDigits`, `newIdempotencyKey`, `IdempotencyKeys`, `otpCodeOk`, `checkoutField` | `website/test/client_components_test.dart` → `group('CheckoutForm (10.13 item 1)')` |
@@ -90,6 +93,7 @@ Nai (website database dhore na; shob Go API theke).
 - `Host` nai: `X-Shop-Host` khali, API `404 shop_not_found` → 404 page.
 - API down ar cache faka: `503` error page (`no-store`), log `page: ...`; cache e purono thakle purono dekhay.
 - Router e route nai: `404` page (layout shoho).
+- Preview te draft ana gelo na (API 5xx, `429`, network, bhanga uttor): published page, banner nai, cookie thake (reload e abar chesta), log `preview: ...`. `404`: cookie muche; admin notun link nebe.
 - `/checkout` e OTP box khola, code khali ba 6 digit na: client submit kore na (`otp_required` er lekha, field `aria-invalid`). Na hole Go Turnstile chaito (token already use), `turnstile_failed`.
 - Turnstile script na ele (network, CSP): widget token nai, Go `400 turnstile_failed`, `#login-error` e lekha. JS bondho: `<noscript>` lekha; form submit e BFF `303 /login?error=turnstile_failed`.
 - `/account` e session expire: `303 /login?next=/account`; login er por abar `/account`.
@@ -98,6 +102,8 @@ Nai (website database dhore na; shob Go API theke).
 
 ## Bodlanor age mone rakho
 
+- Preview token secret: log e exception er lekha na (URL e token thake), shudhu `ApiError` ba `runtimeType`. Draft `SettingsCache` e rakhle shob customer dekhbe.
+- Preview page `no-referrer`, Referer ashe na: JS chhara BFF form er `303` (ar `?error=`) `/` e jay, `formDone` thakle (cart) oi page e.
 - `X-Real-IP` shudhu Caddy dey: tai server shudhu loopback e (`main.server.dart`); Jaspr er default `runApp` `0.0.0.0` e bind kore, oita use koro na.
 - BFF e notun route `bffRoutes` e ar test; Go er `Set-Cookie` forward hoy na, cookie shudhu route er `session` theke.
 - Notun personal cookie (jemon M4/M5 e) hole `_personal` e jog ar test.
@@ -112,6 +118,7 @@ Nai (website database dhore na; shob Go API theke).
 
 - **Admin publish korle website e kokhon?** Max ~30 second + ek request: TTL er por prothom request purono dey ar refresh shuru kore, porer request notun pay (3.5: 1 minute er moddhe).
 - **Translation override save (M8) e version bare na hole?** Purono lekha porer publish porjonto; tai admin override save ar delete `version` barae (3.5 item 6, [store-settings](store-settings.md)).
+- **Preview bondho na korle?** Cookie ar token duitai 30 minute; tarpor published. Preview ek browser er puro shop e (30 minute), shudhu oi tab e na.
 - **Browser er bhasha keno dekhi na?** Ekoi URL e alada HTML hole Cloudflare cache bhul bhashar page dite pare (10.3); bhasha bodlano shudhu link diye.
 - **Badge keno `GET /api/cart/count`, `GET /api/cart` na?** `GET /api/cart` normalize kore notice ekbar dey (8.4); product page er badge dakle `item_removed` oikhane harato. Tai badge halka count, notice shudhu `/cart` e.
 - **Session expire hole?** Go `401` e website `/login?next=<page>` e pathay ar `__Host-sid` muche (`toLogin`, BFF, `loginHref`); na hole expire cookie protiti page e `401` khay. Badge shudhu lukay (protiti page redirect bhalo na) (10.12 item 7).

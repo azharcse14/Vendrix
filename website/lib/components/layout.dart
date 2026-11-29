@@ -31,11 +31,32 @@ class Layout extends StatelessComponent {
     return CartLoad(
       count: count,
       child: div(classes: 'flex min-h-screen flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0', [
+        if (Site.of(context).preview) const _PreviewBanner(),
         const _Header(),
         main_(classes: 'mx-auto w-full max-w-screen-xl flex-1', [child]),
         const _Footer(),
         if (!product) const _BottomNav(),
       ]),
+    );
+  }
+}
+
+// Admin jeno draft ke asol site na bhabe (11.8 item 3).
+class _PreviewBanner extends StatelessComponent {
+  const _PreviewBanner();
+
+  @override
+  Component build(BuildContext context) {
+    final site = Site.of(context);
+    return div(
+      classes: 'notice notice-warning flex-wrap items-center justify-center gap-x-4 rounded-none',
+      attributes: {'role': 'status'},
+      [
+        span([.text(site.t('preview.banner'))]),
+        a(href: '/_/preview?off=1', classes: 'inline-flex min-h-11 items-center underline', [
+          .text(site.t('preview.off')),
+        ]),
+      ],
     );
   }
 }

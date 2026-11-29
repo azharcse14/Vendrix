@@ -22,7 +22,8 @@
     }
   }
 }
-# Print link er token (11.7 item 8) ar khoja `q` (phone, 12 Data 5) query te: access log e duitai muche (13.3).
+# Print (11.7 item 8) ar preview (11.8 item 3) link er token ar khoja `q` (phone, 12 Data 5) query te: access log e
+# duitai muche (13.3). Cookie ar Set-Cookie (`preview`) Caddy nijei REDACTED kore.
 (no_token_log) {
   log {
     format filter {

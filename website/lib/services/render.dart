@@ -14,6 +14,7 @@ import 'cache_control.dart';
 import 'config.dart';
 import 'image.dart';
 import 'locale.dart';
+import 'preview.dart';
 import 'settings_cache.dart';
 import 'theme.dart';
 
@@ -22,6 +23,7 @@ typedef ResolvedPage = ({int status, Map<String, String> headers, Site site, Str
 
 /// Page thik kore (10.10 item 10): shop nai → 404; bondho → 503 + `Retry-After: 3600`; API down ba onno bhul →
 /// 503 error page; `locales.enabled` e `en` na thakle `/en/*` 404. Non-2xx `no-store` (`cacheControl`).
+/// [draft] (preview) thakle settings oi draft (11.8 item 3); API `404` dile published ar preview cookie muche.
 Future<ResolvedPage> resolvePage(
   String host,
   String path,
@@ -32,6 +34,7 @@ Future<ResolvedPage> resolvePage(
   required void Function(Object error) log,
   String turnstileSiteKey = '',
   ({String number, String phone})? trackForm,
+  Future<PublicSettings> Function()? draft,
 }) async {
   final locale = localeOf(path).locale;
   ResolvedPage status(int code, StatusKind kind, [Map<String, String> headers = const {}]) => (
@@ -63,23 +66,45 @@ Future<ResolvedPage> resolvePage(
     return status(503, StatusKind.error);
   }
 
+  // Draft shudhu ei request er `Site` e, cache e na; translation published.
+  var settings = shop.settings;
+  var preview = false;
+  final headers = <String, String>{};
+  if (draft != null) {
+    try {
+      settings = await draft();
+      preview = true;
+    } on ApiError catch (e) {
+      // 404: link purono ba staff ar owner/admin na.
+      if (e.status == 404) {
+        headers['set-cookie'] = previewSetCookie('', 0);
+      } else {
+        log('preview: $e');
+      }
+    } catch (e) {
+      // Exception er lekhay URL (token) thakte pare.
+      log('preview: ${e.runtimeType}');
+    }
+  }
+
   // Shop e `en` bondho hole `/en/*` 404, lekha Bangla e.
-  final missing = locale == 'en' && !shop.settings.enabledLocales.contains('en');
+  final missing = locale == 'en' && !settings.enabledLocales.contains('en');
   final lang = missing ? 'bn' : locale;
   String? css;
   try {
-    css = themeCss(shop.settings);
+    css = themeCss(settings);
   } catch (e) {
     // Settings 9.2 e validate hoy, tai hoy na; hole page thake, default rong.
     log(e);
   }
   return (
     status: missing ? 404 : 200,
-    headers: const <String, String>{},
+    headers: headers,
     site: Site(
       origin: origin,
       locale: lang,
-      settings: shop.settings,
+      settings: settings,
+      preview: preview,
       translator: Translator(
         lang,
         overrides: shop.translations,
@@ -122,6 +147,8 @@ Future<Response> renderPage(
       return Response(400);
     }
   }
+  // Print kagoj e draft naam jabe na.
+  final token = request.url.path.startsWith('print/') ? null : parseCookies(request.headers['cookie'])[previewCookie];
   final page = await resolvePage(
     request.headers['host'] ?? '',
     '/${request.url.path}',
@@ -132,6 +159,9 @@ Future<Response> renderPage(
     log: log,
     turnstileSiteKey: cfg.turnstileSiteKey,
     trackForm: trackForm,
+    draft: token == null
+        ? null
+        : () => previewDraft(token, SettingsRepository(apiFor(request.headers, 'bn', cfg, client))),
   );
   final res = await render(
     Document(
