@@ -19,7 +19,7 @@ proshno, kon milestone er age lagbe shoho; uttor pele 16.1 ba design e likhe ekh
 
 ## Porer kaj
 
-29 November 2026: parallel lane cholche (user: "multiple agent diye"): admin (M8 step 11–15 serial: `admin/`); backend security fix commit hoyeche (`7ab56bc`, report baki). Website step 8, admin step 10, M12 A3 shesh. Tick ar STATUS main session lekhe. User browser e kichu chalate baron korechen. Notun session e age `git status`/`git log` dekhe adhkhechra kaj milao.
+29 November 2026: parallel lane cholche (user: "multiple agent diye"): admin (M8 step 11–15 serial: `admin/`, shared `admin_*`/`tokens.dart`); backend (kram e: item 4 order timeline, item 5 fake clock, M8 step 15 er backend `/api/admin/me`, M12 step 0 design; `backend/`, `website/`, `docs/design/`). Security fix `7ab56bc` shesh. Website step 8, admin step 10, M12 A3 shesh. Tick ar STATUS main session lekhe. User browser e kichu chalate baron korechen. Notun session e age `git status`/`git log` dekhe adhkhechra kaj milao.
 
 M12 infra lane: A2, A3, A4 shesh (local proman). M12 step 0 design e tulte hobe (design writer faka hole): 13.4 (web `ExecStart`, hardening, memory), 13.5 (`migrate.env`, `deploy.env`, `backup.env`), 13.6, 13.7, M12.md er D1–D7 er 16.1 row, README version; A11 e dekha: API ar web ek-i user `shop` (website theke API secret porar jhuki, anuman); backup fail e alert nai (A5/A6).
 
@@ -75,7 +75,7 @@ Khola, MVP block kore na (16.1): MV er age vendor_owner er prepaid cancel ar ven
 
 ## Session log
 
-- 29 November 2026: M8 security fix commit `7ab56bc` (JPEG SOS shima, `features`/`locales` duplicate, GSM-7 unit; test `5ab098c`, design `58f815f` v1.60); oi agent er test report ekhono ashe ni.
+- 29 November 2026: M8 security fix commit `7ab56bc` (JPEG SOS shima, `features`/`locales` duplicate, GSM-7 unit; test `5ab098c`, design `58f815f` v1.60); agent er report: `make quick-check` (DB shoho) exit 0. L2, L3b, L4b 16.1 e.
 - 29 November 2026: parallel agent: M8 step 8 (website `/_/preview`; test `5f82bea` `5630f9e`, code `401969a`; website 273 pass), step 10 (admin settings; test `26e52f5`, code `39fa0fa`; admin 291 pass), M12 A3 `deploy.yml` (`0382e0c`, local proman, GitHub run hoyni), M8 backend security review (high/medium 0, low 4; fix cholche). Classifier subagent er duita command atkeche; website agent ek-i bodol Edit diye koreche (`5630f9e`, user ke janano).
 - 29 November 2026: M8 step 9 shesh: shared Dart (`SettingsDocument` ochena key rakhe, `AdminSettings`, settings/translation/credential/upload repository, `themePresets`, `themeFonts`; test `8043774` age fail, code `4d3e6a0`; shared 180, website 264, admin 258 pass, quick-check green). Notun `error.*` key ar design decision nai. Porer step 8.
 - 29 November 2026: M12 A2, A4 (local proman), A3 er `deploy.sh`: `41b9232`, `7a8ac0b`, `75fffd9`, doc `24509f3`; `scripts/ops-test.sh` OrbStack Ubuntu 24.04 e 234 ok (agent er report); asol server proman blocked (M12.md).
