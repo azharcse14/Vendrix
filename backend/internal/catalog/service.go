@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf8"
+
+	"vendrix/backend/internal/storage"
 )
 
 // Text: {"bn": "...", "en": "..."} (7.1). Public API ek bhasha e resolve kore, admin puro object pay.
@@ -74,7 +76,17 @@ func changeCategory(ctx context.Context, tx *sql.Tx, shopID, id int64, in catego
 			return 0, nil, nil, badField("parent_id", "cycle")
 		}
 	}
-	return updateCategory(ctx, tx, shopID, id, in)
+	id, before, after, err := updateCategory(ctx, tx, shopID, id, in)
+	if k := in.ImageKey.V; err == nil && k != nil && !storage.ShopImageKey(shopID, *k) {
+		// shudhu bodlale (9.2 item 6): ager rakha man hubohu pathale chole; error e tx rollback
+		var old struct {
+			ImageKey *string `json:"image_key"`
+		}
+		if err = json.Unmarshal(before, &old); err == nil && (old.ImageKey == nil || *old.ImageKey != *k) {
+			err = badField("image_key", "invalid")
+		}
+	}
+	return id, before, after, err
 }
 
 // productVendor (Rule 13, v1.10): vendor staff e shob shomoy nijer vendor (body te onno vendor → 404);

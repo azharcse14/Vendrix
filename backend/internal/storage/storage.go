@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -21,6 +23,14 @@ var errKey = errors.New("storage: bhul key")
 func validKey(k string) bool {
 	return k != "" && !strings.HasPrefix(k, "/") && !strings.ContainsAny(k, "\\\x00") && path.Clean(k) == k &&
 		k != "." && k != ".." && !strings.HasPrefix(k, "../")
+}
+
+var imageKeyRE = regexp.MustCompile(`^[A-Za-z0-9._/-]*\.(jpg|jpeg|png)$`)
+
+// ShopImageKey (9.2 item 6): client er deya image key: onno shop er object dekhano jabe na (Rule 3); SVG, WebP na (2.2).
+func ShopImageKey(shopID int64, key string) bool {
+	rest, ok := strings.CutPrefix(key, "shops/"+strconv.FormatInt(shopID, 10)+"/")
+	return ok && len(key) <= 200 && !strings.Contains(key, "..") && imageKeyRE.MatchString(rest)
 }
 
 // Local: UPLOAD_DIR e file (local e Caddy img.localhost serve kore). os.Root dir er baire jete dey na.

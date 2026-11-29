@@ -4,7 +4,7 @@ Design: 3.5, 7.2, 7.7, 8.16, 9.2, 9.3, 9.8, 11.8, 13.5 · Milestone: M8 · Code:
 
 ## Ki kore
 
-Owner/admin settings er draft save kore (theme er kom contrast e warning shoho), publish korle website e jay, history dekhe, purono version e ferot jay, publish er age draft er preview link banay, ar UI ar SMS er lekha override kore (M8 step 1-5). Admin screen ekhono nai (step 10-12), website er preview page step 8 e.
+Owner/admin settings er draft save kore (theme er kom contrast e warning shoho), publish korle website e jay, history dekhe, purono version e ferot jay, publish er age draft er preview link banay, ar UI ar SMS er lekha override kore (M8 step 1-5). Logo, banner, OG er chobi `POST /api/admin/uploads` diye tole (step 6, [media.md](media.md)), draft e `storage_key` boshay. Admin screen ekhono nai (step 10-12), website er preview page step 8 e.
 
 ## Kivabe kaj kore
 
@@ -49,7 +49,7 @@ Ei kram e poro:
 | `backend/internal/shop/service.go` → `translationTarget`, `setTranslation`, `deleteTranslation`, `writeTranslation` | Translation er niyom, version, audit; SQL `store.go` er `translation`, `upsertTranslation`, `removeTranslation`, `bumpVersion`, `shopName` |
 | `backend/internal/notify/notify.go` → `SMSDefaults`, `CheckSMS`, `smsRequired` | `sms.*` er editable key, default, placeholder ar dairgho |
 | `backend/internal/shop/store.go` → `lockSettings`, `updateDraft`, `updatePublished`, `insertHistory`, `historyData`, `history`, `changedBlocks` | SQL |
-| `backend/internal/shop/validate.go` → `ValidateSettings`, `document`, `validator` | 9.2 er niyom ar normalize |
+| `backend/internal/shop/validate.go` → `ValidateSettings`, `document`, `validator` | 9.2 er niyom ar normalize; image key `storage.ShopImageKey` ([media.md](media.md)) |
 | `backend/internal/shop/contrast.go` → `ContrastWarnings`, `contrastRatio`, `mixColor` | 9.3 er contrast (shared Dart er sathe ek, [theme.md](theme.md)) |
 | `backend/internal/shop/preview.go` → `PreviewToken`, `Preview`, `issuePreview`, `previewSettings`, `signPreview`, `verifyPreview` | Preview token ar draft; SQL `store.go` er `primaryDomain`, `draftForStaff` |
 

@@ -27,14 +27,19 @@ const (
 	uploadDeadline = 2 * time.Minute
 )
 
+// picture: re-encode kora chobi (ar product chobir alt).
+type picture struct {
+	body          []byte
+	ext           string
+	width, height int
+	alt           Text
+}
+
 // UploadImage: POST /api/admin/products/{id}/images multipart (file, alt_bn, alt_en) → 201 row. Kram (11.7
 // item 9): product/shima check → semaphore → MaxBytesReader e body → JPEG/PNG decode + re-encode (EXIF jay) → Put →
 // DB (product lock, abar check) → DB fail e object muche.
 func (h *Handlers) UploadImage(w http.ResponseWriter, r *http.Request) {
-	// server er WriteTimeout header porar shomoy-i boshe, tai read ar write duitai barai (2.2)
-	rc := http.NewResponseController(w)
-	_ = rc.SetReadDeadline(time.Now().Add(uploadDeadline))
-	_ = rc.SetWriteDeadline(time.Now().Add(uploadDeadline))
+	longUpload(w)
 	id, ok := pathID(r)
 	if !ok {
 		h.writeErr(w, r, errNotFound)
@@ -46,6 +51,43 @@ func (h *Handlers) UploadImage(w http.ResponseWriter, r *http.Request) {
 		h.writeErr(w, r, err)
 		return
 	}
+	h.withImage(w, r, true, func(p picture) {
+		altJSON, _ := json.Marshal(p.alt)
+		h.putImage(w, r, fmt.Sprintf("shops/%d/products/%d", st.ShopID, id), p, "image.create",
+			func(tx *sql.Tx, st httpx.Staff, key string) (int64, json.RawMessage, json.RawMessage, error) {
+				var next int
+				if err := imageRoom(r.Context(), tx, st.ShopID, id, vendorScope(st), &next); err != nil {
+					return 0, nil, nil, err
+				}
+				return insertImage(r.Context(), tx, st.ShopID, id, key, string(altJSON), p.width, p.height, next)
+			})
+	})
+}
+
+// Upload: POST /api/admin/uploads multipart (shudhu file) → 201 {storage_key}: logo, favicon, banner, OG,
+// category chobi (7.7, 11.8 item 7). Row nai, shudhu object ar audit; purono object muche na.
+func (h *Handlers) Upload(w http.ResponseWriter, r *http.Request) {
+	longUpload(w)
+	st, _ := httpx.StaffFrom(r.Context())
+	h.withImage(w, r, false, func(p picture) {
+		h.putImage(w, r, fmt.Sprintf("shops/%d/uploads", st.ShopID), p, "upload.create",
+			func(_ *sql.Tx, _ httpx.Staff, key string) (int64, json.RawMessage, json.RawMessage, error) {
+				after, err := json.Marshal(map[string]string{"storage_key": key})
+				return 0, nil, after, err
+			})
+	})
+}
+
+// longUpload: server er WriteTimeout header porar shomoy-i boshe, tai read ar write duitai barai (2.2).
+func longUpload(w http.ResponseWriter) {
+	rc := http.NewResponseController(w)
+	_ = rc.SetReadDeadline(time.Now().Add(uploadDeadline))
+	_ = rc.SetWriteDeadline(time.Now().Add(uploadDeadline))
+}
+
+// withImage: duita upload route er ek-i semaphore → MaxBytesReader (10 MB) → multipart → re-encode → save.
+// Slot save shesh porjonto thake.
+func (h *Handlers) withImage(w http.ResponseWriter, r *http.Request, alts bool, save func(picture)) {
 	// slot body porar age (memory e max 2 ta 10 MB body + decode); defer: panic holeo ferot
 	select {
 	case h.sem <- struct{}{}:
@@ -54,7 +96,7 @@ func (h *Handlers) UploadImage(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() { <-h.sem }()
 	r.Body = http.MaxBytesReader(w, r.Body, maxUpload)
-	file, alt, err := readImageForm(r)
+	file, alt, err := readImageForm(r, alts)
 	var tooBig *http.MaxBytesError
 	switch {
 	case errors.As(err, &tooBig):
@@ -64,24 +106,26 @@ func (h *Handlers) UploadImage(w http.ResponseWriter, r *http.Request) {
 		h.writeErr(w, r, err)
 		return
 	}
-	out, ext, width, height, err := reencodeImage(file)
-	if err != nil {
+	p := picture{alt: alt}
+	if p.body, p.ext, p.width, p.height, err = reencodeImage(file); err != nil {
 		h.writeErr(w, r, err)
 		return
 	}
-	key := fmt.Sprintf("shops/%d/products/%d/%s.%s", st.ShopID, id, rand.Text(), ext)
-	ctype := map[string]string{"jpg": "image/jpeg", "png": "image/png"}[ext]
-	if err := h.store.Put(r.Context(), key, out, ctype); err != nil {
+	save(p)
+}
+
+// putImage: object dir/{random}.{ext} e Put, tarpor row ar audit ek tx e; tx fail hole object muche. row er
+// after-i 201 body.
+func (h *Handlers) putImage(w http.ResponseWriter, r *http.Request, dir string, p picture, action string,
+	row func(tx *sql.Tx, st httpx.Staff, key string) (int64, json.RawMessage, json.RawMessage, error)) {
+	key := fmt.Sprintf("%s/%s.%s", dir, rand.Text(), p.ext)
+	ctype := map[string]string{"jpg": "image/jpeg", "png": "image/png"}[p.ext]
+	if err := h.store.Put(r.Context(), key, p.body, ctype); err != nil {
 		h.fail(w, r, err)
 		return
 	}
-	altJSON, _ := json.Marshal(alt)
-	after, err := h.audited(r, "image.create", func(tx *sql.Tx, st httpx.Staff) (int64, json.RawMessage, json.RawMessage, error) {
-		var next int
-		if err := imageRoom(r.Context(), tx, st.ShopID, id, vendorScope(st), &next); err != nil {
-			return 0, nil, nil, err
-		}
-		return insertImage(r.Context(), tx, st.ShopID, id, key, string(altJSON), width, height, next)
+	after, err := h.audited(r, action, func(tx *sql.Tx, st httpx.Staff) (int64, json.RawMessage, json.RawMessage, error) {
+		return row(tx, st, key)
 	})
 	if err != nil {
 		// client chole geleo object muchte hobe
@@ -96,8 +140,8 @@ func (h *Handlers) UploadImage(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(after)
 }
 
-// readImageForm: shudhu file (ekta), alt_bn, alt_en part; multipart stream e, temp file na.
-func readImageForm(r *http.Request) ([]byte, Text, error) {
+// readImageForm: shudhu file (ekta), alts hole alt_bn, alt_en o; onno part 400. Multipart stream e, temp file na.
+func readImageForm(r *http.Request, alts bool) ([]byte, Text, error) {
 	mr, err := r.MultipartReader()
 	if err != nil {
 		return nil, nil, badField("body", "invalid")
@@ -112,15 +156,15 @@ func readImageForm(r *http.Request) ([]byte, Text, error) {
 		if err != nil {
 			return nil, nil, bodyErr(err)
 		}
-		switch name := p.FormName(); name {
-		case "file":
+		switch name := p.FormName(); {
+		case name == "file":
 			if file != nil {
 				return nil, nil, badField("body", "invalid")
 			}
 			if file, err = io.ReadAll(p); err != nil {
 				return nil, nil, bodyErr(err)
 			}
-		case "alt_bn", "alt_en":
+		case alts && (name == "alt_bn" || name == "alt_en"):
 			b, err := io.ReadAll(io.LimitReader(p, 4096))
 			if err != nil {
 				return nil, nil, bodyErr(err)

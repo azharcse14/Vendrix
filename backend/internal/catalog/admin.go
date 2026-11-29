@@ -14,6 +14,7 @@ import (
 	"vendrix/backend/internal/audit"
 	"vendrix/backend/internal/db"
 	"vendrix/backend/internal/httpx"
+	"vendrix/backend/internal/storage"
 )
 
 // Routes: public route (public = ShopFromHost → RateLimit) ar admin route (staff = AdminSession; role check
@@ -43,6 +44,7 @@ func (h *Handlers) Routes(mux *http.ServeMux, public, staff httpx.Middleware) {
 	mux.Handle("POST /api/admin/products/{id}/images", admin(h.UploadImage, prod...))
 	mux.Handle("PATCH /api/admin/products/{id}/images/order", admin(h.OrderImages, prod...))
 	mux.Handle("DELETE /api/admin/images/{id}", admin(h.DeleteImage, prod...))
+	mux.Handle("POST /api/admin/uploads", admin(h.Upload, cat...))
 }
 
 // apiErr: handler er jana error (status ar 7.1 body).
@@ -134,7 +136,7 @@ func (h *Handlers) audited(r *http.Request, action string,
 		after = a
 		entity, _, _ := strings.Cut(action, ".")
 		return audit.Log(r.Context(), tx, audit.Entry{ShopID: st.ShopID, StaffID: st.ID, Action: action,
-			EntityType: entity, EntityID: id, Before: before, After: a, IP: httpx.IP(r.Context())})
+			EntityType: entity, EntityID: id, NoEntity: id == 0, Before: before, After: a, IP: httpx.IP(r.Context())})
 	})
 	return after, err
 }
@@ -216,6 +218,9 @@ func (h *Handlers) CreateCategory(w http.ResponseWriter, r *http.Request) {
 	h.write(w, r, http.StatusCreated, "category.create", func(tx *sql.Tx, st httpx.Staff) (int64, json.RawMessage, json.RawMessage, error) {
 		if err := in.check(true); err != nil {
 			return 0, nil, nil, err
+		}
+		if k := in.ImageKey.V; k != nil && !storage.ShopImageKey(st.ShopID, *k) {
+			return 0, nil, nil, badField("image_key", "invalid")
 		}
 		return createCategory(r.Context(), tx, st.ShopID, in)
 	})

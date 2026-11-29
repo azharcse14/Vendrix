@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"vendrix/backend/internal/phone"
+	"vendrix/backend/internal/storage"
 )
 
 // Settings document (9.2). Required block value, optional block pointer: purono data te na thaka key save e
@@ -126,7 +127,6 @@ var (
 	// featureKeys: 5.3 er MVP module.
 	featureKeys = []string{"unit_pricing", "variable_weight", "batch_expiry", "certification"}
 	colorRE     = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
-	imageKeyRE  = regexp.MustCompile(`^[A-Za-z0-9._/-]*\.(jpg|jpeg|png)$`)
 )
 
 // ValidateSettings (9.2 v1.54, 11.8): shopID er draft ba history data strict vabe pore. Thik hole save er JSON
@@ -367,10 +367,8 @@ func (v *validator) imageKey(path string, s **string) {
 	}
 }
 
-// key: onno shop er object dekhano jabe na (Rule 3); SVG, WebP na (2.2).
 func (v *validator) key(path, key string) {
-	rest, ok := strings.CutPrefix(key, "shops/"+strconv.FormatInt(v.shopID, 10)+"/")
-	if !ok || len(key) > 200 || strings.Contains(key, "..") || !imageKeyRE.MatchString(rest) {
+	if !storage.ShopImageKey(v.shopID, key) {
 		v.add(path, "invalid")
 	}
 }
