@@ -63,7 +63,7 @@ guest() { # $1 = machine, $2 = phase, baki = arg; output e FAIL thakle fail
   if ! m "$n" bash /root/src/scripts/ops-test-guest.sh "$@"; then fail=1; fi
 }
 push() { # repo er infra/ ar guest test machine e (machine Mac er file dekhe na)
-  m "$1" bash -c 'rm -rf /root/src && mkdir -p /root/src'
+  m "$1" mkdir -p /root/src
   COPYFILE_DISABLE=1 tar --no-xattrs -C "$root" -cf - infra scripts/ops-test-guest.sh | m "$1" tar -xf - -C /root/src
 }
 create() {
@@ -133,6 +133,7 @@ if [ "$phase" = backup ] || [ "$phase" = all ]; then
   m $A tar -C /var/backups -cf - shop | m $B tar -C /var/backups -xf -
   for f in pitr.time counts.pitr counts.latest; do m $A cat /root/$f | m $B bash -c "cat >/root/$f"; done
   guest $B restore
+  guest $A walg-retention
 fi
 
 [ $fail -eq 0 ] && echo "ops test ($phase): ok"

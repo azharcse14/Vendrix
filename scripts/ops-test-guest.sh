@@ -36,7 +36,7 @@ app_env() {
     echo "APP_ENV=staging"
     echo "DATABASE_URL=postgres://shop_app:apppw@127.0.0.1:5432/shop?sslmode=disable"
     echo "ADMIN_ORIGINS=https://$admin"
-    for k in JASPR_INTERNAL_SECRET OTP_SECRET RECOVERY_SECRET CONFIRM_SECRET PRINT_SECRET CREDENTIALS_KEY TOTP_KEY; do
+    for k in JASPR_INTERNAL_SECRET OTP_SECRET RECOVERY_SECRET CONFIRM_SECRET PRINT_SECRET PREVIEW_SECRET CREDENTIALS_KEY TOTP_KEY; do
       echo "$k=$(openssl rand -base64 32)"
     done
     echo "TURNSTILE_SECRET=ops-test-not-a-real-turnstile-secret"
@@ -253,7 +253,8 @@ phase_keys() {
 phase_backup() { # $1 = libsodium key, $2 = age recipient
   local key=$1 rec=$2 f
   systemctl stop shop-api shop-web # backup test er shomoy row sthir
-  rm -rf "$store" && install -d -o postgres -g postgres -m 700 "$store"
+  rm -rf "$store" && install -d -o postgres -g postgres -m 700 "$store" "$store/walg"
+  chown postgres:postgres "$store"
   install -d /var/backups/images-src/p && echo chobi-1 >/var/backups/images-src/p/a.webp
   yes_ "data: shop create" systemd-run --quiet --wait --collect --pipe -p DynamicUser=yes -p EnvironmentFile=/etc/shop/api.env \
     /srv/api/shop-api shop create --slug sobujbazar --prefix SB --domain "$shop" --name-bn "সবুজ বাজার" \
@@ -284,11 +285,15 @@ phase_backup() { # $1 = libsodium key, $2 = age recipient
   f=$(find $store/dump/daily -name '*.age' 2>/dev/null | head -n 1)
   is "dump: age diye encrypt" "age-encryption.org/v1" "$(head -c 21 "$f" 2>/dev/null)"
   yes_ "chobi: copy hoyeche" cmp /var/backups/images-src/p/a.webp $store/images/p/a.webp
-  sed "s#^WALG_LIBSODIUM_KEY=.*#WALG_LIBSODIUM_KEY=$(openssl rand -hex 16 | head -c 32 | base64)#" /etc/shop/backup.env >/tmp/wrong.env
+  # bhul key te backup-fetch jhule thake (wal-g 3.0.10), tai ekta chhoto object diye
+  local first label
+  first=$(walg_ backup-list 2>/dev/null | awk '/^base_/ {print $1; exit}')
+  label=basebackups_005/$first/tar_partitions/backup_label.tar.lz4
+  sed "s#^WALG_LIBSODIUM_KEY=.*#WALG_LIBSODIUM_KEY=$(openssl rand -base64 32)#" /etc/shop/backup.env >/tmp/wrong.env
   chmod 644 /tmp/wrong.env
-  rm -rf /tmp/wrong && install -d -o postgres -m 700 /tmp/wrong
-  no_ "base backup: bhul key te khole na (encrypt)" runuser -u postgres -- env BACKUP_ENV=/tmp/wrong.env \
-    /usr/local/sbin/shop-wal-g backup-fetch /tmp/wrong LATEST
+  yes_ "base backup: thik key te khole" walg_ st get "$label" "/tmp/label.right.$$"
+  no_ "base backup: bhul key te khole na (encrypt)" timeout 60 runuser -u postgres -- env BACKUP_ENV=/tmp/wrong.env \
+    /usr/local/sbin/shop-wal-g st get "$label" "/tmp/label.wrong.$$"
 
   # PITR: T porjonto marker 1,2; tarpor "bhul" (1 muche, 3 jog)
   mark 'INSERT INTO ops_marker VALUES (2)'
@@ -321,12 +326,6 @@ phase_backup() { # $1 = libsodium key, $2 = age recipient
   yes_ "chobi: notun ta jog" test -f $store/images/p/b.webp
   is "base backup: 37 diner notun duitai thake" 2 "$(nbase)"
 
-  # wal-g retention: ager duita ke 40 diner purono banai (file er mtime); porer run e notun ta (3rd) hole
-  # cutoff er ager shesh purono ta thake (oi porjonto restore er jonno), tar ager ta muche
-  find $store/walg -exec touch -d '40 days ago' {} +
-  yes_ "backup: tritiyo bar (purono duita shoho)" run_backup
-  is "wal-g retention: shobcheye purono ta geche, 37 din porjonto restore thake" 2 "$(nbase)"
-
   # ekta dhap fail: baki cholbe, job fail dekhabe
   local d
   d=$(ndump daily)
@@ -347,6 +346,19 @@ phase_backup() { # $1 = libsodium key, $2 = age recipient
   [ $fail = 0 ] || journalctl -u shop-backup -n 30 --no-pager
 }
 
+# wal-g retention (storage B te jawar por, karon eta purono PITR muche): ager sob base backup er file ke 40 diner
+# purono banai, tarpor ek bar backup: cutoff (37 din) er purono gulo jay, notun ta thake
+phase_walg_retention() {
+  local old
+  old=$(walg_ backup-list 2>/dev/null | awk '/^base_/ {print $1}')
+  is "base backup: 37 diner notun gulo thake" 4 "$(nbase)"
+  find $store/walg -exec touch -d '40 days ago' {} +
+  sleep 60
+  yes_ "backup: purono base backup shoho" run_backup
+  is "wal-g retention: shudhu notun ta thake" 1 "$(nbase)"
+  no_ "wal-g retention: purono naam nai" bash -c "runuser -u postgres -- /usr/local/sbin/shop-wal-g backup-list 2>/dev/null | grep -qF '$(head -n 1 <<<"$old")'"
+}
+
 # alada machine (B): shudhu storage er copy ar offline key
 phase_restore() {
   local key rec
@@ -361,8 +373,9 @@ phase_restore() {
 
   no_ "restore: --replace chhara na" shop-restore pitr
   backup_env "$(openssl rand -base64 32)" "$rec"
-  no_ "restore: bhul key te fail" shop-restore pitr --replace
+  no_ "restore: bhul key te data shoranor age fail" timeout 60 shop-restore pitr --replace
   is "restore: fail er por ager database chalu" 1 "$(psql_ -c 'SELECT 1' 2>&1)"
+  is "restore: bhul key te data shoray ni" "" "$(find /var/lib/postgresql/16 -maxdepth 1 -name 'main.old-*')"
   backup_env "$key" "$rec"
 
   no_ "restore: timezone chhara shomoy na" shop-restore pitr --replace --time "2026-01-01 10:00:00"
@@ -392,6 +405,7 @@ case ${1:-} in
   keys) phase_keys ;;
   backup) phase_backup "$2" "$3" ;;
   restore) phase_restore ;;
+  walg-retention) phase_walg_retention ;;
   firewall) phase_firewall "$2" ;;
   probe-prep) phase_probe_prep ;;
   probe) phase_probe "$2" "$3" ;;
