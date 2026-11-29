@@ -270,6 +270,23 @@ void main() {
       expect(doc.body!.text, isNot(contains('BD Organic')));
     });
 
+    testServer('share: JS chhara Facebook link, URL e ei bhashar page (5.1, M11 Q14)', (t) async {
+      for (final (locale, prefix, label) in [('bn', '', 'ফেসবুকে শেয়ার করুন'), ('en', '/en', 'Share on Facebook')]) {
+        t.pumpComponent(site({}, locale: locale));
+        final doc = (await t.request('$prefix/p/red-rice')).document!;
+        final a = doc.querySelector('a#product-share')!;
+        final href = Uri.parse(a.attributes['href']!);
+        expect('${href.origin}${href.path}', 'https://www.facebook.com/sharer/sharer.php', reason: locale);
+        final canonical = doc.querySelector('link[rel="canonical"]')!.attributes['href']!;
+        expect(canonical, endsWith('$prefix/p/red-rice'), reason: locale);
+        expect(href.queryParameters, {'u': canonical}, reason: locale);
+        expect(a.attributes['target'], '_blank', reason: locale);
+        expect(a.attributes['rel'], 'noopener', reason: locale);
+        expect(a.text, label, reason: locale);
+        expect(a.attributes.containsKey('hidden'), isFalse, reason: locale);
+      }
+    });
+
     testServer('ochena product → 404', (t) async {
       t.pumpComponent(site({}));
       final res = await t.request('/p/nai');
