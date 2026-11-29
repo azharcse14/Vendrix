@@ -32,6 +32,18 @@ func translations(ctx context.Context, d *sql.DB, shopID int64, locale string) (
 	return out, rows.Err()
 }
 
+func primaryDomain(ctx context.Context, d *sql.DB, shopID int64) (domain string, err error) {
+	err = d.QueryRowContext(ctx, `SELECT domain FROM shop_domains WHERE shop_id = $1 AND is_primary`, shopID).Scan(&domain)
+	return domain, err
+}
+
+// draftForStaff: draft shudhu staff ekhono active owner/admin hole (preview, 11.8 item 3).
+func draftForStaff(ctx context.Context, d *sql.DB, shopID, staffID int64) (draft []byte, err error) {
+	err = d.QueryRowContext(ctx, `SELECT ss.draft FROM shop_settings ss JOIN staff s ON s.shop_id = ss.shop_id
+		WHERE ss.shop_id = $1 AND s.id = $2 AND s.is_active AND s.role IN ('owner', 'admin')`, shopID, staffID).Scan(&draft)
+	return draft, err
+}
+
 type settingsRow struct {
 	draft, published json.RawMessage
 	version          int

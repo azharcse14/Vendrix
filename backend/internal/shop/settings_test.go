@@ -65,7 +65,7 @@ func TestSettingsIsolationIntegration(t *testing.T) {
 		WHERE shop_id = (SELECT id FROM shops WHERE slug = 'b')`); err != nil {
 		t.Fatal(err)
 	}
-	h := NewHandlers(d, slog.New(slog.DiscardHandler))
+	h := NewHandlers(d, slog.New(slog.DiscardHandler), "")
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/settings", h.Settings)
 	mux.HandleFunc("GET /api/settings/version", h.SettingsVersion)

@@ -12,7 +12,7 @@ Notun feature: [_template.md](_template.md) copy, tarpor ei index ar niche-r cod
 | HTTP er bhitti: client IP, log, error, session middleware | [http-foundation.md](http-foundation.md) | 3.2, 7.1, 11.3, 12.2 | M0, M1, M4, M5, M6 | chalu |
 | Migration ar database | [migration.md](migration.md) | 6.1, 6.7, 13.6 | M0 | chalu |
 | Shop chena ar khola (`X-Shop-Host`, `shop create`) | [shop.md](shop.md) | 3.2, 3.8, 9.2 | M1 | cholche |
-| Store settings: validation, contrast, draft/publish/history/rollback | [store-settings.md](store-settings.md) | 7.7, 9.2, 9.3, 11.8 | M8 | cholche (validator, admin settings API; preview, translation, upload, credential API ar screen baki) |
+| Store settings: validation, contrast, draft/publish/history/rollback, preview | [store-settings.md](store-settings.md) | 7.7, 9.2, 9.3, 11.8 | M8 | cholche (validator, admin settings API, preview token; translation, upload, credential API, website preview ar screen baki) |
 | Catalog: category, product, search | [catalog.md](catalog.md) | 6.4, 7.2, 7.7 | M1 | cholche |
 | Audit log | [audit.md](audit.md) | 12 | M1, M7a | cholche (category, product, variant, order admin, inventory, zone, coupon, customer block, staff; list `GET /audit-logs`) |
 | Bhasha, taka ar tarikh (shared Dart) | [l10n.md](l10n.md) | 9.8 | M2 | cholche (taka, tarikh, translator, website ar checkout/order er lekha) |
@@ -49,7 +49,7 @@ Notun feature: [_template.md](_template.md) copy, tarpor ei index ar niche-r cod
 | `backend/internal/db` | Connection, transaction, migration runner | [migration.md](migration.md) |
 | `backend/migrations` | SQL migration (embed), constraint test | [migration.md](migration.md) |
 | `backend/internal/dbtest` | Asol Postgres e test er database | [migration.md](migration.md) |
-| `backend/internal/shop` | Shop er data: resolve, credential encrypt ar save, settings validation ar contrast, admin settings (draft, publish, history, rollback) | [shop.md](shop.md), [credentials.md](credentials.md), [store-settings.md](store-settings.md) |
+| `backend/internal/shop` | Shop er data: resolve, credential encrypt ar save, settings validation ar contrast, admin settings (draft, publish, history, rollback), preview token | [shop.md](shop.md), [credentials.md](credentials.md), [store-settings.md](store-settings.md) |
 | `backend/internal/catalog` | Category, product, variant: public read, search, admin CRUD, product chobi | [catalog.md](catalog.md), [media.md](media.md) |
 | `backend/internal/storage` | Object store: local dir, Cloudflare R2 (SigV4) | [media.md](media.md) |
 | `backend/internal/audit` | Admin kaj er log, kaj er transaction e; `GET /api/admin/audit-logs` | [audit.md](audit.md) |

@@ -44,6 +44,7 @@ type Config struct {
 	RecoverySecret      string   // RECOVERY_SECRET: recovery code er HMAC (8.3)
 	ConfirmSecret       string   // CONFIRM_SECRET: COD confirm token er HMAC (8.10)
 	PrintSecret         string   // PRINT_SECRET: print link token er HMAC (11.7 item 8)
+	PreviewSecret       string   // PREVIEW_SECRET: settings preview token er HMAC (11.8 item 3)
 	Storage             string   // STORAGE: r2 (default) ba local (shudhu APP_ENV=local; 11.7 item 9)
 	UploadDir           string   // UPLOAD_DIR: STORAGE=local er dir; default .data/uploads (process backend/ e chole)
 	R2AccountID         string   // R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY: STORAGE=r2 e lagbe
@@ -109,9 +110,9 @@ func Load(lookup func(string) (string, bool), cmd Command) (Config, error) {
 			bad("ADMIN_ORIGINS nai (jemon https://admin.tomarshop.com)")
 		}
 		c.OTPSecret, c.RecoverySecret, c.ConfirmSecret = get("OTP_SECRET"), get("RECOVERY_SECRET"), get("CONFIRM_SECRET")
-		c.PrintSecret = get("PRINT_SECRET")
+		c.PrintSecret, c.PreviewSecret = get("PRINT_SECRET"), get("PREVIEW_SECRET")
 		for name, v := range map[string]string{"OTP_SECRET": c.OTPSecret, "RECOVERY_SECRET": c.RecoverySecret,
-			"CONFIRM_SECRET": c.ConfirmSecret, "PRINT_SECRET": c.PrintSecret} {
+			"CONFIRM_SECRET": c.ConfirmSecret, "PRINT_SECRET": c.PrintSecret, "PREVIEW_SECRET": c.PreviewSecret} {
 			if len(v) < MinSecretLen {
 				bad("%s kom-poksha %d okkhor (openssl rand -base64 32)", name, MinSecretLen)
 			}
@@ -173,7 +174,7 @@ func Load(lookup func(string) (string, bool), cmd Command) (Config, error) {
 	// env.example er secret e "local-only" ache; copy kore deploy korle repo-r public secret byabohar hoto
 	for name, v := range map[string]string{"JASPR_INTERNAL_SECRET": c.JasprInternalSecret, "CREDENTIALS_KEY": string(c.CredentialsKey),
 		"OTP_SECRET": c.OTPSecret, "TOTP_KEY": string(c.TOTPKey), "RECOVERY_SECRET": c.RecoverySecret,
-		"CONFIRM_SECRET": c.ConfirmSecret, "PRINT_SECRET": c.PrintSecret} {
+		"CONFIRM_SECRET": c.ConfirmSecret, "PRINT_SECRET": c.PrintSecret, "PREVIEW_SECRET": c.PreviewSecret} {
 		if c.Env != "local" && strings.Contains(v, "local-only") {
 			bad("%s env.example er local-only value; notun dao (openssl rand -base64 32)", name)
 		}

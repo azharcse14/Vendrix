@@ -18,6 +18,7 @@ func (h *Handlers) AdminRoutes(mux *http.ServeMux, staff httpx.Middleware) {
 	mux.Handle("POST /api/admin/settings/publish", admin(h.Publish))
 	mux.Handle("GET /api/admin/settings/history", admin(h.History))
 	mux.Handle("POST /api/admin/settings/rollback", admin(h.Rollback))
+	mux.Handle("POST /api/admin/settings/preview-token", admin(h.PreviewToken))
 }
 
 // AdminSettings: GET /api/admin/settings.

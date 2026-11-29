@@ -9,13 +9,16 @@ import (
 	"vendrix/backend/internal/httpx"
 )
 
-// Handlers: shop er public route (7.2); ShopFromHost er pore boshe.
+// Handlers: shop er public route (7.2; ShopFromHost er pore boshe) ar admin settings (AdminRoutes).
 type Handlers struct {
-	db  *sql.DB
-	log *slog.Logger
+	db            *sql.DB
+	log           *slog.Logger
+	previewSecret string // PREVIEW_SECRET (13.5)
 }
 
-func NewHandlers(d *sql.DB, log *slog.Logger) *Handlers { return &Handlers{db: d, log: log} }
+func NewHandlers(d *sql.DB, log *slog.Logger, previewSecret string) *Handlers {
+	return &Handlers{db: d, log: log, previewSecret: previewSecret}
+}
 
 // Settings: GET /api/settings, published er public ongsho (v1.10 whitelist).
 func (h *Handlers) Settings(w http.ResponseWriter, r *http.Request) {

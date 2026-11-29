@@ -13,7 +13,7 @@ Public API er protiti request kon shop er, sheta `X-Shop-Host` header (customer 
 3. Middleware: na pele ba `closed` → `404 shop_not_found`; `suspended` → `423 shop_suspended`; resolver er error → log ar `500 internal`; na hole `httpx.Shop` context e.
 4. Handler `httpx.ShopFrom(ctx)` theke `ID` niye protiti query te `shop_id = $n`.
 
-Router (`cmd/api/router.go` → `newHandler`): `/api/settings`, `/api/settings/version`, `/api/translations` public middleware (`ShopFromHost` → `RateLimit`) er pore.
+Router (`cmd/api/router.go` → `newHandler`): `/api/settings`, `/api/settings/version`, `/api/translations` public middleware (`ShopFromHost` → `RateLimit`) er pore. Draft er `GET /api/settings/preview?token=` o ekhane ([store-settings.md](store-settings.md)).
 
 Public settings (`Handlers.Settings`, `handler.go`): `httpx.ShopFrom` er shop → `publishedSettings` (`store.go`) → `PublicSettings` (whitelist: `branding`, `theme`, `locales`, `features`, `homepage`, `seo`, `integrations`, `checkout.payment_methods`, `checkout.return_window_days`, `marketplace.show_vendor_name`). `GET /api/settings/version` shudhu version. `GET /api/translations?locale=bn|en` (`Handlers.Translations`) shop er `translations` override `{key: value}` dey; default lekha app/website er file e (9.8). `GET /api/policies/{kind}` (`Handlers.Policy`, `policy.go` er `PolicyText`, v1.13): kind `PolicyKinds` (`terms`, `return`, `refund`, `delivery`, `privacy`) chhara `404 not_found`; published settings er `policies[kind]` theke `Accept-Language` er lekha, khali hole `bn`, ta-o khali (ba block nai, purono shop) hole Bangla placeholder; response `{"kind", "body"}` (plain text, website escape kore, 10.10). `policies` `/api/settings` e jay na (whitelist e nai). Notun shop er `DefaultSettings` e protiti kind e placeholder; editor M8 e.
 
@@ -33,7 +33,7 @@ Ei kram e poro:
 | `backend/internal/shop/resolve.go` → `NewResolver`, `Resolve` | Domain → shop, cache |
 | `backend/internal/shop/settings.go` → `DefaultSettings`, `presets` | Notun shop er settings (9.2, 9.4) |
 | `backend/internal/shop/create.go` → `Create`, `Params` | Shop khola (3.8) |
-| `backend/internal/shop/handler.go` → `NewHandlers`, `Settings`, `SettingsVersion`, `Translations`, `Policy` | Public settings route |
+| `backend/internal/shop/handler.go` → `NewHandlers`, `Settings`, `SettingsVersion`, `Translations`, `Policy` | Public settings route; `NewHandlers` e `PREVIEW_SECRET` o |
 | `backend/internal/shop/policy.go` → `PolicyKinds`, `PolicyText` | Policy er lekha (v1.13) |
 | `backend/internal/shop/settings.go` → `PublicSettings`, `publicKeys` | Whitelist (7.2) |
 | `backend/internal/shop/store.go` → `publishedSettings`, `translations` | SQL (admin settings er SQL [store-settings.md](store-settings.md)) |

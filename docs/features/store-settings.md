@@ -1,10 +1,10 @@
 # Store settings
 
-Design: 3.5, 7.7, 9.2, 9.3, 11.8 · Milestone: M8 · Code: `backend/internal/shop`
+Design: 3.5, 7.2, 7.7, 9.2, 9.3, 11.8, 13.5 · Milestone: M8 · Code: `backend/internal/shop`
 
 ## Ki kore
 
-Owner/admin settings er draft save kore (theme er kom contrast e warning shoho), publish korle website e jay, history dekhe ar purono version e ferot jay (M8 step 1, 2). Admin screen ekhono nai (step 10-12), preview step 4 e.
+Owner/admin settings er draft save kore (theme er kom contrast e warning shoho), publish korle website e jay, history dekhe, purono version e ferot jay ar publish er age draft er preview link banay (M8 step 1-4). Admin screen ekhono nai (step 10-12), website er preview page step 8 e.
 
 ## Kivabe kaj kore
 
@@ -22,6 +22,9 @@ Admin API (7.7; `admin.go` → `service.go` → `store.go`). Session → `Requir
 | `POST /api/admin/settings/publish {updated_at}` | `publish` → `goLive` (source = draft) → `{version, updated_at}` |
 | `GET /api/admin/settings/history` | `{items: [{version, created_at, staff_name}]}`, notun age, shesh 50 |
 | `POST /api/admin/settings/rollback {version, updated_at}` | `rollback` → `goLive` (source = oi history row er data) |
+| `POST /api/admin/settings/preview-token` | `issuePreview`: audit, `{url, expires_at}`; `url` = `https://<primary domain>/_/preview?token=`, 30 minute |
+
+Preview (`preview.go`). Token `base64url({shop_id, staff_id, exp}) . base64url(HMAC-SHA256(PREVIEW_SECRET, "preview:" + payload))`; DB te rakha hoy na. Public `GET /api/settings/preview?token=` (`ShopFromHost` → rate limit → `Preview`): `verifyPreview` (signature, `exp`) → token er shop = host er shop → `draftForStaff` (staff ekhono active owner/admin) → draft er `PublicSettings` (`GET /api/settings` er whitelist), `no-store`.
 
 Protiti write `writeTx`: ek tx e `shop_settings` row `FOR UPDATE` → `updated_at` string milano (na mille `409`) → kaj → audit. `goLive`: source abar validate → ager `published` (tar version shoho) `settings_history` te → `published` = `draft` = data, `version + 1` → `shops.name` = `branding.name` → `batch_expiry` off theke on hole `inventory.Reconcile` ([inventory.md](inventory.md)), komano poriman audit er `after.batch_reduced` e. Website `GET /api/settings/version` e notun version dekhe notun settings ane ([website.md](website.md)).
 
@@ -36,6 +39,7 @@ Ei kram e poro:
 | `backend/internal/shop/store.go` → `lockSettings`, `updateDraft`, `updatePublished`, `insertHistory`, `historyData`, `history`, `changedBlocks` | SQL |
 | `backend/internal/shop/validate.go` → `ValidateSettings`, `document`, `validator` | 9.2 er niyom ar normalize |
 | `backend/internal/shop/contrast.go` → `ContrastWarnings`, `contrastRatio`, `mixColor` | 9.3 er contrast (shared Dart er sathe ek, [theme.md](theme.md)) |
+| `backend/internal/shop/preview.go` → `PreviewToken`, `Preview`, `issuePreview`, `previewSettings`, `signPreview`, `verifyPreview` | Preview token ar draft; SQL `store.go` er `primaryDomain`, `draftForStaff` |
 
 ## Niyom ar tar test
 
@@ -51,15 +55,18 @@ Ei kram e poro:
 | Audit: shudhu `version` ar bodlano block, document na (11.8 item 2, v1.55) | `writeTx`, `changedBlocks` | `TestSettingsDraftIntegration`, `TestSettingsPublishIntegration`, `TestSettingsRollbackIntegration` |
 | Admin sudhu session er shop er draft, history, version dekhe ar bodlay (Rule 3) | `AdminRoutes` | `TestSettingsIsolationIntegration` |
 | Shudhu owner/admin (11.2) | `AdminRoutes` | `TestAdminRouteRoles` |
+| Preview link: primary domain, 30 minute, `no-store`, audit `settings.preview` data chhara (7.7, 11.8 item 3) | `issuePreview` | `TestPreviewTokenIntegration` |
+| Preview: shudhu public whitelist, `no-store`; signature, expiry, token er shop != host er shop, staff inactive ba owner/admin na: ekoi `404`; token log e na (7.2, 11.8 item 3, 12.2) | `previewSettings`, `Preview` | `TestPreviewTokenIntegration` |
+| `PREVIEW_SECRET` lagbe (32+), `local` chhara `local-only` value na (13.5) | `config.Load` ([server.md](server.md)) | `TestLoadRejects`, `TestRejectExampleSecrets` |
 
 ## Data
 
-`shop_settings` (`draft`, `published`, `version`, `updated_by`, `updated_at`); `settings_history` (`version` = bodle jaoa published er, `data`, `created_by`/`created_at` = ke ar kokhon bodlalo; `shop_app` UPDATE korte pare na); `shops.name`; `audit_logs` (`settings.draft|publish|rollback`, `entity_type` `settings`, `entity_id` shop id, `after.changed`, `after.batch_reduced` `[{variant_id, qty}]` shudhu komle); `inventory_batches.quantity_remaining` (reconcile); `001_init.sql`.
+`shop_settings` (`draft`, `published`, `version`, `updated_by`, `updated_at`); `settings_history` (`version` = bodle jaoa published er, `data`, `created_by`/`created_at` = ke ar kokhon bodlalo; `shop_app` UPDATE korte pare na); `shops.name`; `audit_logs` (`settings.draft|publish|rollback`, `entity_type` `settings`, `entity_id` shop id, `after.changed`, `after.batch_reduced` `[{variant_id, qty}]` shudhu komle; `settings.preview` e `before`/`after` nai); `shop_domains` (primary), `staff` (`is_active`, `role`); `inventory_batches.quantity_remaining` (reconcile); `001_init.sql`.
 
 ## Bhul hole ki hoy
 
 - `409 settings_conflict`: onno keu majhe save, publish ba rollback koreche (ba `updated_at` pathano hoyni); abar `GET`.
-- `404 not_found`: history te oi version nai (ekhon er version o history te thake na).
+- `404 not_found`: history te oi version nai (ekhon er version o history te thake na). Preview e je kono fail o eta, karon bola hoy na: link purono (30 minute), onno shop er domain, staff deactivate ba role bodol, ba `PREVIEW_SECRET` bodlano. Admin notun link nebe.
 - Body 1 MB er beshi `413`; JSON bhul ba ochena body field `400 fields.body`.
 - Ekadhik bhul field ek shathe ferot; ek path e prothom code.
 - `checkout.payment_methods` e `sslcommerz` M10 porjonto `invalid` (9.2 er udahoron e thakleo).
@@ -72,11 +79,14 @@ Ei kram e poro:
 - Notun setting: `document` e field na dile save `400`; M10 (`sslcommerz`), M11 (`faq`) validator barabe. Purono history jeno pass kore, na hole rollback bhange.
 - `batch_expiry` on korar notun path `goLive` diye-i; `published` sorasori likhle reconcile bad pore.
 - `checkout`, `inventory` er key er type `order.Settings`, `smsCap`, dashboard pore.
+- Preview token query te thake: notun log, proxy ba error e URL query likhbe na (Caddy `token` muche, 13.3; `httpx.Log` shudhu route pattern). Link ta jar kache, meyad porjonto draft dekhte pare; ager link revoke korar upay staff deactivate ba secret bodlano.
+- Preview er response `publicKeys` diye chate; draft e notun private key jog korle whitelist e dio na.
 - Contrast formula bodlale `tokens.dart` ar duita test er vector eksathe. Font list 9.6, feature key 5.3.
 
 ## Proshno-uttor
 
 - **`batch_expiry` on korle batch er sonkha komlo keno?** Off thaka obosthay bikri batch komayni; na komale expire job asol stock theke bad dito. Koto komlo audit log e.
+- **Logout korle preview link cholbe?** Haan, meyad porjonto; token session e bandha na, shudhu staff active owner/admin kina dekha hoy (11.8 item 3).
 - **Raw body keno save hoy na?** Go key er case dhore na (`OTP_Mode`), DB er `->>` dhore.
 - **Rollback er por `null` key nai keno?** Rollback ar publish o normalize kora JSON likhe; na thaka key ar `null` ek.
 - **Audit e document nai keno?** Boro (policy); purono published history te ache, draft er majher man rakha hoy na.
