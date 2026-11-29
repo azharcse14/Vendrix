@@ -194,10 +194,22 @@ func TestRun(t *testing.T) {
 	}
 }
 
+// fakeLimitClock: newHandler er IP limit er ghori (ei call er por bana handler e). Fixed window ghori-bhittik, tai
+// asol ghori te request gulo window er shimar du pashe porle gona reset hoy.
+func fakeLimitClock(t *testing.T, start time.Time) *time.Time {
+	t.Helper()
+	now := start
+	old := limitClock
+	limitClock = func() time.Time { return now }
+	t.Cleanup(func() { limitClock = old })
+	return &now
+}
+
 // TestOTPSendIPLimit (7.8, 3.2 Niyom 5, 14.2 test 18 er OTP ongsho): router diye OTP send e client IP te
 // ghontay 10. Website (loopback + X-Internal-Auth) theke alada X-Client-IP e 11 ta 429 na, ekoi IP te 11 tomo
-// 429; secret chhara X-Client-IP mane na (shob ek IP).
+// 429; secret chhara X-Client-IP mane na (shob ek IP); porer window te abar chole.
 func TestOTPSendIPLimit(t *testing.T) {
+	now := fakeLimitClock(t, time.Time{})
 	d := dbtest.New(t)
 	if _, _, err := shop.Create(context.Background(), d, shop.Params{Slug: "a", Prefix: "SA", Domain: "a.com",
 		NameBn: "দোকান", OwnerEmail: "o@a.com", OwnerName: "O", Preset: "organic"}); err != nil {
@@ -214,7 +226,7 @@ func TestOTPSendIPLimit(t *testing.T) {
 	cfg.OTPSecret, cfg.TurnstileSecret = "otp-secret-0123456789abcdef012345", "ts-secret"
 
 	n := 0
-	send := func(h http.Handler, ip, secret string) int {
+	send := func(h http.Handler, ip, secret string) *httptest.ResponseRecorder {
 		n++ // protibar notun phone, jate phone er 3/15 minute limit na lage
 		r := httptest.NewRequest(http.MethodPost, "/api/auth/otp/send", strings.NewReader(
 			`{"phone":"0171100`+fmt.Sprintf("%04d", n)+`","purpose":"login","turnstile_token":"x"}`))
@@ -224,7 +236,7 @@ func TestOTPSendIPLimit(t *testing.T) {
 		r.Header.Set("X-Internal-Auth", secret)
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, r)
-		return rec.Code
+		return rec
 	}
 	for name, c := range map[string]struct {
 		sameIP bool
@@ -240,25 +252,40 @@ func TestOTPSendIPLimit(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		*now = time.Date(2026, 11, 10, 12, 59, 59, 0, time.UTC) // 1 ghonta window er shesh second
 		for i := range 11 {
 			ip := "203.0.113.1"
 			if !c.sameIP {
 				ip = fmt.Sprintf("203.0.113.%d", i+1)
 			}
-			code := send(h, ip, c.secret)
-			if i < 10 && code != http.StatusOK {
-				t.Fatalf("%s: %d tomo send %d", name, i+1, code)
+			rec := send(h, ip, c.secret)
+			if i < 10 && rec.Code != http.StatusOK {
+				t.Fatalf("%s: %d tomo send %d", name, i+1, rec.Code)
 			}
-			if i == 10 && code != c.last {
-				t.Errorf("%s: 11 tomo send %d, chai %d", name, code, c.last)
+			if i < 10 {
+				continue
+			}
+			if rec.Code != c.last {
+				t.Errorf("%s: 11 tomo send %d, chai %d", name, rec.Code, c.last)
+			}
+			if c.last != http.StatusTooManyRequests {
+				continue
+			}
+			if ra := rec.Header().Get("Retry-After"); ra != "1" {
+				t.Errorf("%s: Retry-After %q, chai 1", name, ra)
+			}
+			*now = now.Add(time.Second)
+			if rec := send(h, ip, c.secret); rec.Code != http.StatusOK {
+				t.Errorf("%s: porer window %d %s", name, rec.Code, rec.Body.String())
 			}
 		}
 	}
 }
 
 // TestAdminMFAIPLimit (7.8 v1.24): /api/admin/auth/totp ar /recovery e ek client IP te minute e 120 (duita
-// route mile), tarpor 429 + Retry-After; onno IP te chole.
+// route mile), tarpor 429 + Retry-After; onno IP te chole; porer window te abar chole.
 func TestAdminMFAIPLimit(t *testing.T) {
+	now := fakeLimitClock(t, time.Date(2026, 11, 10, 12, 14, 59, 0, time.UTC)) // 1 minute window er shesh second
 	d := dbtest.New(t)
 	cfg := testConfig()
 	cfg.TOTPKey = bytes.Repeat([]byte{7}, 32)
@@ -283,12 +310,16 @@ func TestAdminMFAIPLimit(t *testing.T) {
 		}
 	}
 	for _, p := range []string{"/api/admin/auth/totp", "/api/admin/auth/recovery"} {
-		if rec := post(p, "198.51.100.7"); rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") == "" {
+		if rec := post(p, "198.51.100.7"); rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") != "1" {
 			t.Errorf("%s 121 tomo: %d %q", p, rec.Code, rec.Header().Get("Retry-After"))
 		}
 	}
 	if rec := post("/api/admin/auth/totp", "198.51.100.8"); rec.Code != http.StatusUnauthorized {
 		t.Errorf("onno IP: %d", rec.Code)
+	}
+	*now = now.Add(time.Second)
+	if rec := post("/api/admin/auth/totp", "198.51.100.7"); rec.Code != http.StatusUnauthorized {
+		t.Errorf("porer window: %d %s", rec.Code, rec.Body.String())
 	}
 }
 

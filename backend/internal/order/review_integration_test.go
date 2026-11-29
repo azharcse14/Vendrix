@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"vendrix/backend/internal/httpx"
 	"vendrix/backend/internal/order"
@@ -23,9 +24,12 @@ func withPeer(h http.Handler) http.Handler {
 }
 
 // TestCheckoutOTPIPLimitIntegration (7.8, 8.19 item 13 a): checkout er OTP send login er ekoi client IP limit e
-// (ghontay 10, ek gona): 1 login + 9 checkout, tarpor checkout ar login duitai 429 + Retry-After.
+// (ghontay 10, ek gona): 1 login + 9 checkout, tarpor checkout ar login duitai 429 + Retry-After; porer window te
+// abar chole. Ghori nijer: asol ghori te request gulo window er shimar du pashe porle gona reset hoy.
 func TestCheckoutOTPIPLimitIntegration(t *testing.T) {
 	f := newCheckout(t)
+	now := time.Date(2026, 11, 10, 12, 59, 59, 0, time.UTC) // 1 ghonta window er shesh second
+	f.otpIP.SetClock(func() time.Time { return now })
 	f.srv = httpx.ClientIP("")(f.srv)
 	f.otpMode("risky")
 	big := f.variant("big", 250000, 50)
@@ -39,10 +43,21 @@ func TestCheckoutOTPIPLimitIntegration(t *testing.T) {
 		wantErr(t, fmt.Sprintf("checkout send %d", i+1), f.place(idemKey(), f.guestCart([2]int64{big, 1}), orderBody(phoneN(101+i), 250000)),
 			http.StatusConflict, "otp_required")
 	}
-	wantRetry(t, "11 tomo (checkout)", f.place(idemKey(), f.guestCart([2]int64{big, 1}), orderBody(phoneN(120), 250000)))
-	wantRetry(t, "12 tomo (login)", login(phoneN(121)))
+	for name, rec := range map[string]*httptest.ResponseRecorder{
+		"11 tomo (checkout)": f.place(idemKey(), f.guestCart([2]int64{big, 1}), orderBody(phoneN(120), 250000)),
+		"12 tomo (login)":    login(phoneN(121)),
+	} {
+		wantRetry(t, name, rec)
+		if ra := rec.Header().Get("Retry-After"); ra != "1" {
+			t.Errorf("%s: Retry-After %q, chai 1", name, ra)
+		}
+	}
 	if n := f.count(`SELECT count(*) FROM otp_codes`); n != 10 {
 		t.Errorf("OTP %d, chai 10", n)
+	}
+	now = now.Add(time.Second)
+	if rec := login(phoneN(122)); rec.Code != http.StatusOK {
+		t.Errorf("porer window: %d %s", rec.Code, rec.Body.String())
 	}
 }
 
