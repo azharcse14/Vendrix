@@ -19,7 +19,7 @@ proshno, kon milestone er age lagbe shoho; uttor pele 16.1 ba design e likhe ekh
 
 ## Porer kaj
 
-29 November (user: "duitai"): cholche: M8 step 16 er decision (advisor agent, read-only) ar item 2 er review fix (`.github/`, `infra/`, `scripts/caddy-test.sh`). Er por step 16, 17, 19 (item 1). `git push` permission e atkeche: user `! git push origin main` chalaben.
+29 November (user: "duitai"): cholche: M8 step 16 (decision advisor agent er, 16.1 e likhbe; `admin/`, `docs/design/`, `docs/features/`), item 2 er review fix (`.github/`, `infra/`, `scripts/caddy-test.sh`), step 12–15 er security ar design review (read-only). Er por step 17 (`make check`), 19. `git push` permission e atkeche: user `! git push origin main` chalaben.
 
 Browser e kichu chalano bondho (user, 29 November). `dart`/`flutter` shudhu `~/fvm/versions/3.47.9/bin` theke: PATH er `flutter` 3.50.0 chalale `admin/pubspec.lock` bodle jay ar `router_test` fail kore. M12 A11 e dekha: API ar web ek-i user `shop`; backup fail e alert nai (A5/A6).
 
