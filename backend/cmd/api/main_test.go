@@ -72,7 +72,7 @@ func TestRouterBuild(t *testing.T) {
 			t.Errorf("%s staff chhara: %d %s", p, rec.Code, rec.Body.String())
 		}
 	}
-	for _, p := range []string{"/api/settings", "/api/categories", "/api/products", "/api/products/x", "/api/translations"} {
+	for _, p := range []string{"/api/settings", "/api/settings/preview", "/api/categories", "/api/products", "/api/products/x", "/api/translations"} {
 		rec = httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, p, nil))
 		if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), "shop_not_found") {
@@ -152,7 +152,7 @@ func TestRun(t *testing.T) {
 	}
 	env := map[string]string{"APP_ENV": "local", "DATABASE_URL": "postgres://x@127.0.0.1:1/db?connect_timeout=1",
 		"JASPR_INTERNAL_SECRET": strings.Repeat("s", 32), "OTP_SECRET": strings.Repeat("o", 32), "RECOVERY_SECRET": strings.Repeat("r", 32),
-		"CONFIRM_SECRET": strings.Repeat("c", 32), "PRINT_SECRET": strings.Repeat("p", 32),
+		"CONFIRM_SECRET": strings.Repeat("c", 32), "PRINT_SECRET": strings.Repeat("p", 32), "PREVIEW_SECRET": strings.Repeat("v", 32),
 		"STORAGE": "local", "UPLOAD_DIR": t.TempDir(),
 		"TURNSTILE_SECRET": "1x0000000000000000000000000000000AA", "TOTP_KEY": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="}
 	lookup := func(k string) (string, bool) { v, ok := env[k]; return v, ok }
@@ -484,11 +484,12 @@ var adminRoutes = map[string]routeRoles{
 	"GET /api/admin/dashboard":         {roles: allRoles},
 
 	// store settings (11.2, 7.7 v1.54): shudhu owner/admin
-	"GET /api/admin/settings":           {roles: shopAdmin},
-	"PUT /api/admin/settings/draft":     {roles: shopAdmin},
-	"POST /api/admin/settings/publish":  {roles: shopAdmin},
-	"GET /api/admin/settings/history":   {roles: shopAdmin},
-	"POST /api/admin/settings/rollback": {roles: shopAdmin},
+	"GET /api/admin/settings":                {roles: shopAdmin},
+	"PUT /api/admin/settings/draft":          {roles: shopAdmin},
+	"POST /api/admin/settings/publish":       {roles: shopAdmin},
+	"GET /api/admin/settings/history":        {roles: shopAdmin},
+	"POST /api/admin/settings/rollback":      {roles: shopAdmin},
+	"POST /api/admin/settings/preview-token": {roles: shopAdmin},
 }
 
 // registeredAdminRoutes: backend er (test chhara) Go source e "METHOD /api/admin/..." pattern gulo. ServeMux
