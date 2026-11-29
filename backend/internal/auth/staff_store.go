@@ -269,17 +269,30 @@ func replaceRecoveryCodes(ctx context.Context, tx *sql.Tx, shopID, staffID int64
 
 // StaffProfile: GET /api/admin/me (7.7); id na (customer User er moto).
 type StaffProfile struct {
-	Name     string `json:"name"`
-	Email    string `json:"email"`
-	Role     string `json:"role"`
-	VendorID *int64 `json:"vendor_id"`
+	Name     string    `json:"name"`
+	Email    string    `json:"email"`
+	Role     string    `json:"role"`
+	VendorID *int64    `json:"vendor_id"`
+	Shop     StaffShop `json:"shop"`
+}
+
+// StaffShop (7.7 v1.54, 11.8 item 10): admin er theme ar digit; settings role chhara staff-o pay, tai published er
+// shudhu ei tin ta.
+type StaffShop struct {
+	Name         json.RawMessage `json:"name"`
+	Theme        json.RawMessage `json:"theme"` // na thakle null
+	BanglaDigits bool            `json:"bangla_digits"`
 }
 
 func staffProfile(ctx context.Context, d *sql.DB, shopID, staffID int64) (StaffProfile, error) {
 	var p StaffProfile
 	var vendor sql.NullInt64
-	err := d.QueryRowContext(ctx, `SELECT name, email, role, vendor_id FROM staff WHERE id = $1 AND shop_id = $2 AND is_active`,
-		staffID, shopID).Scan(&p.Name, &p.Email, &p.Role, &vendor)
+	var name, theme []byte // json.RawMessage e NULL scan hoy na
+	err := d.QueryRowContext(ctx, `SELECT s.name, s.email, s.role, s.vendor_id, coalesce(ss.published #> '{branding,name}', '{}'),
+		ss.published -> 'theme', coalesce((ss.published #>> '{locales,bangla_digits}')::boolean, true)
+		FROM staff s JOIN shop_settings ss ON ss.shop_id = s.shop_id WHERE s.id = $1 AND s.shop_id = $2 AND s.is_active`,
+		staffID, shopID).Scan(&p.Name, &p.Email, &p.Role, &vendor, &name, &theme, &p.Shop.BanglaDigits)
+	p.Shop.Name, p.Shop.Theme = name, theme
 	if vendor.Valid {
 		p.VendorID = &vendor.Int64
 	}

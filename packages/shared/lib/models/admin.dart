@@ -1,5 +1,6 @@
 import 'json.dart';
 import 'localized_text.dart';
+import 'settings.dart';
 
 // Admin API (7.7, 11.7) er response: shudhu Go je field dey; taka poisha `int`, din (`YYYY-MM-DD`, shop er
 // timezone) `String`, shomoy UTC `DateTime`. Content `{bn, en}` [LocalizedText] (7.1).
@@ -15,13 +16,27 @@ class StaffProfile {
   /// Vendor role er vendor (shop staff e null).
   final int? vendorId;
 
+  /// Shop er published naam, theme, digit (v1.54): shudhu `name`, `colors`, `headingFont`, `bodyFont`, `radius`,
+  /// `banglaDigits` er man ache. Server e theme na thakle `colors` faka.
+  final PublicSettings? shop;
+
   /// JSON theke.
   StaffProfile.fromJson(Map<String, dynamic> j)
     : name = field(j, 'name'),
       email = field(j, 'email'),
       role = field(j, 'role'),
-      vendorId = field(j, 'vendor_id');
+      vendorId = field(j, 'vendor_id'),
+      shop = _staffShop(field(j, 'shop'));
 }
+
+// `/me` er flat `shop` ke settings er akare, jate getter ek jaygay-i thake.
+PublicSettings? _staffShop(Map<String, dynamic>? s) => s == null
+    ? null
+    : PublicSettings({
+        'branding': {'name': s['name']},
+        'theme': s['theme'],
+        'locales': {'bangla_digits': s['bangla_digits']},
+      });
 
 /// `/api/admin/staff` er row (11.7 item 11, v1.46).
 class Staff {
