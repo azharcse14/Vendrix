@@ -4,7 +4,7 @@ Design: 2.2, 3.8, 7.7, 8.17, 11.8 item 9, 12.2, 13.5 · Milestone: M0, M8 · Cod
 
 ## Ki kore
 
-Shop er SMS, payment ar courier er secret (API key, password) database er `shop_credentials` e encrypt kore rakhe. Set korar duita rasta: CLI `shop-api credentials set --shop <slug> --provider <provider>` (secret JSON stdin theke), ar admin API `PUT /api/admin/credentials/{provider}` (shudhu owner; screen M8 step 15 e). API theke secret kokhono ferot jay na; admin shudhu dekhe kon provider set ache ar kokhon bodlalo.
+Shop er SMS, payment ar courier er secret (API key, password) database er `shop_credentials` e encrypt kore rakhe. Set korar duita rasta: CLI `shop-api credentials set --shop <slug> --provider <provider>` (secret JSON stdin theke), ar admin API `PUT /api/admin/credentials/{provider}` (shudhu owner; screen admin er `/settings/credentials`). API theke secret kokhono ferot jay na; admin shudhu dekhe kon provider set ache ar kokhon bodlalo.
 
 ## Kivabe kaj kore
 
@@ -26,6 +26,8 @@ Admin API (`AdminSession` → `RequireRole("owner")`, shop shudhu session theke)
 
 Encrypt (`saveCredential`): `auth.Seal` (AES-GCM, random nonce, AAD = `shop_id:provider:key_version`), `(shop_id, provider)` e upsert.
 
+Admin screen (`/settings/credentials`, owner chhara tab ar route nai): provider dropdown (`credentialProviders`, backend er `providers` er copy) ar JSON textarea; niche set kora provider ar `updated_at`. JSON object na ba khali hole pathay na (lekha thake). Pathanor shathe shathe textarea muche (fail holeo), secret cubit state ba log e jay na, autocorrect/suggestion/spellcheck bondho. `413`, `400 fields.secret`, `404` er lekha button er upore.
+
 Pora: `shop.Credential(ctx, db, key, shopID, provider)` → plain secret. Shob consumer (M10 SSLCommerz, M12 SMS) eta diye-i; AAD row er `key_version` diye. `notify` `shop` import korte pare na (cycle), tai SMS er jonno `cmd/api` theke func hishebe dite hobe (`auth.SMSCode` er moto).
 
 Udahoron (local): `cd backend && set -a && . ./.env && set +a && echo '{"api_key":"..."}' | go run ./cmd/api credentials set --shop sobujbazar --provider sms`.
@@ -42,6 +44,7 @@ Ei kram e poro:
 | `backend/internal/shop/credentials.go` → `SetCredential`, `setCredential`, `saveCredential`, `Credential`, `secretObject`, `aad` | Encrypt, save, audit, alert, pora |
 | `backend/internal/shop/store.go` → `shopIDBySlug`, `upsertCredential`, `credentialRow`, `credentialList` | SQL |
 | `backend/internal/auth/seal.go` → `Seal`, `Open` | AES-GCM (staff TOTP secret o eta use kore) |
+| `admin/lib/features/settings/` → `CredentialsCubit`, `credentialProviders`, `CredentialsPage` | Owner er screen |
 
 ## Niyom ar tar test
 
@@ -57,6 +60,7 @@ Ei kram e poro:
 | Shudhu owner (11.2) | `AdminRoutes` | `TestAdminRouteRoles`, `TestAdminCredentialIntegration` |
 | Owner shudhu nijer shop er row dekhe ar bodlay (Rule 3) | `AdminRoutes`, `credentialList`, `upsertCredential` | `TestSettingsIsolationIntegration` |
 | Porar ek-i helper: row er `key_version`, na thakle `ErrNoCredential`, onno row er ciphertext e error (2.2, 11.8 item 9) | `Credential` | `TestCredentialReadIntegration` |
+| Screen: write-only, pathanor por muche, object na hole pathay na, `413`/`400`/`404`; tab shudhu owner (11.2, 11.8 item 9) | `CredentialsPage`, `CredentialsCubit`, `SettingsShell` | `admin/test/features/settings/credentials_test.dart` → `submit: object body PUT, lekha muche, list abar`, `JSON object na ba khali: pathay na, lekha thake`, `$name: bhul dekhay, secret tobu muche`, `credential tab: $role`, `provider er list backend er CHECK er moto` |
 
 ## Data
 
@@ -72,7 +76,7 @@ Ei kram e poro:
 ## Bodlanor age mone rakho
 
 - `key_version` ekhon shob shomoy 1 (`keyVersion`). Key rotation (13.5) korte ekadhik key (version → key) lagbe; tokhon config, `saveCredential`, `Credential` ar re-encrypt er kaj.
-- Notun provider: `001` er CHECK (notun migration) ar `providers` duitay.
+- Notun provider: `001` er CHECK (notun migration), `providers` ar admin er `credentialProviders`, tinta-i.
 - `Credential` er ferot value, ba JSON parse er error, log korbe na (error e body er ongsho thakte pare).
 - Owner step-up (abar TOTP) nai; M12 e live payment er age (16.1). Totodin audit ar alert-i bhorosha, ar alert M12 porjonto shudhu WARN log.
 - Delete API nai; bodlate notun secret `PUT`.

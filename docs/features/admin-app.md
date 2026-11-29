@@ -51,6 +51,7 @@ Staff browser e admin khole (`admin.<domain>`, local e `https://admin.localhost:
     - Page: `BrandingPage` (naam, tagline, logo, favicon, jogajog, DBID/BFSA, social, SEO, `noindex`), `LanguagePage` (`bn` bondho kora jay na; `en` bondho korle default `bn`; `bangla_digits`). Shob page `SettingsView` (loading, bhul, toolbar, form).
     - **Theme** (`/settings/theme`, `ThemePage`; 11.4, [theme.md](theme.md)): preset chip → `SettingsCubit.applyPreset` (preset, 5 rong, font, radius; `revision` barhe tai field notun man dekhay; bachai kora ta abar tap = reset). 5 rong er hex field ar swatch; bhul ba adhkhechra lekha draft e jay (server `400` dey), field e `#RRGGBB` er lekha, kintu namuna ar warning `SettingsReady.colors` (ager thik rong) theke. Heading ar body font dropdown (protita nijer font e Bangla sample), radius slider 0–24. Namuna (`ThemePreview`: header, hero, product card, button) `buildTheme(deriveTokens(colors))` e, 360 ba 960 px (mobile/desktop toggle), click hoy na. Chowra screen (≥ 900px) e bame control, dane namuna; na hole niche.
     - Contrast warning toolbar e ek lekha e (shob tab e): load ar `theme` er bodole `contrastWarnings` diye sathe sathe, save er por server er ta (ekoi hishab).
+    - **Credential** (`/settings/credentials`, shudhu owner; `SettingsShell` er tab `canOpen` diye): nijer `CredentialsCubit`, write-only ([credentials.md](credentials.md)).
     - Font: `loadThemeFonts` editor khulle `assets/theme_fonts/` theke `FontLoader` diye (ekbar; `pubspec` er `fonts:` e na).
 
 ## Code er map
@@ -87,6 +88,7 @@ Ei kram e poro:
 | `admin/lib/features/audit/` → `AuditCubit`, `AuditPage` | Audit log |
 | `admin/lib/core/widgets/common.dart` → `confirmDialog`, `PageBar`, `ErrorLine`, `StorageImage`, `takaInput`, `validDate` | Confirm, page, kaj er bhul, storage key er chobi, taka/din form |
 | `admin/lib/features/settings/` → `SettingsCubit`, `SettingsShell`, `SettingsView`, `SettingsText`, `ImageKeyField`, `BrandingPage`, `ThemePage`, `ThemePreview`, `LanguagePage` | Settings er draft form, tab, branding, theme editor, bhasha (M8) |
+| `admin/lib/features/settings/` → `CredentialsCubit`, `CredentialsPage` | Shop er secret set (owner) |
 | `admin/web/index.html`, `manifest.json`, `favicon.png`, `icons/` | Tab er title "Vendrix Admin", organic rong er icon |
 | `scripts/admin.sh`, `make admin` | Release build (`--no-web-resources-cdn`, same-origin) |
 | `infra/caddy/Caddyfile.local` → `admin.localhost` | `admin/build/web` + `/api` → `LOCAL_API`, CSP |
@@ -155,6 +157,7 @@ Ei kram e poro:
 | Theme font editor khulle load (asole register), bhul e abar cheshta ar lekha; `fonts:` e na, OFL shoho (11.8 item 10) | `loadThemeFonts`, `pubspec.yaml` | `theme_test.dart` → `loadThemeFonts: asset na thakle bhul, abar cheshtay load`, `font asset pubspec er fonts: e na, OFL shoho (11.8 item 10)`; `theme_editor_test.dart` → `font load fail hole lekha (preview e fallback font)` |
 | Theme page 360/1280px bn/en, shob warning shoho overflow nai (11.5) | `ThemePage`, `SettingsView` | `theme_editor_test.dart` → `theme page ${w.toInt()}px $l: overflow nai (11.5)` |
 | Rong token theke, Bangla lekha shudhu `core/l10n/bn.dart` e (Rule 4, 11.7 item 10) | `buildTheme`, `l10n/` | `scripts/check-rules.sh` |
+| Credential screen owner er, secret pathanor por muche (11.2, 11.8 item 9) | `CredentialsPage`, `SettingsShell` | `admin/test/features/settings/credentials_test.dart` → `submit: object body PUT, lekha muche, list abar`, `credential tab: $role` |
 
 ## Data
 
