@@ -99,6 +99,10 @@ func (f *FailLimit) Take(ctx context.Context) (bool, int) {
 	return f.l.allow(rateKey{ip: ClientKey(IP(ctx))})
 }
 
+// SetClock: shudhu test er jonno; fixed window ghori-bhittik, tai asol ghori te test window er shimay pore.
+// Prothom request er age.
+func (f *FailLimit) SetClock(now func() time.Time) { f.l.now = now }
+
 // Refund: Take er slot ferot (thik login, lock ba server er bhul).
 func (f *FailLimit) Refund(ctx context.Context) {
 	f.l.mu.Lock()

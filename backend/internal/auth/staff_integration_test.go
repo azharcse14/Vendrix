@@ -34,6 +34,7 @@ type staffFixture struct {
 	owner  map[string]int64 // "a", "b" → owner staff id
 	secret map[int64][]byte // staff id → TOTP secret
 	ipSeq  atomic.Int64
+	h      *auth.AdminHandlers
 }
 
 // newStaffFixture: duita shop (a, b), owner er password staffPW (test e 1000 iteration, druto), TOTP ache,
@@ -53,6 +54,7 @@ func newStaffFixture(t *testing.T) *staffFixture {
 		f.setTOTP(t, shopID, id)
 	}
 	h := auth.NewAdminHandlers(f.d, slog.New(slog.DiscardHandler), totpKey, recoverySecret)
+	f.h = h
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/admin/auth/login", h.Login)
 	mux.HandleFunc("POST /api/admin/auth/totp", h.TOTP)
@@ -299,9 +301,12 @@ func TestStaffLoginIntegration(t *testing.T) {
 }
 
 // TestLoginIPLimit (7.8): ek client IP te 15 minute e 10 bhul login er por oi IP theke thik password o 429;
-// shudhu bhul gone (thik login gone na); onno IP te chole.
+// shudhu bhul gone (thik login gone na); onno IP te chole; porer window te abar chole. Ghori nijer: asol
+// ghori te request gulo window er shimar du pashe porle gona reset hoy.
 func TestLoginIPLimit(t *testing.T) {
 	f := newStaffFixture(t)
+	now := time.Date(2026, 11, 10, 12, 14, 59, 0, time.UTC) // 15 minute window er shesh second
+	auth.SetLoginIPClock(f.h, func() time.Time { return now })
 	post := func(ip, email, pw string) *httptest.ResponseRecorder {
 		return f.adminPost("/api/admin/auth/login", ip, map[string]string{"shop": "a", "email": email, "password": pw})
 	}
@@ -315,11 +320,15 @@ func TestLoginIPLimit(t *testing.T) {
 		}
 	}
 	wantErr(t, post("198.51.100.7", "x9@a.com", staffPW), 401, "invalid_credentials", "10 tomo bhul")
-	if s := limited(t, post("198.51.100.7", "o@a.com", staffPW), "10 bhul er por thik password"); s > 900 {
-		t.Errorf("Retry-After %d > 900", s)
+	if s := limited(t, post("198.51.100.7", "o@a.com", staffPW), "10 bhul er por thik password"); s != 1 {
+		t.Errorf("Retry-After %d, chai 1", s)
 	}
 	if rec := post("198.51.100.8", "o@a.com", staffPW); rec.Code != http.StatusOK {
 		t.Errorf("onno IP: %d %s", rec.Code, rec.Body.String())
+	}
+	now = now.Add(time.Second)
+	if rec := post("198.51.100.7", "o@a.com", staffPW); rec.Code != http.StatusOK {
+		t.Errorf("porer window: %d %s", rec.Code, rec.Body.String())
 	}
 }
 
