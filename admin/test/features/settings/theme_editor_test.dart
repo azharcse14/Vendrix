@@ -2,6 +2,7 @@ import 'package:admin/core/l10n/bn.dart' as admin_bn;
 import 'package:admin/core/l10n/en.dart' as admin_en;
 import 'package:admin/features/settings/bloc/settings_cubit.dart';
 import 'package:admin/features/settings/pages/theme_page.dart';
+import 'package:admin/features/settings/widgets/settings_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -356,5 +357,51 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  }
+
+  // shell er tab shoho shobcheye lomba toolbar: lekha field er naam e, tai raw key er cheye boro
+  for (final l in ['bn', 'en']) {
+    testWidgets(
+      'settings shell 360x560 $l: chhoy warning ar 5 bhul eksathe holeo overflow nai, form thake (11.5)',
+      (tester) async {
+        final draft = settingsDraft();
+        (draft['theme'] as Map)['colors'] = {
+          for (final k in colorKeys) k: '#FFFFFF', // rule4:ok test data
+        };
+        final api = FakeApi({
+          'GET /api/admin/settings': [json(200, settingsJson(draft: draft))],
+          _put: [
+            err(400, 'validation_failed', {
+              'policies.terms.bn': 'too_long',
+              'homepage.banners': 'too_many',
+              'branding.phone': 'invalid_phone',
+              'checkout.sms_daily_cap': 'out_of_range',
+              'theme.preset': 'required',
+            }),
+          ],
+        });
+        await pumpPage(
+          tester,
+          SettingsShell(
+            location: '/settings/theme',
+            child: BlocProvider(
+              create: (_) =>
+                  SettingsCubit(api.settings, api.uploads, (_) {})..load(),
+              child: const ThemePage(loadFonts: _noFonts),
+            ),
+          ),
+          size: const Size(360, 560),
+          locale: l,
+        );
+        expect(tester.takeException(), isNull);
+        await type(tester, 'primary', '#FEFEFE'); // rule4:ok test data
+        await tap(tester, byKey('settings.save'));
+        expect(api.calls, contains(_put));
+        expect(tester.takeException(), isNull);
+        await tester.ensureVisible(byKey('theme.preview.button'));
+        await tester.pumpAndSettle();
+        expect(byKey('theme.preview.button').hitTestable(), findsOneWidget);
+      },
+    );
   }
 }
