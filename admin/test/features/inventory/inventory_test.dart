@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:admin/features/inventory/bloc/inventory_list_cubit.dart';
 import 'package:admin/features/inventory/bloc/variant_stock_cubit.dart';
 import 'package:admin/features/inventory/pages/inventory_page.dart';
@@ -5,6 +7,8 @@ import 'package:admin/features/inventory/pages/variant_stock_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart';
+import 'package:shared/shared.dart' show ApiClient, InventoryRepository;
 
 import '../../helpers.dart';
 
@@ -225,5 +229,109 @@ void main() {
     expect(c.state, isA<VariantStockFailed>());
     await c.addBatch(5); // Failed e kaj nai
     expect(api.calls.where((x) => x.startsWith('POST')).length, 1);
+  });
+
+  testWidgets('list page: porer page e khoja ar low filter thake', (
+    tester,
+  ) async {
+    final api = FakeApi({
+      'GET /api/admin/inventory/variants': [
+        json(200, page([variantRow(3)], total: 21)),
+      ],
+    });
+    await pumpPage(
+      tester,
+      BlocProvider(
+        create: (_) => InventoryListCubit(api.inventory, low: true)..load(),
+        child: const InventoryPage(),
+      ),
+      size: const Size(360, 800),
+    );
+    await tester.tap(find.byKey(const Key('inventory.next')));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'GET /api/admin/inventory/variants?low=1&page=2');
+  });
+
+  testWidgets(
+    'batch ar movement er alada page; kaj er por movement prothom page e',
+    (tester) async {
+      final api = await pumpStock(
+        tester,
+        size: const Size(360, 1600),
+        extra: {
+          'GET /api/admin/variants/3/batches': [
+            json(200, page([batchJson(1)], total: 21)),
+            json(200, page([batchJson(21)], page: 2, total: 21)),
+          ],
+          'GET /api/admin/inventory/movements': [
+            json(200, page([movementJson(30)], total: 21)),
+            json(200, page([movementJson(30)], total: 21)),
+            json(200, page([movementJson(10)], page: 2, total: 21)),
+            json(200, page([movementJson(31)], total: 22)),
+          ],
+          'POST /api/admin/batches': [json(201, batchJson(22))],
+        },
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const Key('batches.next')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('batch.21')), findsOneWidget);
+      expect(find.byKey(const Key('batch.1')), findsNothing);
+      expect(api.calls.sublist(2), [
+        'GET /api/admin/variants/3/batches?page=2',
+        'GET /api/admin/inventory/movements?variant_id=3',
+      ]);
+
+      await tester.tap(find.byKey(const Key('movements.next')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('movement.10')), findsOneWidget);
+      expect(api.calls.sublist(4), [
+        'GET /api/admin/variants/3/batches?page=2',
+        'GET /api/admin/inventory/movements?variant_id=3&page=2',
+      ]);
+
+      // notun movement sobar upore: kaj er por oi page 1; batch er page thake
+      await tester.tap(find.byKey(const Key('stock.add')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('batch.quantity')), '5');
+      await tester.tap(find.byKey(const Key('batch.save')));
+      await tester.pumpAndSettle();
+      expect(api.calls.sublist(6), [
+        'POST /api/admin/batches',
+        'GET /api/admin/variants/3/batches?page=2',
+        'GET /api/admin/inventory/movements?variant_id=3',
+      ]);
+      expect(find.byKey(const Key('movement.31')), findsOneWidget);
+    },
+  );
+
+  // Page bodol busy muche dile button abar chalu hoto, stock dubar jeto.
+  test('kaj cholar majhe page bodol na: busy thake, GET nai', () async {
+    final gate = Completer<void>();
+    var gets = 0;
+    final c = VariantStockCubit(
+      InventoryRepository(
+        ApiClient(
+          Uri.parse('https://api.test'),
+          MockClient((req) async {
+            if (req.method == 'POST') {
+              await gate.future;
+              return json(201, batchJson(2));
+            }
+            gets++;
+            return json(200, page([]));
+          }),
+        ),
+      ),
+      3,
+    );
+    await c.load();
+    final f = c.addBatch(5);
+    await c.load(batches: 2);
+    expect((c.state as VariantStockLoaded).busy, isTrue);
+    expect(gets, 2);
+    gate.complete();
+    await f;
   });
 }

@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:admin/core/widgets/error_retry.dart';
 import 'package:admin/features/staff/bloc/staff_cubit.dart';
 import 'package:admin/features/staff/pages/staff_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart';
+import 'package:shared/shared.dart' show ApiClient, StaffRepository;
 
 import '../../helpers.dart';
 
@@ -216,4 +220,67 @@ void main() {
       expect(find.byType(ErrorRetry), findsOneWidget); // abar load
     });
   }
+
+  testWidgets('page: porer/ager page; kaj er por ekoi page abar load', (
+    tester,
+  ) async {
+    final api = await pump(
+      tester,
+      size: const Size(360, 800),
+      extra: {
+        'GET /api/admin/staff': [
+          json(200, page([staffJson(2)], total: 21)),
+          json(200, page([staffJson(21)], page: 2, total: 21)),
+          json(200, page([staffJson(21, active: false)], page: 2, total: 21)),
+          json(200, page([staffJson(2)], total: 21)),
+        ],
+        'PATCH /api/admin/staff/21': [json(200, staffJson(21, active: false))],
+      },
+    );
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byKey(const Key('staff.next')));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'GET /api/admin/staff?page=2');
+    expect(find.text('Staff 21'), findsOneWidget);
+    expect(find.text('Staff 2'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('staff.21.active')));
+    await tester.pumpAndSettle();
+    expect(api.calls.sublist(2), [
+      'PATCH /api/admin/staff/21',
+      'GET /api/admin/staff?page=2',
+    ]);
+
+    await tester.tap(find.byKey(const Key('staff.prev')));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'GET /api/admin/staff');
+    expect(find.text('Staff 2'), findsOneWidget);
+  });
+
+  test('kaj cholar majhe page bodol na: busy thake, GET nai', () async {
+    final gate = Completer<void>();
+    var gets = 0;
+    final c = StaffCubit(
+      StaffRepository(
+        ApiClient(
+          Uri.parse('https://api.test'),
+          MockClient((req) async {
+            if (req.method == 'PATCH') {
+              await gate.future;
+              return json(200, staffJson(2));
+            }
+            gets++;
+            return json(200, page([staffJson(2)], total: 21));
+          }),
+        ),
+      ),
+    );
+    await c.load();
+    final f = c.update(2, isActive: false);
+    await c.load(2);
+    expect((c.state as StaffLoaded).busy, isTrue);
+    expect(gets, 1);
+    gate.complete();
+    await f;
+  });
 }
