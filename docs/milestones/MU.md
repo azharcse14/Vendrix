@@ -130,3 +130,14 @@ Protiti phase alada commit (test + code), por `make quick-check`. Logic thaka ja
 - **Review** (16 November 2026, `design-reviewer`): **high 0**. Thik holo (test `73d9e02`, fix `1657ea1`, `e87b5ef`, design `f7fa677` v1.39, doc `4dcd67d`): bottom nav lekha 14px + nijer `aria-label`, field `aria-invalid` danger border, cart max lekha `aria-describedby`, trust `plural` (en "1 day"), chip focus ring, `Price` `tabular-nums`, l10n placeholder, 2 ta use na hoya key bad, `website.md` 60 KB er niche (bhag). U10 note er UI dosh (Turnstile 360, announcement, timeline, Cart badge) `e87b5ef` e.
 - **Proman**: U10 Safari 130 check (13 page × 5 width × bn/en) ok, Lighthouse upore, bug fix `35a7dbc` (hero contrast), `27df5d3` (doc size). Re-check (HEAD `a0c67bb`, upore note): 22 check + Turnstile screenshot, shob ok, horizontal scroll nai, console error 0, kono notun fix na. `make quick-check` ar docsync (`-count=1`) green; `make check` U10 e (Mac e jana `TestSearchRankingIntegration` chhara green).
 - **Baki / follow-up**: (a) shop owner Claude er draft lekha review (upore list); (b) checkout field er nijer bhul lekha (per-field error text); (c) order page e status timeline, API order history dile; (d) Android Chrome ar Facebook in-app browser e check, user er asol device e; (e) asol logo ar product chobi M12 er age (shop owner); (f) push (`gh auth switch -u azharcse14`, `git push origin main`) ar CI green kina (user).
+
+### 29 November follow-up: checkout field er bhul lekha
+Test `fac81e6`, code `f1c2717` `9572895` (website `dart test` 264, shared 159, analyze 0). Client er DOM behaviour (dekhano/lukano, focus, `aria-describedby`) er VM test nai, browser e dekha hoyni (user bondho rekhechen); `jaspr build` er JS size abar mapa hoyni.
+
+Decision (Claude, advisor agent; user bodlate paren; 10.13 item 3 e puro chhilo na):
+1. Server lekha lukiye render kore, client shudhu dekhay; lekha field er naam diye bachai.
+2. Nijer lekha: customer name, phone, email; recipient name, phone; "other area"; address line. Baki field e sadharon box.
+3. Ferot asha shob field nijer lekha dekhale-i sadharon box lukano (API ek bare ekta field dey).
+4. Quote er bhul e ekoi lekha, focus sore na; quote er uttor shudhu quote field set/clear kore.
+5. Type korle oi field er bhul muche; `role="alert"`, label er baire, dekhano obosthay `aria-describedby`; `#checkout-area-other` id ar `hidden` wrapper div e.
+6. Draft copy (shop owner er review; phone e `error.invalid_phone`): "আপনার নাম লিখুন", "সঠিক ইমেইল লিখুন, অথবা খালি রাখুন", "প্রাপকের নাম লিখুন", "আপনার এলাকার নাম লিখুন", "পুরো ঠিকানা লিখুন (কমপক্ষে {min} অক্ষর)".
