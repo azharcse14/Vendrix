@@ -39,6 +39,7 @@ Shudhu apni parben (proshno na, kaj):
 - **`.claude/settings.json`** e `"GOTOOLCHAIN": "go1.27.4"` (na hole Claude Code er Go 1.27.3, GO-2026-6859).
 - **Push ar CI**: `origin/main` = `3715b70` (29 November e dekha); CI green kina dekha (`gh` e login nai); porer commit gulo `git push origin main`; worktree branch hole merge; worktree path e `scripts/hooks/guard-files.sh` er `backend/migrations/*`, `.claude/*` pattern na-o milte pare (hook shudhu apni bodlan).
 - **GitHub deploy er age (M12 A3)**: repo private ar plan Enterprise na hole GitHub e required reviewer (Free te environment secret-o) nai (agent GitHub docs dekhe bolche). (a) repo public ba Enterprise: ekhon er `deploy.yml` thik; (b) private: production hate `workflow_dispatch` diye (13.6 ar workflow bodol). Visibility/plan bolun; private hole Claude (b) suparish kore. Setting er list `infra/README.md` "CI deploy".
+- **Product share link (M11 Q14)**: design e platform lekha nai; Claude shudhu Facebook share link diyeche. WhatsApp o lagbe?
 - **M10 proman er age**: SSLCommerz sandbox store (`credentials set`, secret chat/repo te na); IPN er jonno public https URL, Facebook app wala phone.
 - **M12 er age**: domain, VPS (staging, production), Cloudflare, R2 (chobi, backup), SMS provider (masking approval e shomoy lage; chhara production e OTP nai), server region.
 - **Legal ar shop er data** (launch er age): DBID, BFSA registration, Bangla policy lekha (terms, privacy, refund, return, delivery), contact, FAQ; lawyer (order PII, delete, perishable, region); accountant (VAT/BIN); courier er COD statement er namuna.
@@ -75,6 +76,7 @@ Khola, MVP block kore na (16.1): MV er age vendor_owner er prepaid cancel ar ven
 
 ## Session log
 
+- 29 November 2026: product page e JS chhara Facebook share link (test `9093f25`, fix `165a2d5`; website 275, shared 181 pass, agent er report).
 - 29 November 2026 (19:2x): M8 step 11 shesh (theme editor, test `59b2079` `c2d6d8d`, code `66f36fa`; admin 311 pass, quick-check green); order timeline `0cbb317` ar IP limit test er ghori `fcfab0c` commit (agent report baki). Cholche: M8 step 12–15, `/api/admin/me` + M12 step 0, product share link, security ar design review (user: shuru hoya kaj shesh korte hobe, notun na).
 - 29 November 2026: M8 security fix commit `7ab56bc` (JPEG SOS shima, `features`/`locales` duplicate, GSM-7 unit; test `5ab098c`, design `58f815f` v1.60); agent er report: `make quick-check` (DB shoho) exit 0. L2, L3b, L4b 16.1 e.
 - 29 November 2026: parallel agent: M8 step 8 (website `/_/preview`; test `5f82bea` `5630f9e`, code `401969a`; website 273 pass), step 10 (admin settings; test `26e52f5`, code `39fa0fa`; admin 291 pass), M12 A3 `deploy.yml` (`0382e0c`, local proman, GitHub run hoyni), M8 backend security review (high/medium 0, low 4; fix cholche). Classifier subagent er duita command atkeche; website agent ek-i bodol Edit diye koreche (`5630f9e`, user ke janano).
@@ -89,4 +91,3 @@ Khola, MVP block kore na (16.1): MV er age vendor_owner er prepaid cancel ar ven
 - 29 November 2026: admin staff, batch, movement list e paging (test `497de75`, code `a47fc38`; `flutter test` 239/239, analyze 0; inventory list e age thekei chhilo).
 - 29 November 2026: checkout er per-field error lekha (test `fac81e6`, code `f1c2717` `9572895`; website 264, shared 159 pass; browser e dekha hoyni); order timeline API bodol er opekkhay.
 - 29 November 2026: `TestLoginIPLimit` flake bondho (`249454e`): fixed window er shimay fail kore dekhano, test e fake clock; `auth`/`httpx` `-race` ok.
-- 29 November 2026: M8 step 2 shesh: settings API (`GET /api/admin/settings`, draft, publish, history, rollback), design `c15e014` (v1.55 audit er akar, advisor), test `2bb7852` (age fail) ar `732ae63`, code `edbed38`; quick-check (DB shoho) green, shop `-race -count=3` pass. Porer step 3.
