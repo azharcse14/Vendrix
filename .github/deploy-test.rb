@@ -1,5 +1,6 @@
 # deploy.yml er niyom er check (13.6, CI te chole): ruby .github/deploy-test.rb
 require "yaml"
+require "tmpdir"
 
 dir = __dir__
 jobs = YAML.safe_load(File.read("#{dir}/workflows/deploy.yml"), aliases: true).fetch("jobs")
@@ -35,6 +36,25 @@ jobs.each do |n, j|
 end
 Dir["#{dir}/workflows/*.yml"].each do |f|
   check.(!File.read(f).include?("pub global activate"), "#{File.basename(f)}: lock chhara `pub global activate`")
+end
+
+# purono commit deploy na: SSH key er step er age main er tip milano (run block ta nakol `gh` diye chalai)
+secret_jobs.each do |name, j|
+  steps = j["steps"]
+  i = steps.index { |s| s["run"].to_s.include?("commits/main") }
+  ssh = steps.index { |s| s.to_s.include?("secrets.") }
+  next check.(false, "#{name}: deploy er age main er tip milano step nai") unless i && ssh && i < ssh && !steps[i]["if"]
+
+  Dir.mktmpdir do |d|
+    File.write("#{d}/gh", "#!/bin/sh\n[ -n \"$TIP\" ] || exit 1\necho \"$TIP\"\n", perm: 0o755)
+    run = lambda do |tip|
+      env = { "PATH" => "#{d}:#{ENV["PATH"]}", "TIP" => tip, "SHA" => "a" * 40, "GITHUB_REPOSITORY" => "o/r" }
+      system(env, "bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", steps[i]["run"], %i[out err] => File::NULL)
+    end
+    check.(run.("a" * 40), "#{name}: sha main er tip hole pass")
+    check.(!run.("b" * 40), "#{name}: purono sha te fail")
+    check.(!run.(""), "#{name}: gh fail hole fail")
+  end
 end
 
 abort bad.map { |m| "FAIL #{m}" }.join("\n") unless bad.empty?

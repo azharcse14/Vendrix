@@ -98,7 +98,7 @@ Jene rakho:
 - Production job fail (exit `3` shoho) hole `DEPLOYED` er PR hoy na: failed job abar chalao.
 - `release` artifact 30 din thake. `DEPLOY_PRODUCTION_ENABLED` bosanor ager run e production er tarball nai: puro run abar chalao.
 - `DEPLOYED` PR merge o `main` er push, tai abar deploy cholbe. Bot er PR e `ci` nije chole na.
-- Purono commit er `ci` abar chalale oi purono commit staging e jay.
+- Deploy hoy shudhu `main` er tip: purono `ci` ba deploy run abar chalale `head_sha main er tip` dhap e fail. Production approval er age `main` e notun commit ashle (docs ba `DEPLOYED` PR merge o) purono run fail hoy: notun run er ta approve koro (tar `ci` fail hole age `main` thik koro). Ichchha kore ferot: server e `shop-deploy --rollback <sha>`.
 
 ## Backup ar restore
 

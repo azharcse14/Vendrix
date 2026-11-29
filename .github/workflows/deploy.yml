@@ -117,6 +117,14 @@ jobs:
         with:
           name: release
           path: release
+      # purono ci ba deploy run abar chalale purono commit boshto; ichchha kore ferot: shop-deploy --rollback
+      - name: head_sha main er tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          [ "$tip" = "$SHA" ] || { echo "$SHA main er tip na ($tip): deploy bondho. Ferot jete server e shop-deploy --rollback" >&2; exit 1; }
       # exit 3 = deploy hoyeche, cache purge hoy ni: job laal
       - name: deploy (shop-deploy)
         env:
