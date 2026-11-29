@@ -190,8 +190,8 @@ Component _pickTable(Site site, List<PickVariant> vs) => table(classes: 'w-full 
 ]);
 
 Component _pickList(Site site, String title, PickList l) => _sheet([
-  // Tarikh shop er din (token e), format na: ISO-i kagoje sobcheye spashto.
-  _shopHead(site, title, l.date),
+  // API shop er din dey (YYYY-MM-DD); dupur UTC dhorle timezone offset e din bodlay na.
+  _shopHead(site, title, site.date(DateTime.parse('${l.date}T12:00:00Z'))),
   if (l.fulfillments.isEmpty)
     p([.text(site.t('print.empty'))])
   else ...[

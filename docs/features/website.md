@@ -120,4 +120,5 @@ Nai (website database dhore na; shob Go API theke).
 - **Cookie chhara `/cart` keno `private, no-store`?** Guest khali `/cart` cache hole product add (notun `__Host-cart`) er por browser cache theke khali cart dekhay, checkout e jaoa jay na (10.3).
 - **Guest heart e 50 er beshi hole?** `wlCookie` shesh 50 rakhe, purono ta bad (cookie choto, Go merge o 50 ID ney; error dekhano hoy na).
 - **`wl` merge fail hole cookie muche na keno?** Muchle guest er heart hariye jeto; login thik thake, porer login e abar merge (Go te `ON CONFLICT`, duibar e khoti na).
+- **Print page er tarikh kon digit e?** Baki page er moto `Site.date` (shop er `bangla_digits`, 9.8): invoice er `placed_at` ar pick list er din (`YYYY-MM-DD`, website dupur UTC dhore, tai din bodlay na). API er string sora-sori dekhale Latin ISO tarikh ashe; test `website/test/pages/print_test.dart`.
 - **`GET /api/me` BFF e nai keno?** `/account` SSR e cookie er token diye sora-sori Go te jay (`ApiClient(token:)`); browser er JS e profile lage na.
