@@ -102,7 +102,7 @@ class _Number extends StatelessWidget {
           final v = text.trim();
           context.read<SettingsCubit>().set(
             path,
-            v.isEmpty ? null : (taka ? parseTaka(v) : int.tryParse(v)) ?? v,
+            v.isEmpty ? null : (taka ? parseTaka(v) : parseCount(v)) ?? v,
           );
         },
       ),
