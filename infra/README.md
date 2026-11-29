@@ -62,6 +62,36 @@ ssh deploy@server sudo /usr/local/sbin/shop-deploy --rollback "$GIT_SHA"
 
 Kram: release `/srv/releases/<sha>` → `migrate` (notun binary, `migrate.env`) → `/srv/current` symlink → restart → `/healthz` ar website home → fail hole ager release → Cloudflare purge. Shesh 5 ta release thake. Exit `0` ok; `1` fail (bodlay nai ba ferot); `3` deploy hoyeche kintu purge hoy ni: Cloudflare dashboard e purge koro ba ekoi sha abar chalao. `--rollback` migrate chalay na.
 
+## CI deploy (GitHub Actions)
+
+`.github/workflows/deploy.yml`: `main` er push e `ci` success → staging (build, `shop-deploy`, `/healthz` ar home er smoke) → hate approve → production → `backend/migrations/DEPLOYED` er PR (`bot/deployed`, merge manush). Runner x64, tai server o amd64.
+
+Bosanor kram (`DEPLOY_ENABLED` shobar sheshe):
+
+1. Settings → Environments: `staging` ar `production`; duitatei deployment branch shudhu `main`; `production` e required reviewer (nije). Private repo te Free/Pro/Team plan e required reviewer nai (Free te environment secret-o nai): tokhon `DEPLOY_PRODUCTION_ENABLED` bosio na.
+2. Protiti environment e (repo secret hishebe na; man alada):
+
+| Naam | Dhoron | Man |
+|---|---|---|
+| `DEPLOY_HOST` | secret | server er IP ba DNS only naam (Cloudflare proxy diye SSH jay na) |
+| `DEPLOY_SSH_KEY` | secret | CI er private key (passphrase chhara); public ta `authorized_keys` e (upore 6) |
+| `DEPLOY_KNOWN_HOSTS` | secret | `ssh-keyscan -t ed25519 <DEPLOY_HOST>` er line; server er `/etc/ssh/ssh_host_ed25519_key.pub` er sathe milao |
+| `API_BASE_URL` | variable | `https://api.<domain>` (sheshe `/` chhara); lagbei |
+| `SHOP_URL` | variable | `https://<shop domain>` (smoke); lagbei |
+| `SHOP_SLUG` | variable | admin login e age theke bosha slug; khali cholbe |
+| `IMAGE_BASE_URL` | variable | chobir public URL; khali hole admin e thumbnail nai |
+
+3. Settings → Actions → General: "Allow GitHub Actions to create and approve pull requests" (`DEPLOYED` er PR).
+4. Settings → Secrets and variables → Actions → Variables (repository): `DEPLOY_ENABLED` = `true`; reviewer boshanor por `DEPLOY_PRODUCTION_ENABLED` = `true`.
+
+Jene rakho:
+
+- Production approval er apekkhay thaka run porer deploy atke rakhe: approve ba reject koro.
+- Smoke laal kintu deploy hoyeche: shop na thakle home `404` (`shop create`), ba Cloudflare runner ke atkache.
+- Production job fail (exit `3` shoho) hole `DEPLOYED` er PR hoy na: failed job abar chalao.
+- `DEPLOYED` PR merge o `main` er push, tai abar deploy cholbe. Bot er PR e `ci` nije chole na.
+- Purono commit er `ci` abar chalale oi purono commit staging e jay.
+
 ## Backup ar restore
 
 - Key: `WALG_LIBSODIUM_KEY` (server ar offline copy) ar `age-keygen` er private key (shudhu offline). Duitar ekta harale oi backup khola jay na.

@@ -1,0 +1,160 @@
+# Deploy (13.6): main e push er ci success → build → staging → hate approve → production → DEPLOYED er PR.
+# vars.DEPLOY_ENABLED 'true' na hole shob job skip. Ja bosate hobe (secret, variable, environment): infra/README.md.
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# je run skip hobe (fail ci, fork PR) seta group e dhukle apekkhay thaka asol deploy cancel hoto, tai tar alada group
+concurrency:
+  group: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && 'deploy' || github.run_id }}
+  cancel-in-progress: false
+
+env:
+  GOTOOLCHAIN: go1.27.4
+
+defaults:
+  run:
+    shell: bash # pipefail
+
+jobs:
+  staging:
+    # `branches` filter fork er `main` branch eo mile: secret er job e shudhu ei repo er push.
+    # production ar deployed `needs` diye ei sharta pay.
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: staging
+    # Admin er URL compile e bose, tai protiti environment nije build kore (production o ei step gulo-i).
+    # ponytail: build ar SSH secret ek job e (secret shudhu shesh dhap er env e); build er dependency ke-o
+    # alada rakhte hole secret chhara build job + artifact.
+    steps: &release
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      # cache bondho: deploy er binary te purono cache er kichu dhukbe na
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.4"
+          cache: false
+      - name: API build
+        working-directory: backend
+        run: CGO_ENABLED=0 GOOS=linux go build -o ../dist/api/shop-api ./cmd/api
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: "3.13.7"
+      - name: website build (Jaspr, Tailwind)
+        working-directory: website
+        run: |
+          dart pub get --enforce-lockfile
+          dart pub global activate jaspr_cli 0.23.5
+          bash ../scripts/tailwind.sh --minify
+          dart pub global run jaspr_cli:jaspr build
+          mkdir -p ../dist/web
+          cp -R build/jaspr/. ../dist/web/
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: "3.47.9"
+      - name: admin build
+        working-directory: admin
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          SHOP_URL: ${{ vars.SHOP_URL }}
+          SHOP_SLUG: ${{ vars.SHOP_SLUG }}
+          IMAGE_BASE_URL: ${{ vars.IMAGE_BASE_URL }}
+        run: |
+          # khali hole admin nijer domain e API khoje (shekhane shudhu static file)
+          : "${API_BASE_URL:?environment variable API_BASE_URL nai}" "${SHOP_URL:?environment variable SHOP_URL nai}"
+          flutter pub get --enforce-lockfile
+          flutter build web --release --no-web-resources-cdn --pwa-strategy=none \
+            --dart-define=API_BASE_URL="$API_BASE_URL" --dart-define=SHOP_SLUG="$SHOP_SLUG" \
+            --dart-define=IMAGE_BASE_URL="$IMAGE_BASE_URL"
+          mkdir -p ../dist/admin
+          cp -R build/web/. ../dist/admin/
+      - name: release tarball
+        run: tar -czf release.tar.gz -C dist api web admin
+      # exit 3 = deploy hoyeche, cache purge hoy ni: job laal
+      - name: deploy (shop-deploy)
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          d=$(mktemp -d)
+          trap 'rm -rf "$d"' EXIT
+          (umask 077 && printf '%s\n' "$DEPLOY_SSH_KEY" >"$d/key")
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >"$d/known_hosts"
+          ssh -i "$d/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ServerAliveInterval=30 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$d/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+            "deploy@$DEPLOY_HOST" "sudo /usr/local/sbin/shop-deploy $SHA" <release.tar.gz
+      # checkout submit chhara (M12 Q7); Playwright A8 er por
+      - name: smoke
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          SHOP_URL: ${{ vars.SHOP_URL }}
+        run: |
+          for u in "$API_BASE_URL/healthz" "$SHOP_URL/"; do
+            curl -fsS -o /dev/null -m 20 --retry 5 --retry-delay 3 --retry-all-errors "$u"
+            echo "ok $u"
+          done
+
+  production:
+    needs: staging
+    # DEPLOY_PRODUCTION_ENABLED: environment e required reviewer na thakle GitHub approve chhara-i chalay,
+    # tai reviewer bosanor por-i eta 'true' (infra/README.md)
+    if: vars.DEPLOY_ENABLED == 'true' && vars.DEPLOY_PRODUCTION_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    steps: *release
+
+  deployed:
+    needs: production
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # ei job e repo er kono code chole na: token shudhu git ar gh er jonno
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      # 13.6 item 4: main er DEPLOYED e nei emon deploy hoya file er hash; ekta-i branch ar PR, merge manush
+      - name: DEPLOYED er PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          cd backend/migrations
+          files=$(git ls-tree --name-only "$SHA" . | grep '\.sql$')
+          for f in $files; do
+            ! grep -qE "^[0-9a-f]{64} [ *]$f\$" DEPLOYED || continue
+            sum=$(git show "$SHA:./$f" | sha256sum)
+            echo "${sum%% *}  $f" >>DEPLOYED
+          done
+          ! git diff --quiet -- DEPLOYED || exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qm 'chore(M12): production er migration DEPLOYED e (13.6)' -- DEPLOYED
+          git push -qf origin HEAD:refs/heads/bot/deployed
+          open=$(gh pr list --head bot/deployed --state open --json number --jq length)
+          [ "$open" != 0 ] || gh pr create --head bot/deployed --base main \
+            --title 'chore(M12): production er migration DEPLOYED e' \
+            --body "Production e $SHA deploy hoyeche. Merge korle ei migration file gulo ar bodlano jabe na (6.1, 13.6)."

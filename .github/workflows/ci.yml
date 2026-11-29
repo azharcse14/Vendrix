@@ -29,6 +29,9 @@ jobs:
           cache-dependency-path: backend/go.sum
       - name: quick-check (gofmt, vet, test, docsync, rule check)
         run: QUICK_ALL=1 QUICK_PARTS=go bash scripts/quick-check.sh
+      # workflow er YAML, expression ar run block (deploy.yml PR e chole na, tai eta-i tar check)
+      - name: actionlint
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -shellcheck= -pyflakes=
       - name: race
         working-directory: backend
         run: go test -race -count=1 ./...
