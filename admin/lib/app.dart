@@ -17,7 +17,7 @@ class AdminApp extends StatelessWidget {
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
       BlocProvider.value(value: auth),
-      BlocProvider(create: (_) => ThemeCubit()),
+      BlocProvider(create: (_) => ThemeCubit(auth: auth)),
       BlocProvider(create: (_) => LocaleCubit()),
     ],
     child: Builder(

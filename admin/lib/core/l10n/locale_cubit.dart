@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../auth/auth_bloc.dart';
 import 'bn.dart' as admin_bn;
 import 'en.dart' as admin_en;
 
@@ -33,9 +34,14 @@ extension L10n on BuildContext {
   /// API bhul er lekha: `error.<code>`.
   String errorText(ApiError e) => t('error.${e.code}');
 
-  // ponytail: Bangla digit shob shomoy bn e; shop er `locales.bangla_digits` M8 e (settings).
+  // shop er `locales.bangla_digits` (9.8); login er age on
+  bool get _banglaDigits {
+    final auth = watch<AuthBloc>().state;
+    return auth is! Authenticated || (auth.staff.shop?.banglaDigits ?? true);
+  }
+
   String get _numbers =>
-      numberLocale(watch<LocaleCubit>().state, banglaDigits: true);
+      numberLocale(watch<LocaleCubit>().state, banglaDigits: _banglaDigits);
 
   /// Content `{bn, en}` UI bhasha e.
   String text(LocalizedText l) => l.of(watch<LocaleCubit>().state);
@@ -47,14 +53,17 @@ extension L10n on BuildContext {
   String count(int n) => formatCount(n, _numbers);
 
   /// Tarikh shop er timezone e.
-  String date(DateTime d) =>
-      formatDate(d, uiLocale: watch<LocaleCubit>().state, banglaDigits: true);
+  String date(DateTime d) => formatDate(
+    d,
+    uiLocale: watch<LocaleCubit>().state,
+    banglaDigits: _banglaDigits,
+  );
 
   /// Tarikh ar shomoy (history, audit: kram bojha lage).
   String dateTime(DateTime d) => formatDate(
     d,
     uiLocale: watch<LocaleCubit>().state,
-    banglaDigits: true,
+    banglaDigits: _banglaDigits,
     time: true,
   );
 

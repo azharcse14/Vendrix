@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared/shared.dart';
+
+import '../auth/auth_bloc.dart';
 
 /// `#RRGGBB` (deriveTokens) → opaque Color.
 Color hexColor(String hex) =>
@@ -104,7 +108,48 @@ ThemeData buildTheme(
   );
 }
 
-/// App er theme (11.3): organic preset (9.4); shop er theme `/api/admin/me` theke ashbe (11.8 item 10).
+/// App er theme (11.3): login er por shop er published theme (`/api/admin/me`, 11.8 item 10); na thakle ba
+/// logout e organic preset.
 class ThemeCubit extends Cubit<ThemeData> {
-  ThemeCubit() : super(buildTheme(deriveTokens(organicColors)));
+  final Future<void> Function() loadFonts;
+  StreamSubscription<AuthState>? _sub;
+
+  ThemeCubit({AuthBloc? auth, this.loadFonts = loadThemeFonts})
+    : super(_preset()) {
+    if (auth == null) return;
+    // app chalur age-i session check hoy, tai ekhonkar state o
+    _apply(auth.state);
+    _sub = auth.stream.listen(_apply);
+  }
+
+  static ThemeData _preset() => buildTheme(deriveTokens(organicColors));
+
+  void _apply(AuthState s) {
+    final shop = s is Authenticated ? s.staff.shop : null;
+    // adhura ba bhul rong e `deriveTokens` throw kore
+    if (shop == null || !colorKeys.every((k) => isHexColor(shop.colors[k]))) {
+      return emit(_preset());
+    }
+    final fonts = [shop.headingFont, shop.bodyFont];
+    // file na lagle (pubspec er font) load na; fail hole fallback font, porer login e abar
+    if (fonts.map(fontFamilyOf).any(_fontFiles.containsKey)) {
+      unawaited(
+        loadFonts().catchError((Object e) => debugPrint('theme font load: $e')),
+      );
+    }
+    emit(
+      buildTheme(
+        deriveTokens(shop.colors),
+        radius: shop.radius.toDouble(),
+        headingFont: shop.headingFont,
+        bodyFont: shop.bodyFont,
+      ),
+    );
+  }
+
+  @override
+  Future<void> close() {
+    _sub?.cancel();
+    return super.close();
+  }
 }
