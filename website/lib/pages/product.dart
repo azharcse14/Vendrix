@@ -91,6 +91,15 @@ class ProductPage extends AsyncStatelessComponent {
             _cartForm(site, product, selected),
           wishlistToggle(site, product.id, saved: saved),
           WishlistButton(loggedIn: api?.token != null),
+          // Sadharon link: JS ar third-party script lage na (CSP bodlay na).
+          a(
+            id: 'product-share',
+            href: Uri.https('www.facebook.com', '/sharer/sharer.php', {'u': url}).toString(),
+            target: Target.blank,
+            classes: 'flex min-h-11 items-center justify-center rounded border border-line px-3 text-sm',
+            attributes: {'rel': 'noopener'},
+            [.text(site.t('product.share'))],
+          ),
           if (trust.isNotEmpty)
             ul(id: 'product-trust', classes: 'space-y-2 text-sm', [
               for (final (icon, text) in trust)

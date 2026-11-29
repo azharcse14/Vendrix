@@ -90,6 +90,7 @@ const bn = {
   'product.images': 'পণ্যের ছবি',
   'product.image_n': 'ছবি {n}',
   'product.description': 'বিবরণ',
+  'product.share': 'ফেসবুকে শেয়ার করুন',
   'product.rating.one': '{rating} ({count}টি রিভিউ)',
   'product.rating.other': '{rating} ({count}টি রিভিউ)',
   'category.empty': 'এই ক্যাটাগরিতে এখন কোনো পণ্য নেই।',

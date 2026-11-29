@@ -92,6 +92,7 @@ const en = {
   'product.images': 'Product images',
   'product.image_n': 'Image {n}',
   'product.description': 'Description',
+  'product.share': 'Share on Facebook',
   'product.rating.one': '{rating} ({count} review)',
   'product.rating.other': '{rating} ({count} reviews)',
   'category.empty': 'No products in this category yet.',

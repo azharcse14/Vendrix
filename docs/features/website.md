@@ -119,6 +119,7 @@ Nai (website database dhore na; shob Go API theke).
 - **Admin publish korle website e kokhon?** Max ~30 second + ek request: TTL er por prothom request purono dey ar refresh shuru kore, porer request notun pay (3.5: 1 minute er moddhe).
 - **Translation override save (M8) e version bare na hole?** Purono lekha porer publish porjonto; tai admin override save ar delete `version` barae (3.5 item 6, [store-settings](store-settings.md)).
 - **Preview bondho na korle?** Cookie ar token duitai 30 minute; tarpor published. Preview ek browser er puro shop e (30 minute), shudhu oi tab e na.
+- **Product share e script ba share SDK nai keno?** Sadharon Facebook sharer link ([website-pages](website-pages.md) item 4): JS chhara chole, third-party script ar CSP bodol lage na (10.10 item 7); click er age Facebook e kono request jay na.
 - **Browser er bhasha keno dekhi na?** Ekoi URL e alada HTML hole Cloudflare cache bhul bhashar page dite pare (10.3); bhasha bodlano shudhu link diye.
 - **Badge keno `GET /api/cart/count`, `GET /api/cart` na?** `GET /api/cart` normalize kore notice ekbar dey (8.4); product page er badge dakle `item_removed` oikhane harato. Tai badge halka count, notice shudhu `/cart` e.
 - **Session expire hole?** Go `401` e website `/login?next=<page>` e pathay ar `__Host-sid` muche (`toLogin`, BFF, `loginHref`); na hole expire cookie protiti page e `401` khay. Badge shudhu lukay (protiti page redirect bhalo na) (10.12 item 7).
