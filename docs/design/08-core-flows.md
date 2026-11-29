@@ -101,6 +101,7 @@ Packing hoy **fulfillment** dhore. Single store e order ar fulfillment ek, tai s
 | Protidin (job) | Low stock (`stock <= low_stock_at`) ar expiry (setting er din er moddhe, default 7) alert |
 | v1.41 (M7) | Stock barano shudhu `POST /batches`; adjust shudhu komano; `batch_expiry` off e batch row hoy kintu adjust shudhu `variant.stock`; lock age variant, tarpor batch `id` kram e; expire job `expiry_date < aj` er shob batch (miss hole-o); restock e expire batch e ferot na; M7 e shudhu `inventory.expire` job, mil ar alert job M12 (11.7 item 2, 3) |
 | v1.54 (M8) | `batch_expiry` off theke on (publish ba rollback): oi tx e batch remaining `stock + open qty` porjonto namano, purono batch theke (11.8 item 5) |
+| v1.56 (M8) | Upore "purono batch" = 6.4 FIFO kram, expire batch shoho; movement na, audit e variant onujayi poriman (11.8 item 5) |
 | Vendor | Stock variant e, variant ek vendor er. Vendor staff shudhu nijer variant er batch, adjust, wastage; alert oi vendor ke-o jay |
 
 ### 8.13 Coupon
