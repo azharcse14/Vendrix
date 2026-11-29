@@ -53,6 +53,18 @@ void main() {
       expect(keys.keyFor({'note': 'y', 'expected_total': 200}), isNot(k2));
     });
 
+    test('checkoutField: quote er `fields` key form er field er naam e, order er dotted key hubohu (10.13 item 3)', () {
+      expect(
+        [
+          for (final k in const ['phone', 'district', 'area', 'coupon_code']) checkoutField(k),
+        ],
+        ['customer.phone', 'address.district', 'address.area', 'coupon_code'],
+      );
+      for (final k in const ['customer.phone', 'recipient.name', 'address.area', 'address.line', 'consent']) {
+        expect(checkoutField(k), k);
+      }
+    });
+
     test('otpCodeOk: shudhu 6 ASCII digit (8.2); khali code e submit hole Go Turnstile chay (turnstile_failed)', () {
       expect(otpCodeOk('123456'), isTrue);
       expect(otpCodeOk('012345'), isTrue);

@@ -289,6 +289,37 @@ void main() {
       }
     });
 
+    test('field er nijer bhul lekha SSR e lukano, field er pashe (10.13 item 3)', () async {
+      final (_, _, doc) = await page('/checkout', cookie: '__Host-cart=$key');
+      final form = doc.querySelector('form#checkout')!;
+      final texts = {
+        'customer.name': t.t('checkout.invalid.name'),
+        'customer.phone': t.t('error.invalid_phone'),
+        'customer.email': t.t('checkout.invalid.email'),
+        'recipient.name': t.t('checkout.invalid.recipient_name'),
+        'recipient.phone': t.t('error.invalid_phone'),
+        'address.area': t.t('checkout.invalid.area'),
+        'address.line': t.t('checkout.invalid.address', {'min': '৫'}),
+      };
+      expect([
+        for (final e in form.querySelectorAll('[data-field-error]')) e.attributes['data-field-error'],
+      ], unorderedEquals(texts.keys));
+      for (final MapEntry(key: name, value: text) in texts.entries) {
+        final e = form.querySelector('[data-field-error="$name"]')!;
+        // Translation key nai hole Translator key-i ferot dey.
+        expect(text, isNot(startsWith('checkout.invalid.')), reason: name);
+        expect(e.text, text, reason: name);
+        expect(e.attributes.containsKey('hidden'), isTrue, reason: name);
+        expect(e.attributes['role'], 'alert', reason: name);
+        expect(e.id, isNotEmpty, reason: name);
+        expect(doc.querySelectorAll('#${e.id}'), hasLength(1), reason: name);
+        // Label er baire (field er accessible name e dhoke na), kintu oi field er jaygay.
+        expect(e.parent!.localName, isNot('label'), reason: name);
+        final input = name == 'address.area' ? 'area_other' : name;
+        expect(e.parent!.querySelector('[name="$input"]'), isNotNull, reason: name);
+      }
+    });
+
     test('login: /api/me Bearer diye; phone readonly (8.19 item 4), naam/email prefill', () async {
       final (res, _, doc) = await page('/checkout', cookie: '__Host-sid=GOOD');
       expect(res.statusCode, 200);
