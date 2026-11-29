@@ -335,6 +335,12 @@ func TestImageUploadDeadline(t *testing.T) {
 	f := newFixture(t)
 	a := f.owner(t, "a")
 	p := idOf(f.admin(t, a, "POST", "/api/admin/products", `{"slug":"chal","name":{"bn":"চাল"}}`, 201))
+	f.slowUpload(t, a, "/api/admin/products/"+p+"/images")
+}
+
+// slowUpload: 300ms read/write timeout er server e 900ms dhore upload; 201 na pele fail.
+func (f *fixture) slowUpload(t *testing.T, a httpx.Staff, path string) {
+	t.Helper()
 	ts := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.srv.ServeHTTP(w, r.WithContext(httpx.WithStaff(r.Context(), a)))
 	}))
@@ -352,7 +358,7 @@ func TestImageUploadDeadline(t *testing.T) {
 		}
 		_ = pw.Close()
 	}()
-	req, _ := http.NewRequest("POST", ts.URL+"/api/admin/products/"+p+"/images", pr)
+	req, _ := http.NewRequest("POST", ts.URL+path, pr)
 	req.Header.Set("Content-Type", ctype)
 	res, err := ts.Client().Do(req)
 	if err != nil {

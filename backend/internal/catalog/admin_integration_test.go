@@ -61,7 +61,8 @@ func TestAdminCategoryIntegration(t *testing.T) {
 	f.admin(t, vendor, "DELETE", "/api/admin/categories/"+s64(f.ids["b-cat"]), "", 403)
 	f.admin(t, vendor, "GET", "/api/admin/categories", "", 200) // v1.37: vendor_owner list dekhe (product form)
 
-	root := f.admin(t, a, "POST", "/api/admin/categories", `{"slug":"chal","name":{"bn":"চাল","en":"Rice"},"image_key":"k.jpg"}`, 201)
+	// 9.2 item 6: category image_key shop prefix e (age free string "k.jpg" chhilo)
+	root := f.admin(t, a, "POST", "/api/admin/categories", `{"slug":"chal","name":{"bn":"চাল","en":"Rice"},"image_key":"shops/`+s64(a.ShopID)+`/uploads/k.jpg"}`, 201)
 	if root["slug"] != "chal" || root["is_active"] != true || root["shop_id"] != nil {
 		t.Errorf("create: %v", root)
 	}

@@ -493,6 +493,7 @@ var adminRoutes = map[string]routeRoles{
 	"GET /api/admin/translations":                   {roles: shopAdmin},
 	"PUT /api/admin/translations/{locale}/{key}":    {roles: shopAdmin},
 	"DELETE /api/admin/translations/{locale}/{key}": {roles: shopAdmin},
+	"POST /api/admin/uploads":                       {roles: shopAdmin}, // logo, banner, category er chobi (11.8 item 7)
 }
 
 // registeredAdminRoutes: backend er (test chhara) Go source e "METHOD /api/admin/..." pattern gulo. ServeMux

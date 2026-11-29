@@ -27,10 +27,17 @@ type fixture struct {
 	ids   map[string]int64 // "a", "b" (shop), "a.vendor", "b.vendor", ar insert kora jinish er naam
 }
 
-// testStore: local store; failDelete hole Delete error dey (row age muche kina dekhte).
+// testStore: local store; failPut/failDelete hole Put/Delete error dey (row age muche kina dekhte).
 type testStore struct {
 	storage.Local
-	failDelete bool
+	failPut, failDelete bool
+}
+
+func (s *testStore) Put(ctx context.Context, key string, body []byte, contentType string) error {
+	if s.failPut {
+		return errors.New("store down")
+	}
+	return s.Local.Put(ctx, key, body, contentType)
 }
 
 func (s *testStore) Delete(ctx context.Context, key string) error {
