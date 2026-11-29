@@ -15,12 +15,12 @@ final class StaffFailed extends StaffState {
   StaffFailed(this.error);
 }
 
-/// Staff list; [error] shesh kaj er bhul. Temporary password state e rakha hoy na (ekbar dialog e).
+/// Ek page staff (purono age); [error] shesh kaj er bhul. Temporary password state e rakha hoy na (ekbar dialog e).
 final class StaffLoaded extends StaffState {
-  final List<Staff> staff;
+  final Page<Staff> page;
   final bool busy;
   final ApiError? error;
-  StaffLoaded(this.staff, {this.busy = false, this.error});
+  StaffLoaded(this.page, {this.busy = false, this.error});
 }
 
 /// `/staff` (owner, 11.7 item 11): create, role/active, reset.
@@ -28,12 +28,16 @@ class StaffCubit extends Cubit<StaffState> with SafeEmit {
   final StaffRepository repo;
   StaffCubit(this.repo) : super(StaffLoading());
 
-  // ponytail: prothom page (20); dokan e eto staff hoy na, beshi hole paging.
-  Future<StaffLoaded> _fetch() async => StaffLoaded((await repo.staff()).items);
+  Future<void> load([int page = 1]) async {
+    final s = state;
+    // kaj cholar majhe page bodol busy muche dito (kaj duibar)
+    if (s is StaffLoaded && s.busy) return;
+    await _load(page);
+  }
 
-  Future<void> load() async {
+  Future<void> _load(int page) async {
     try {
-      emit(await _fetch());
+      emit(StaffLoaded(await repo.staff(page: page > 1 ? page : null)));
     } on ApiError catch (e) {
       emit(StaffFailed(e));
     }
@@ -44,16 +48,16 @@ class StaffCubit extends Cubit<StaffState> with SafeEmit {
   Future<T?> _run<T>(Future<T> Function() action) async {
     final s = state;
     if (s is! StaffLoaded || s.busy) return null;
-    emit(StaffLoaded(s.staff, busy: true));
+    emit(StaffLoaded(s.page, busy: true));
     final T r;
     try {
       r = await action();
     } on ApiError catch (e) {
-      emit(StaffLoaded(s.staff, error: e));
+      emit(StaffLoaded(s.page, error: e));
       return null;
     }
     // kaj hoye geche: refetch fail e Failed (abar load); purono data dekhale staff abar dito
-    await load();
+    await _load(s.page.page);
     return r;
   }
 

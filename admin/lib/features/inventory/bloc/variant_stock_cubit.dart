@@ -15,10 +15,10 @@ final class VariantStockFailed extends VariantStockState {
   VariantStockFailed(this.error);
 }
 
-/// Batch (FIFO kram) ar movement (notun age); [error] shesh kaj er bhul.
+/// Ek page batch (FIFO kram) ar ek page movement (notun age); [error] shesh kaj er bhul.
 final class VariantStockLoaded extends VariantStockState {
-  final List<Batch> batches;
-  final List<Movement> movements;
+  final Page<Batch> batches;
+  final Page<Movement> movements;
   final bool busy;
   final ApiError? error;
   VariantStockLoaded(
@@ -33,17 +33,33 @@ final class VariantStockLoaded extends VariantStockState {
 class VariantStockCubit extends Cubit<VariantStockState> with SafeEmit {
   final InventoryRepository repo;
   final int variantId;
+  int _batchPage = 1, _movementPage = 1;
   VariantStockCubit(this.repo, this.variantId) : super(VariantStockLoading());
 
-  // ponytail: prothom page (batch ar movement 20 ta); beshi hole paging.
-  Future<VariantStockLoaded> _fetch() async => VariantStockLoaded(
-    (await repo.batches(variantId)).items,
-    (await repo.movements(variantId: variantId)).items,
-  );
+  /// Na dile ager page (abar load).
+  Future<void> load({int? batches, int? movements}) async {
+    final s = state;
+    // kaj cholar majhe page bodol busy muche dito (stock dubar)
+    if (s is VariantStockLoaded && s.busy) return;
+    _batchPage = batches ?? _batchPage;
+    _movementPage = movements ?? _movementPage;
+    await _load();
+  }
 
-  Future<void> load() async {
+  Future<void> _load() async {
     try {
-      emit(await _fetch());
+      emit(
+        VariantStockLoaded(
+          await repo.batches(
+            variantId,
+            page: _batchPage > 1 ? _batchPage : null,
+          ),
+          await repo.movements(
+            variantId: variantId,
+            page: _movementPage > 1 ? _movementPage : null,
+          ),
+        ),
+      );
     } on ApiError catch (e) {
       emit(VariantStockFailed(e));
     }
@@ -59,7 +75,8 @@ class VariantStockCubit extends Cubit<VariantStockState> with SafeEmit {
       return emit(VariantStockLoaded(s.batches, s.movements, error: e));
     }
     // kaj hoye geche: refetch fail e Failed (abar load); purono data dekhale staff abar dito
-    await load();
+    _movementPage = 1; // notun movement sobar upore
+    await _load();
   }
 
   /// Stock barano shudhu batch diye (8.12).

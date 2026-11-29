@@ -81,8 +81,8 @@ class VariantStockPage extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(context.t('admin.stock.batches'), style: text.titleSmall),
-            if (s.batches.isEmpty) Text(context.t('admin.empty')),
-            for (final b in s.batches)
+            if (s.batches.items.isEmpty) Text(context.t('admin.empty')),
+            for (final b in s.batches.items)
               ListTile(
                 key: Key('batch.${b.id}'),
                 contentPadding: EdgeInsets.zero,
@@ -112,10 +112,16 @@ class VariantStockPage extends StatelessWidget {
                   ],
                 ),
               ),
+            PageBar(
+              prefix: 'batches',
+              page: s.batches.page,
+              hasNext: s.batches.hasNext,
+              onPage: (p) => c.load(batches: p),
+            ),
             const SizedBox(height: 16),
             Text(context.t('admin.stock.movements'), style: text.titleSmall),
-            if (s.movements.isEmpty) Text(context.t('admin.empty')),
-            for (final m in s.movements)
+            if (s.movements.items.isEmpty) Text(context.t('admin.empty')),
+            for (final m in s.movements.items)
               ListTile(
                 key: Key('movement.${m.id}'),
                 contentPadding: EdgeInsets.zero,
@@ -127,6 +133,12 @@ class VariantStockPage extends StatelessWidget {
                   [context.dateTime(m.createdAt), ?m.note].join(' · '),
                 ),
               ),
+            PageBar(
+              prefix: 'movements',
+              page: s.movements.page,
+              hasNext: s.movements.hasNext,
+              onPage: (p) => c.load(movements: p),
+            ),
           ],
         ),
       },

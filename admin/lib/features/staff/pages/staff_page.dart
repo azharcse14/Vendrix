@@ -56,7 +56,14 @@ class StaffPage extends StatelessWidget {
                 label: Text(context.t('admin.staff.new')),
               ),
             ),
-            for (final st in s.staff) _row(context, st, s.busy, st.email == me),
+            for (final st in s.page.items)
+              _row(context, st, s.busy, st.email == me),
+            PageBar(
+              prefix: 'staff',
+              page: s.page.page,
+              hasNext: s.page.hasNext,
+              onPage: c.load,
+            ),
           ],
         ),
       },
