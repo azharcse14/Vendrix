@@ -1,3 +1,4 @@
+import 'package:admin/core/widgets/common.dart';
 import 'package:admin/features/categories/bloc/categories_cubit.dart';
 import 'package:admin/features/categories/pages/categories_page.dart';
 import 'package:flutter/material.dart';
@@ -33,7 +34,7 @@ Future<FakeApi> pump(
   await pumpPage(
     tester,
     BlocProvider(
-      create: (_) => CategoriesCubit(api.catalog)..load(),
+      create: (_) => CategoriesCubit(api.catalog, api.uploads)..load(),
       child: const CategoriesPage(),
     ),
     size: size,
@@ -145,5 +146,71 @@ void main() {
     expect(api.calls.last, 'DELETE /api/admin/categories/1');
     expect(find.text('This category is not empty'), findsOneWidget);
     expect(find.byKey(const Key('category.1')), findsOneWidget);
+  });
+
+  Future<void> press(WidgetTester tester, String key) async {
+    final f = find.byKey(Key(key));
+    await tester.ensureVisible(f);
+    await tester.pumpAndSettle();
+    await tester.tap(f);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('chobi: upload er key body te; muchle null (11.8 item 7)', (
+    tester,
+  ) async {
+    pickedFile = (bytes: [1, 2, 3], name: 'c.jpg');
+    addTearDown(() => pickedFile = null);
+    final api = await pump(
+      tester,
+      extra: {
+        'POST /api/admin/uploads': [
+          json(201, {'storage_key': 'shops/1/uploads/c.jpg'}),
+        ],
+        'PATCH /api/admin/categories/1': [json(200, cat(1))],
+      },
+    );
+    await press(tester, 'category.1.edit');
+    await press(tester, 'upload.image_key');
+    await press(tester, 'category.save');
+    expect(
+      (api.bodies['PATCH /api/admin/categories/1']! as Map)['image_key'],
+      'shops/1/uploads/c.jpg',
+    );
+    await press(tester, 'category.1.edit');
+    await press(tester, 'upload.image_key');
+    await press(tester, 'upload.image_key.remove');
+    await press(tester, 'category.save');
+    final body = api.bodies['PATCH /api/admin/categories/1']! as Map;
+    expect(body.containsKey('image_key'), isTrue);
+    expect(body['image_key'], isNull);
+  });
+
+  testWidgets('chobi upload er bhul dialog e; key bodlay na', (tester) async {
+    pickedFile = (bytes: [1], name: 'c.gif');
+    addTearDown(() => pickedFile = null);
+    final api = await pump(
+      tester,
+      extra: {
+        'POST /api/admin/uploads': [
+          err(400, 'validation_failed', {'file': 'unsupported'}),
+        ],
+        'PATCH /api/admin/categories/1': [json(200, cat(1))],
+      },
+    );
+    await press(tester, 'category.1.edit');
+    await press(tester, 'upload.image_key');
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(ErrorLine),
+      ),
+      findsOneWidget,
+    );
+    await press(tester, 'category.save');
+    expect(
+      (api.bodies['PATCH /api/admin/categories/1']! as Map)['image_key'],
+      isNull,
+    );
   });
 }
