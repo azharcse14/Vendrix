@@ -181,6 +181,12 @@ const en = {
   'checkout.shipping': 'Delivery address',
   'checkout.otp_title': 'Verify mobile',
   'checkout.summary': 'Order summary ({count})',
+  'checkout.invalid.name': 'Enter your name',
+  'checkout.invalid.email': 'Enter a valid email, or leave it empty',
+  'checkout.invalid.recipient_name': 'Enter the recipient\'s name',
+  'checkout.invalid.area': 'Enter your area name',
+  'checkout.invalid.address':
+      'Write the full address (at least {min} characters)',
   'order.payment.cod': 'Cash on delivery',
   'order.payment.sslcommerz': 'Card / mobile banking',
   'order.payment.bkash': 'bKash',
