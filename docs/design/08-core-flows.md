@@ -99,7 +99,7 @@ Packing hoy **fulfillment** dhore. Single store e order ar fulfillment ek, tai s
 | Expire (protidin job, shop er timezone) | Expire hoya batch er `quantity_remaining` 0, variant.stock theke oi qty komano (0 er niche na), movement `expired`. Kom porle open order er jonno alert |
 | Mil (protidin job) | `batch_expiry` on thakle `sum(batch remaining) = stock + open fulfillment er qty` mile kina; na mille alert |
 | Protidin (job) | Low stock (`stock <= low_stock_at`) ar expiry (setting er din er moddhe, default 7) alert |
-| v1.41 (M7) | Stock barano shudhu `POST /batches`; adjust shudhu komano; `batch_expiry` off e batch row hoy kintu adjust shudhu `variant.stock`; lock age variant, tarpor batch `id` kram e; expire job `expiry_date < aj` er shob batch (miss hole-o); restock e expire batch e ferot na; M7 e shudhu `inventory.expire` job, mil ar alert job M12 (11.7 item 2, 3) |
+| v1.41 (M7) | Stock barano shudhu `POST /batches`; adjust shudhu komano; `batch_expiry` off e batch row hoy kintu adjust shudhu `variant.stock`; lock age variant, tarpor batch `id` kram e; expire job `expiry_date < aj` er shob batch (miss hole-o); restock e expire batch e ferot na; M7 e shudhu `inventory.expire` job, mil ar alert job M12 (11.7 item 2, 3). v1.62: alert job M11, mil job M12 (8.17) |
 | v1.54 (M8) | `batch_expiry` off theke on (publish ba rollback): oi tx e batch remaining `stock + open qty` porjonto namano, purono batch theke (11.8 item 5) |
 | v1.56 (M8) | Upore "purono batch" = 6.4 FIFO kram, expire batch shoho; movement na, audit e variant onujayi poriman (11.8 item 5) |
 | Vendor | Stock variant e, variant ek vendor er. Vendor staff shudhu nijer variant er batch, adjust, wastage; alert oi vendor ke-o jay |
@@ -163,14 +163,14 @@ v1.60: "≤ 160" GSM-7 unit e: `[ ] \ ^ | ~ { }` protiti 2 unit; backtick GSM-7 
 | Job | Kokhon chole | Ki kore |
 |---|---|---|
 | `sms.send` | Event e | SMS gateway e pathay, fail hole 1, 5, 15, 60 minute por abar (OTP hole shudhu 1 minute por ekbar, OTP 5 minute e expire). v1.19: done hole payload `{}` (phone ar lekha PII) |
-| `alert.new_order` | Order e | Admin ke email/SMS |
-| `alert.security` | Event e (OTP phone lock, staff login 10/50 bhul, `failed_mfa` lock) | v1.19: `dedupe_key` shoho (v1.24: staff e `alert.staff_login_failed:<shop>:<staff>:<10 ba 50>:<din>`, `alert.staff_mfa_lock:<shop>:<staff>:<din>`; v1.26: OTP lock e `alert.otp_lock:<shop>:<phone tag>:<din>`, tag `HMAC-SHA256(OTP_SECRET, "otp_lock:" + phone)` er 16 hex, plain phone na; din shop er timezone e), payload e phone mask ar staff id; handler ekhon `slog.Warn`, M12 e email/webhook (`ALERT_EMAIL`, `ALERT_WEBHOOK_URL`) |
+| `alert.new_order` | Order e | Admin ke alert webhook (v1.62: `ALERT_WEBHOOK_URL`, 13.5; email/SMS na). M12 e |
+| `alert.security` | Event e (OTP phone lock, staff login 10/50 bhul, `failed_mfa` lock) | v1.19: `dedupe_key` shoho (v1.24: staff e `alert.staff_login_failed:<shop>:<staff>:<10 ba 50>:<din>`, `alert.staff_mfa_lock:<shop>:<staff>:<din>`; v1.26: OTP lock e `alert.otp_lock:<shop>:<phone tag>:<din>`, tag `HMAC-SHA256(OTP_SECRET, "otp_lock:" + phone)` er 16 hex, plain phone na; din shop er timezone e), payload e phone mask ar staff id; handler ekhon `slog.Warn`, M12 e webhook (v1.62: `ALERT_WEBHOOK_URL`; `ALERT_EMAIL` bad) |
 | `order.auto_cancel_unconfirmed` | Order + N ghonta | Ekhono `pending` COD hole cancel |
 | `order.auto_cancel_unpaid` | Order + 30 minute | Age reconcile (8.9), tarpor-o unpaid online hole cancel |
 | `alert.delivery_deadline` | Ghontay | 8.15 |
 | `alert.inventory` | Protidin shokal 8 ta (shop er timezone) | Low stock, expiry |
 | `payment.reconcile` | Protiti 10 minute | `reconcile_after` er shomoy hoya payment (local `cancelled` o) er status gateway theke (8.9, v1.4) |
-| `inventory.expire`, `inventory.reconcile` | Protidin (shop er timezone) | 8.12. v1.41: M7a e shudhu `inventory.expire` (00:10; 11.7 item 3); `inventory.reconcile`, `alert.inventory`, `alert.delivery_deadline` M12 e |
+| `inventory.expire`, `inventory.reconcile` | Protidin (shop er timezone) | 8.12. v1.41: M7a e shudhu `inventory.expire` (00:10; 11.7 item 3); `inventory.reconcile`, `alert.inventory`, `alert.delivery_deadline` M12 e. v1.62 (bhag): `alert.inventory`, `alert.delivery_deadline`, `alert.refund_due`, `alert.complaint_due` job M11 e (`slog` e); M12 e webhook channel, `inventory.reconcile`, `session.cleanup`, `backup.verify` |
 | `data.retention` | Protidin | `orders.ip`, `sessions.ip`, `audit_logs.ip` 180 din por `NULL` (`shop_app` er `audit_logs` e shudhu `ip` column e UPDATE, `001`) |
 | `cart.cleanup` | Protidin | 30 diner purono guest cart. v1.28: `session_key` thaka cart, `updated_at` 30 din er purono (`carts_updated_idx`); login cart na; din er `dedupe_key` (`jobs.cleanup` er moto). v1.31: shob shop ek `DELETE` e, `shop_id` filter chhara (Rule 3 er chhar: platform job, kichu dekhay na, shudhu muche; `carts_updated_idx` shop chhara); din UTC (Rule 5 er chhar: 30 din e shop timezone er ek din er parthokko nai) |
 | `session.cleanup` | Protidin | Expire hoya session ar OTP |

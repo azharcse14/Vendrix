@@ -31,43 +31,22 @@ v1.41 (M7, 11.7 item 8, 10): admin CSP e `'wasm-unsafe-eval'` (CanvasKit wasm co
 
 v1.51 (M7b security review, L4): khoja `q` te customer er phone/naam thake (admin `/api/admin/orders`, `/customers`; 12.2 Data 5), tai Caddy `log` er query filter e `token` er sathe `q` o delete (global error log ar access log, duita Caddy file e).
 
-Cloudflare proxy on, SSL mode "Full (strict)", Caddy te Cloudflare origin certificate. Server er firewall e 80/443 shudhu Cloudflare er IP range theke (ba Authenticated Origin Pulls), na hole Cloudflare er WAF ar DDoS shurokkha edano jay. Cloudflare er range Caddy-i dekhe (`trusted_proxies`, `client_ip_headers`); Jaspr ar Go API shudhu loopback theke asha `X-Real-IP` mane (3.2).
+Cloudflare proxy on, SSL mode "Full (strict)", Caddy te Cloudflare origin certificate. Server er firewall e 80/443 shudhu Cloudflare er IP range theke (ba Authenticated Origin Pulls), na hole Cloudflare er WAF ar DDoS shurokkha edano jay. Cloudflare er range Caddy (`trusted_proxies`, `client_ip_headers`) ar `infra/server/firewall.sh` (v1.62: ufw, ekoi `CF_IP_RANGES`) dekhe; Jaspr ar Go API shudhu loopback theke asha `X-Real-IP` mane (3.2).
+
+v1.62 (D4): SSH shob IP theke khola kintu `ufw limit`, password login bondho (`firewall.sh` admin er SSH key na pele kichu bodlay na).
 
 **Multi-tenant (Phase 3)**: shop er nijer domain er jonno duita upay: Cloudflare for SaaS (custom hostname), ba Caddy on-demand TLS jar `ask` endpoint shudhu `shop_domains.verified_at` thaka domain allow kore. Domain verify (DNS TXT record) na hoya porjonto certificate na, na hole keu je kono domain point kore certificate banate parbe.
 
 ### 13.4 Service (systemd)
 
-v1.8: file `infra/systemd/`.
+v1.8: file `infra/systemd/`. v1.62: file-i asol (age ekhane `shop-api.service` er copy chhilo, file er sathe mil thakto na); proman `scripts/ops-test.sh server`.
 
-```ini
-# /etc/systemd/system/shop-api.service
-[Unit]
-Description=Shop Go API
-After=network-online.target postgresql.service
-Wants=network-online.target
-# v1.5: barbar fail holeo restart chere dey na (default 10 second e 5 bar er por thame)
-StartLimitIntervalSec=0
-
-[Service]
-User=shop
-EnvironmentFile=/etc/shop/api.env
-ExecStart=/srv/api/shop-api
-Restart=always
-# v1.5: DB restart er shomoy druto crash loop na
-RestartSec=2
-KillSignal=SIGTERM
-# graceful shutdown er context 25 second, TimeoutStopSec er kom
-TimeoutStopSec=30
-NoNewPrivileges=true
-ProtectSystem=strict
-ProtectHome=true
-PrivateTmp=true
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Jaspr er jonno ekoi rokom `shop-web.service` (ekoi `RestartSec`, `StartLimitIntervalSec`): `ExecStart=/srv/web/app`, ar `build/jaspr/web` folder ta executable er pashei (`/srv/web/web`).
+1. `shop-api` ar `shop-web`: `User=shop`, `EnvironmentFile=/etc/shop/{api,web}.env`; `Restart=always`, `RestartSec=2` (DB restart e druto crash loop na), `StartLimitIntervalSec=0` (barbar fail holeo restart chere dey na); `SIGTERM`, `TimeoutStopSec=30` (graceful shutdown 25 second).
+2. Hardening duitatei ek: `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, private `/tmp` ar device, capability faka, `ProtectProc=invisible`, `SystemCallFilter=@system-service` (`@privileged`, `@resources` bad), `MemoryDenyWriteExecute`, `UMask=0077`.
+3. Memory (D5): API `MemoryMax=1G`, `GOMEMLIMIT=800MiB`; web `MemoryMax=768M`; server e 2 GB swap (`setup.sh`; container e na). Asol server e mepe bodlao.
+4. Release (D2): `/srv/releases/<sha>`, symlink `/srv/current`; `/srv/{api,web,admin}` tar bhetore. API `ExecStart=/srv/api/shop-api`. Web `ExecStart` symlink resolve kore `/srv/web/app` chalay: Jaspr 0.23.5 symlink path e pasher `web/` folder pay na.
+5. `shop-backup.service` (`User=postgres`, oneshot) ar `shop-backup.timer`: protirat 2 ta Asia/Dhaka, `Persistent=true` (13.7).
+6. Jana shima: API ar web ek-i user `shop` (A11 review e dekha).
 
 ### 13.5 Config (env)
 
@@ -85,7 +64,7 @@ Jaspr er jonno ekoi rokom `shop-web.service` (ekoi `RestartSec`, `StartLimitInte
 | `TURNSTILE_SITE_KEY` | v1.19, website (Jaspr): platform er Turnstile widget er site key (10.11); local e test key `1x00000000000000000000AA` |
 | `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | File storage (platform er, Rule 15) |
 | `STORAGE`, `UPLOAD_DIR` | v1.41: `r2` (default) ba `local`; `local` shudhu `APP_ENV=local` e (onno env e config error), `UPLOAD_DIR` default `backend/.data/uploads` (gitignore; 11.7 item 9) |
-| `CF_IP_RANGES` | Cloudflare er IP range (space diye), shudhu Caddy er `trusted_proxies` e (13.3). Go API ar Jaspr eta dekhe na, shudhu loopback theke asha `X-Real-IP` mane (3.2) |
+| `CF_IP_RANGES` | Cloudflare er IP range (space diye), Caddy er `trusted_proxies` ar v1.62 e `firewall.sh` er (13.3). Go API ar Jaspr eta dekhe na, shudhu loopback theke asha `X-Real-IP` mane (3.2) |
 | `SHOP_DOMAIN`, `API_DOMAIN`, `ADMIN_DOMAIN` | v1.54, shudhu Caddy: shop er apex, API ar admin domain; lagbei |
 | `IMAGE_DOMAIN` | v1.54, shudhu Caddy: chobir public domain (admin CSP `img-src`); khali hole config fail |
 | `HSTS_MAX_AGE` | v1.54, Caddy: second; default 300 (staging), production e `31536000` |
@@ -94,32 +73,52 @@ Jaspr er jonno ekoi rokom `shop-web.service` (ekoi `RestartSec`, `StartLimitInte
 | `CONFIRM_SECRET` | v1.4: COD confirm token er HMAC (32 byte random, 8.10). v1.7: rotate korleo ager pathano link kaj kore (hash diye lookup); bhange pending order er SMS resend, tai rotation e pending COD order er `confirm_token_hash` abar likho (8.10 step 5) |
 | `TOTP_KEY` | v1.5: staff TOTP secret er AES-GCM key (32 byte, base64), AAD = `shop_id:staff_id:key_version` (8.3). Rotation: notun key notun version e (`staff.totp_key_version`), purono row pore re-encrypt |
 | `RECOVERY_SECRET` | v1.5: staff recovery code er HMAC (32 byte random, 8.3). Rotate korle shob staff ke notun code dite hobe |
-| `ALERT_EMAIL`, `ALERT_WEBHOOK_URL` | Admin alert |
+| `ALERT_WEBHOOK_URL` | Admin alert er ek-i rasta (v1.62, M12 Q4: JSON `{"text": ...}`; `ALERT_EMAIL`/SMTP bad, uptime monitor nijer email dey). M12 A5 porjonto code eta pore na |
+| `SMS_ALLOWLIST` | v1.62 (M12 Q8), staging: shudhu ei number e SMS, baki skip + log; staging e khali hole kichu jay na. `APP_ENV=production` e set thakle config error. M12 A6 porjonto code eta pore na |
 | `IMAGE_BASE_URL`, `IMAGE_RESIZE` | v1.13, website (Jaspr): chobir base URL ar `cloudflare` ba `none` (local) (10.10) |
 | Website: `API_BASE_URL` | Jaspr server, `http://127.0.0.1:8080` (Cloudflare diye na). Shop ashe `Host` theke; local e `localhost` ke `shop_domains` e ekta row hishebe rakho |
+
+v1.62: server e env file `/etc/shop/` e (`setup.sh` faka file ar permission banay, man muche na; secret repo te na, protiti environment e alada):
+
+| File (malik, mode) | Ke pore, ki thake |
+|---|---|
+| `api.env` (`root:root` 600) | `shop-api`: upore-r API er variable |
+| `web.env` (600) | `shop-web`: `API_BASE_URL`, `JASPR_INTERNAL_SECRET`, `IMAGE_BASE_URL`, `IMAGE_RESIZE`, `TURNSTILE_SITE_KEY` |
+| `migrate.env` (600) | Shudhu deploy er migrate ar `APP_ENV` porikkha: `APP_ENV`, `MIGRATE_DATABASE_URL` (`shop_owner`, URL er sheshe `&lock_timeout=5s` jate DDL live traffic na atkay) |
+| `deploy.env` (600) | `shop-deploy`: `CF_ZONE_ID`, `CF_API_TOKEN` (shudhu Cache Purge onumoti); `CF_API_BASE` shudhu test e. Production e prothom duita na thakle deploy shuru tei fail (D3) |
+| `caddy.env` (600) | Caddy ar `firewall.sh`: `CF_IP_RANGES`, domain, `HSTS_MAX_AGE`, certificate path; `shop-deploy` `SHOP_DOMAIN` (health check er `Host`) |
+| `backup.env` (`root:postgres` 640) | Backup ar restore (13.7); udahoron `infra/backup/backup.env.example`: `WALG_LIBSODIUM_KEY` (+ `_TRANSFORM`), `WALG_S3_PREFIX`, `AWS_*`, `AGE_RECIPIENT`, `DUMP_DEST`, `RCLONE_CONFIG_BACKUP_*`, `IMAGES_SOURCE`, `IMAGES_DEST`, `RCLONE_CONFIG_IMAGES_*` |
+
+GitHub e (`deploy.yml`, protiti environment e alada): secret `DEPLOY_HOST`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`; variable `API_BASE_URL`, `SHOP_URL` (lagbei), `SHOP_SLUG`, `IMAGE_BASE_URL` (admin build); repository variable `DEPLOY_ENABLED`, `DEPLOY_PRODUCTION_ENABLED`. Setting er list `infra/README.md`.
 
 v1.9: `backend/env.example` er secret e `local-only` thake; `APP_ENV` local na hole config ei value nile start hoy na (copy kora example secret production e na). Shop-specific secret (SSLCommerz, SMS, courier) database er `shop_credentials` e, env e na. Database banao: `createdb -E UTF8 --locale=C.UTF-8 -T template0 -O shop_owner shop`. CI ar local e-o `shop_app` role banao (`CREATE ROLE shop_app LOGIN`), na hole `001_init_test` er privilege test kichu dekhe na. v1.8: local e `make db-up` (`infra/docker-compose.yml`; `infra/postgres/init.sql` `shop_owner`, `shop_app` ar `shop` database banay), tarpor `cp backend/env.example backend/.env`, `make migrate`, `make run`.
 
 ### 13.6 Deploy (GitHub Actions)
 
 1. Protiti push (v1.8: `.github/workflows/ci.yml`; `GOTOOLCHAIN=go1.27.4`, v1.5: tai CI ar local e ekoi Go): Go `vet` + `test` (docsync shoho) + `govulncheck` (Postgres service container, `C.UTF-8`, `shop_app` role), `make check` (`tests/001_init_test.sql` shoho, `scripts/db-test.sh`), router build test, Dart `analyze` + `test` (shared, website, admin).
-2. `main` e merge: build: Go `CGO_ENABLED=0 GOOS=linux go build`, `jaspr build`, `flutter build web --release`.
-3. Staging e deploy → migration (`shop-api migrate`, `MIGRATE_DATABASE_URL`) → service restart → `/healthz` check → Playwright checkout test.
-4. Hate approve korle production e ekoi step. `/healthz` fail hole ager binary te ferot (rollback). v1.7: production e notun migration chalanor por deploy job oi file er `sha256sum` line `backend/migrations/DEPLOYED` e jog kore PR khole (merge manush kore); tarpor Claude Code hook ar CI hash check oi file pahara dey. Asol pahara runner er checksum (6.1): applied file er ek byte bodlaleo `migrate` fail.
-5. Migration shob shomoy samner dike compatible (column jog age, purono column bad pore-r deploy e).
+2. v1.62 (`.github/workflows/deploy.yml` onujayi): `main` er push e `ci` success hole (`workflow_run`; fork ba PR na, `DEPLOY_ENABLED` na thakle shob job skip) staging: Go `CGO_ENABLED=0 GOOS=linux go build`, Tailwind + `jaspr build`, `flutter build web --release` (admin er URL compile e bose, tai protiti environment nije build kore), ek tarball (`api`, `web`, `admin`).
+3. D1: SSH `deploy` user e (`restrict` key, pinned `known_hosts`), sudo shudhu `/usr/local/sbin/shop-deploy <git sha>`, tarball stdin e. Tarball e shudhu file ar folder; unit, Caddyfile ar root script shudhu `setup.sh` bosay. `shop-deploy` er kram (D2, D3): release folder → `shop-api migrate` (notun binary, switch er age, `DynamicUser` + `migrate.env`) → `/srv/current` switch → restart → health (API `/healthz` ar website home, porpor 3 bar, 30 second) → fail hole ager release e ferot (migrate chole na) → Cloudflare cache purge. Exit `1` fail; `3` deploy hoyeche kintu purge hoy ni (rollback na, job laal). Hate rollback `shop-deploy --rollback <sha>`. Shesh 5 release.
+4. Deploy er por workflow er smoke: API `/healthz` ar shop er home (`curl`; fail hole job laal, rollback na). Staging e submit wala checkout test na (M12 Q7): `APP_ENV` local chhara Turnstile er test secret config e nishiddho (v1.20, 13.5) ar staging e tar kono byatikrom nai; puro Playwright E2E CI er local stack e (M12 A8; ekhono nai).
+5. Production job staging er por, ekoi step; chole shudhu `DEPLOY_PRODUCTION_ENABLED` hole, ar hate approve ashe `production` environment er required reviewer theke (reviewer boshanor por-i variable ta `true`; private repo te Free/Pro/Team plan e reviewer nai: `docs/STATUS.md` er proshno). v1.7: production er por `deployed` job oi migration file er `sha256sum` line `backend/migrations/DEPLOYED` e jog kore PR khole (`bot/deployed`, merge manush kore); tarpor Claude Code hook ar CI hash check oi file pahara dey. Asol pahara runner er checksum (6.1): applied file er ek byte bodlaleo `migrate` fail.
+6. Migration shob shomoy samner dike compatible (column jog age, purono column bad pore-r deploy e).
 
 ### 13.7 Backup
 
-1. WAL archiving (wal-g ba pgBackRest → alada private R2 bucket, encrypt): point-in-time restore, RPO kichu minute. Shathe protirat 2 ta (Asia/Dhaka) `pg_dump`, encrypt, oi bucket e. v1.5: oi bucket e R2 er bucket lock (retention rule, jemon 35 din), tai VPS hack hole-o tar token diye backup muche ba overwrite kora jay na.
-2. 30 ta daily ar 12 ta monthly rakho.
-3. **Mashe ekbar staging e restore kore dekho.** Restore na korle backup kaj kore kina jana jay na.
-4. R2 chobir bucket e versioning on.
+v1.62: file `infra/backup/`; proman `scripts/ops-test.sh backup` (local storage; asol R2 e baki).
+
+1. WAL archiving wal-g diye (M12 Q2; libsodium symmetric key) alada private R2 bucket e, `archive_timeout` 300 second (RPO ≤ 5 minute), ar protirat 2 ta (Asia/Dhaka) base backup, `pg_dump` → `age` (server e shudhu public key). v1.5: oi bucket e R2 er bucket lock (retention rule, 35 din), tai VPS hack hole-o tar token diye backup muche ba overwrite kora jay na (`WALG_PREVENT_WAL_OVERWRITE`).
+2. Duita key offline e: `WALG_LIBSODIUM_KEY` er copy ar `age` private key (server e kokhono na). Ekta harale oi backup khola jay na; restore er proman shudhu offline copy diye.
+3. Rakha (D6): dump er notun 30 tarikh ar 36 diner notun shob (lock er bhitore muchha jay na), monthly 12; base backup `wal-g delete before FIND_FULL` 37 din. Notun dump ba base backup fail hole oi dhoroner purono muche na.
+4. WAL archive chalu hoy (D7) shudhu `backup.env` puro ar storage pora gele; prothom bar prefix khali howa lagbe (restore machine ba notun cluster purono backup er upor likhte pare na); chalu archive `setup.sh` nije bondho kore na.
+5. **Mashe ekbar alada machine e (staging) restore kore dekho** (`shop-restore`). Restore na korle backup kaj kore kina jana jay na.
+6. Chobi: R2 te object versioning nai dhore (M12 Q3; dashboard e jachai) protirat backup bucket e `rclone copy --ignore-existing`.
+7. Backup fail hole ekhon shudhu service fail ar journal; alert M12 A5/A6 (`backup.verify`).
 
 ### 13.8 Monitoring
 
 1. Uptime monitor protiti minute e `/healthz` (API) ar home page (website).
 2. `log/slog` JSON log, protiti request e `request_id`, latency, status. Personal data na.
-3. 5xx barle, job `failed_at`, payment validation fail, 30 minute er beshi purono `initiated` payment, IPN na asha, SMS daily cap er 80% hole admin alert (email/webhook).
+3. 5xx barle, job `failed_at`, payment validation fail, 30 minute er beshi purono `initiated` payment, IPN na asha, SMS daily cap er 80% hole admin alert (v1.62: webhook, `ALERT_WEBHOOK_URL`; M12 A5, ekhono shudhu log).
 4. Disk, CPU, memory alert (VPS provider er tool).
 5. Dashboard e business number: ajker order, conversion, COD refuse rate.
 
