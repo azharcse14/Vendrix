@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:admin/core/l10n/bn.dart' as admin_bn;
 import 'package:admin/features/settings/bloc/settings_cubit.dart';
 import 'package:admin/features/settings/pages/branding_page.dart';
 import 'package:admin/features/settings/pages/language_page.dart';
@@ -194,12 +195,59 @@ void main() {
           .errorText,
       'সঠিক নয়',
     );
-    // ei page e nai emon field o chokhe pore
-    expect(find.textContaining('checkout.sms_daily_cap'), findsOneWidget);
+    // ei page e nai emon field o chokhe pore: tab er naam ar karon, dotted key na (Rule 4)
+    expect(
+      find.textContaining(
+        '${admin_bn.messages['admin.settings.tab.checkout']}: '
+        '${admin_bn.messages['admin.field.out_of_range']}',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('checkout.sms_daily_cap'), findsNothing);
+    expect(find.textContaining('branding.email'), findsNothing);
     expect(text(tester, 'branding.email'), 'bhul');
     expect(enabled(tester, 'settings.save'), isTrue);
     expect(enabled(tester, 'settings.publish'), isFalse);
   });
+
+  testWidgets(
+    '400 fields er toolbar lekha: seo → branding, locales → language, ochena block shudhu karon; ek lekha ekbar, 5 ta',
+    (tester) async {
+      await pump(
+        tester,
+        extra: {
+          _put: [
+            err(400, 'validation_failed', {
+              'seo.title.bn': 'too_long',
+              'locales.enabled': 'required',
+              'inventory.expiry_alert_days': 'out_of_range',
+              'homepage.banners.0.link': 'invalid',
+              'homepage.banners.1.link': 'invalid',
+              'checkout.sms_daily_cap': 'out_of_range',
+              'theme.radius': 'out_of_range',
+            }),
+          ],
+        },
+      );
+      await type(tester, 'branding.name.en', 'x');
+      await tap(tester, 'settings.save');
+      String m(String k) => admin_bn.messages[k]!;
+      String line(String tab, String code) =>
+          '${m('admin.settings.tab.$tab')}: ${m('admin.field.$code')}';
+      expect(
+        find.text(
+          [
+            line('branding', 'too_long'),
+            line('language', 'required'),
+            m('admin.field.out_of_range'),
+            line('homepage', 'invalid'),
+            line('checkout', 'out_of_range'),
+          ].join('\n'),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('save e contrast warning dekhay (9.3)', (tester) async {
     await pump(
@@ -538,7 +586,13 @@ void main() {
             extra: {
               _get: [json(200, settingsJson(draft: draft))],
               _put: [
+                // alada tab ar karon: toolbar e puro 5 line
                 err(400, 'validation_failed', {
+                  'policies.terms.bn': 'too_long',
+                  'homepage.banners': 'too_many',
+                  'branding.phone': 'invalid_phone',
+                  'checkout.sms_daily_cap': 'out_of_range',
+                  'theme.preset': 'required',
                   for (var i = 0; i < 12; i++)
                     'homepage.banners.$i.link': 'invalid',
                 }),

@@ -45,9 +45,12 @@ void main() {
     'login er shop theme: rong, font, kona; font load; logout e preset',
     () async {
       final auth = await login(me(theme: shopThemeJson()));
-      var loads = 0;
+      final loads = <List<String>>[];
       // app er moto: cubit toiri howar age-i session ache
-      final cubit = ThemeCubit(auth: auth, loadFonts: () async => loads++);
+      final cubit = ThemeCubit(
+        auth: auth,
+        loadFonts: (families) async => loads.add(families),
+      );
       final t = cubit.state;
       expect(t.colorScheme.primary, const Color(0xFF123456));
       expect(t.textTheme.titleLarge!.fontFamily, 'NotoSerifBengali');
@@ -56,7 +59,10 @@ void main() {
         t.cardTheme.shape,
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(3)),
       );
-      expect(loads, 1);
+      // shudhu shop er duita family (11.8 item 10)
+      expect(loads, [
+        ['Noto Serif Bengali', 'Anek Bangla'],
+      ]);
 
       auth.add(LogoutRequested());
       await auth.stream.firstWhere((s) => s is Unauthenticated);
@@ -78,7 +84,7 @@ void main() {
     final auth = AuthBloc(AdminAuthRepository(api.client));
     final cubit = ThemeCubit(
       auth: auth,
-      loadFonts: () async => throw FlutterError('font nai'),
+      loadFonts: (_) async => throw FlutterError('font nai'),
     );
     expect(cubit.state.textTheme.bodyMedium!.fontFamily, 'NotoSans');
     auth.add(AuthStarted());
@@ -107,7 +113,7 @@ void main() {
     test('$name: admin er preset, font load na', () async {
       final auth = await login(me(theme: theme));
       var loads = 0;
-      final cubit = ThemeCubit(auth: auth, loadFonts: () async => loads++);
+      final cubit = ThemeCubit(auth: auth, loadFonts: (_) async => loads++);
       expect(
         cubit.state.colorScheme.primary,
         ThemeCubit().state.colorScheme.primary,

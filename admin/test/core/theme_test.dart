@@ -11,6 +11,16 @@ class _NoAssets extends CachingAssetBundle {
   Future<ByteData> load(String key) async => throw FlutterError('$key nai');
 }
 
+class _Recording extends CachingAssetBundle {
+  final keys = <String>[];
+
+  @override
+  Future<ByteData> load(String key) {
+    keys.add(key);
+    return rootBundle.load(key);
+  }
+}
+
 double _width(String family) {
   final p = TextPainter(
     text: TextSpan(
@@ -64,10 +74,19 @@ void main() {
     expect(t.titleLarge!.fontFamily, 'NotoSans');
   });
 
+  // 11.8 item 10: login e shudhu shop er family. Cache global, tai "shob load" test er age.
+  test('loadThemeFonts: deya family r file-i, ekbar', () async {
+    final bundle = _Recording();
+    const shop = ['Baloo Da 2', 'Noto Sans Bengali', 'Baloo Da 2'];
+    await loadThemeFonts(shop, bundle);
+    await loadThemeFonts(shop, bundle);
+    expect(bundle.keys, ['assets/theme_fonts/BalooDa2.ttf']);
+  });
+
   // 11.8 item 10: load fail hole pore abar cheshta; safol hole 6 font er asset
   test('loadThemeFonts: asset na thakle bhul, abar cheshtay load', () async {
     await expectLater(
-      loadThemeFonts(_NoAssets()),
+      loadThemeFonts(null, _NoAssets()),
       throwsA(isA<FlutterError>()),
     );
     await loadThemeFonts();

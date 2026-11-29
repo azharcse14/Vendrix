@@ -196,6 +196,58 @@ void main() {
     });
   }
 
+  // 11.5: tab shoho, shob provider ar lomba bhul phone e dhore
+  for (final l in ['bn', 'en']) {
+    testWidgets('credential page 360px $l: overflow nai', (tester) async {
+      final api = FakeApi({
+        _list: [json(200, items(credentialProviders))],
+        _put: [err(413, 'validation_failed')],
+      });
+      await pumpPage(
+        tester,
+        SettingsShell(
+          location: '/settings/credentials',
+          child: BlocProvider(
+            create: (_) =>
+                CredentialsCubit(AdminCredentialRepository(api.client))..load(),
+            child: const CredentialsPage(),
+          ),
+        ),
+        size: const Size(360, 640),
+        locale: l,
+      );
+      expect(tester.takeException(), isNull);
+      // tab er niche jayga kom: lazy list e scroll kore ante hoy
+      Future<void> reach(String key) async {
+        await tester.scrollUntilVisible(
+          find.byKey(Key(key)),
+          100,
+          scrollable: find
+              .descendant(
+                of: find.byType(ListView),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+
+      await reach('credentials.secret');
+      await tester.enterText(
+        find.byKey(const Key('credentials.secret')),
+        '{"api_key":"${'x' * 200}"}',
+      );
+      await tester.pumpAndSettle();
+      await reach('credentials.submit');
+      await tester.tap(find.byKey(const Key('credentials.submit')));
+      await tester.pumpAndSettle();
+      expect(api.calls, contains(_put));
+      expect(tester.takeException(), isNull);
+      await reach('credentials.item.${credentialProviders.last}');
+    });
+  }
+
   for (final (role, shown) in [('owner', true), ('admin', false)]) {
     testWidgets('credential tab: $role', (tester) async {
       await pumpPage(

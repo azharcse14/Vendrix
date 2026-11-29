@@ -1,4 +1,5 @@
 import 'package:admin/core/l10n/bn.dart' as admin_bn;
+import 'package:admin/core/l10n/en.dart' as admin_en;
 import 'package:admin/features/settings/bloc/settings_cubit.dart';
 import 'package:admin/features/settings/pages/theme_page.dart';
 import 'package:flutter/material.dart';
@@ -109,12 +110,51 @@ void main() {
 
       await type(tester, 'primary', light);
       expect(warning, findsOneWidget); // ekbar-i
-      expect(find.textContaining('primary / background'), findsOneWidget);
+      // token er naam na, field er lekha (Rule 4)
+      expect(
+        find.textContaining(
+          '${admin_bn.messages['admin.theme.color.primary']} / '
+          '${admin_bn.messages['admin.theme.color.background']}',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('primary / background'), findsNothing);
       expect(preview(tester).colorScheme.primary, hex(light));
       expect(api.bodies[_put], isNull);
 
       await type(tester, 'primary', organicColors['primary']!);
       expect(warning, findsNothing);
+    },
+  );
+
+  testWidgets(
+    'chhoy jora r warning: derived token o lekha hishebe, bn/en (Rule 4)',
+    (tester) async {
+      final draft = settingsDraft();
+      (draft['theme'] as Map)['colors'] = {
+        for (final k in colorKeys) k: '#FFFFFF', // rule4:ok test data
+      };
+      await pump(tester, draft: draft, locale: 'en');
+      final line = tester
+          .widget<Text>(
+            find.textContaining(defaultMessages['en']!['theme.low_contrast']!),
+          )
+          .data!;
+      for (final t in [
+        'text',
+        'background',
+        'surface',
+        'tint',
+        'primary',
+        'accent',
+        'on_primary',
+        'on_accent',
+      ]) {
+        final key = 'admin.theme.color.$t';
+        expect(admin_bn.messages[key], isNotNull, reason: key);
+        expect(line, contains(admin_en.messages[key]), reason: key);
+      }
+      expect(line, isNot(contains('on-')));
     },
   );
 

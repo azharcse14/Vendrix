@@ -168,4 +168,73 @@ void main() {
       hasLength(1),
     );
   });
+
+  testWidgets(
+    'settings: translation er save na kora lekha tab bodlaleo thake',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final api = FakeApi({
+        'GET /api/admin/me': [
+          json(200, {
+            'name': 'N',
+            'email': 'n@example.com',
+            'role': 'owner',
+            'vendor_id': null,
+          }),
+        ],
+        'GET /api/admin/settings': [json(200, settingsJson())],
+        'GET /api/admin/translations': [
+          json(200, {
+            'overrides': <String, String>{},
+            'sms_defaults': <String, String>{},
+          }),
+        ],
+      });
+      getIt
+        ..registerSingleton(DashboardRepository(api.client))
+        ..registerSingleton(api.settings)
+        ..registerSingleton(api.uploads)
+        ..registerSingleton(AdminTranslationRepository(api.client))
+        ..registerSingleton(
+          Browser(openTab: (_) {}, open: (_) {}, pickFile: () async => null),
+        );
+      addTearDown(getIt.reset);
+      final auth = AuthBloc(AdminAuthRepository(api.client))
+        ..add(AuthStarted());
+      await auth.stream.first;
+      final router = buildRouter(auth);
+      await tester.pumpWidget(AdminApp(auth: auth, router: router));
+      await tester.pumpAndSettle();
+      Iterable<String> loads() =>
+          api.calls.where((c) => c.contains('/api/admin/translations'));
+
+      router.go('/settings/branding');
+      await tester.pumpAndSettle();
+      expect(loads(), isEmpty); // tab na khulle ane na
+
+      await tester.tap(find.byKey(const Key('settings.tab.translations')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('translations.search')),
+        'cart.add',
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('translation.bn.cart.add')),
+        'Unsaved',
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('settings.tab.branding')));
+      await tester.pumpAndSettle();
+      expect(find.byType(BrandingPage), findsOneWidget);
+      await tester.tap(find.byKey(const Key('settings.tab.translations')));
+      await tester.pumpAndSettle();
+      expect(find.text('Unsaved'), findsOneWidget);
+      expect(find.text('cart.add'), findsWidgets); // search o
+      expect(loads(), hasLength(2)); // bn ar en, ekbar
+    },
+  );
 }
