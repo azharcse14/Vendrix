@@ -24,7 +24,7 @@ final class StaffLoaded extends StaffState {
 }
 
 /// `/staff` (owner, 11.7 item 11): create, role/active, reset.
-class StaffCubit extends Cubit<StaffState> with SafeEmit {
+class StaffCubit extends Cubit<StaffState> with SafeEmit, LatestLoad {
   final StaffRepository repo;
   StaffCubit(this.repo) : super(StaffLoading());
 
@@ -35,19 +35,17 @@ class StaffCubit extends Cubit<StaffState> with SafeEmit {
     await _load(page);
   }
 
-  Future<void> _load(int page) async {
-    try {
-      emit(StaffLoaded(await repo.staff(page: page > 1 ? page : null)));
-    } on ApiError catch (e) {
-      emit(StaffFailed(e));
-    }
-  }
+  Future<void> _load(int page) => latest(
+    () async => StaffLoaded(await repo.staff(page: page > 1 ? page : null)),
+    StaffFailed.new,
+  );
 
   /// Kaj er uttor (temporary password ba null); kaj er bhul hole null ar state e error. Porer list load fail holeo
   /// uttor ferot (temporary password ar paoa jay na).
   Future<T?> _run<T>(Future<T> Function() action) async {
     final s = state;
     if (s is! StaffLoaded || s.busy) return null;
+    dropLoads();
     emit(StaffLoaded(s.page, busy: true));
     final T r;
     try {

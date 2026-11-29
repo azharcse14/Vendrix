@@ -24,26 +24,31 @@ final class ZonesLoaded extends ZonesState {
 }
 
 /// `/zones` (owner/admin, 11.7 item 13 vi): list, notun, edit (delete na, `is_active`).
-class ZonesCubit extends Cubit<ZonesState> with SafeEmit {
+class ZonesCubit extends Cubit<ZonesState> with SafeEmit, LatestLoad {
   final AdminZoneRepository repo;
   ZonesCubit(this.repo) : super(ZonesLoading());
 
   Future<void> load([int page = 1]) async {
-    try {
-      emit(ZonesLoaded(await repo.zones(page: page > 1 ? page : null)));
-    } on ApiError catch (e) {
-      emit(ZonesFailed(e));
-    }
+    final s = state;
+    // kaj cholar majhe page bodol busy muche dito (kaj duibar)
+    if (s is ZonesLoaded && s.busy) return;
+    await _load(page);
   }
+
+  Future<void> _load(int page) => latest(
+    () async => ZonesLoaded(await repo.zones(page: page > 1 ? page : null)),
+    ZonesFailed.new,
+  );
 
   /// [id] null = notun; tarpor oi page abar load.
   Future<void> save(int? id, Map<String, Object?> body) async {
     final s = state;
     if (s is! ZonesLoaded || s.busy) return;
+    dropLoads();
     emit(ZonesLoaded(s.page, busy: true));
     try {
       await (id == null ? repo.create(body) : repo.update(id, body));
-      await load(s.page.page);
+      await _load(s.page.page);
     } on ApiError catch (e) {
       emit(ZonesLoaded(s.page, error: e));
     }

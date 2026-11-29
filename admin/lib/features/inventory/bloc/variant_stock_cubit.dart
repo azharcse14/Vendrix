@@ -30,7 +30,8 @@ final class VariantStockLoaded extends VariantStockState {
 }
 
 /// `/inventory/:variantId` (8.12, 11.7 item 2): batch, movement, stock entry (batch), komano (adjust/wastage).
-class VariantStockCubit extends Cubit<VariantStockState> with SafeEmit {
+class VariantStockCubit extends Cubit<VariantStockState>
+    with SafeEmit, LatestLoad {
   final InventoryRepository repo;
   final int variantId;
   int _batchPage = 1, _movementPage = 1;
@@ -46,28 +47,21 @@ class VariantStockCubit extends Cubit<VariantStockState> with SafeEmit {
     await _load();
   }
 
-  Future<void> _load() async {
-    try {
-      emit(
-        VariantStockLoaded(
-          await repo.batches(
-            variantId,
-            page: _batchPage > 1 ? _batchPage : null,
-          ),
-          await repo.movements(
-            variantId: variantId,
-            page: _movementPage > 1 ? _movementPage : null,
-          ),
-        ),
-      );
-    } on ApiError catch (e) {
-      emit(VariantStockFailed(e));
-    }
-  }
+  Future<void> _load() => latest(
+    () async => VariantStockLoaded(
+      await repo.batches(variantId, page: _batchPage > 1 ? _batchPage : null),
+      await repo.movements(
+        variantId: variantId,
+        page: _movementPage > 1 ? _movementPage : null,
+      ),
+    ),
+    VariantStockFailed.new,
+  );
 
   Future<void> _run(Future<void> Function() action) async {
     final s = state;
     if (s is! VariantStockLoaded || s.busy) return;
+    dropLoads();
     emit(VariantStockLoaded(s.batches, s.movements, busy: true));
     try {
       await action();

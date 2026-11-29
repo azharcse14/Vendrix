@@ -28,7 +28,7 @@ final class ShipmentsFailed extends ShipmentsState {
 }
 
 /// `/shipments` (11.1, 11.7 item 5): shipment banano, delivered, parcel ferot, booking bhul.
-class ShipmentsCubit extends Cubit<ShipmentsState> with SafeEmit {
+class ShipmentsCubit extends Cubit<ShipmentsState> with SafeEmit, LatestLoad {
   final AdminOrderRepository repo;
   ShipmentsCubit(this.repo) : super(ShipmentsLoading());
 
@@ -43,16 +43,18 @@ class ShipmentsCubit extends Cubit<ShipmentsState> with SafeEmit {
   }
 
   Future<void> load() async {
-    try {
-      emit(await _fetch());
-    } on ApiError catch (e) {
-      emit(ShipmentsFailed(e));
-    }
+    final s = state;
+    // kaj cholar majhe pull-to-refresh busy muche dito (shipment duibar)
+    if (s is ShipmentsLoaded && s.busy) return;
+    await _load();
   }
+
+  Future<void> _load() => latest(_fetch, ShipmentsFailed.new);
 
   Future<void> _run(Future<void> Function() action) async {
     final s = state;
     if (s is! ShipmentsLoaded || s.busy) return;
+    dropLoads();
     emit(ShipmentsLoaded(s.toShip, s.onTheWay, busy: true));
     try {
       await action();
@@ -60,7 +62,7 @@ class ShipmentsCubit extends Cubit<ShipmentsState> with SafeEmit {
       return emit(ShipmentsLoaded(s.toShip, s.onTheWay, error: e));
     }
     // kaj hoye geche: refetch fail e Failed (abar load); purono data dekhale staff abar dito
-    await load();
+    await _load();
   }
 
   /// Shipment banano (`packed → shipped`); khali tracking pathano hoy na.

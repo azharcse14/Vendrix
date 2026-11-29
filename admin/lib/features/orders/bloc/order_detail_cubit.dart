@@ -104,7 +104,8 @@ class OrderDetailCubit extends Cubit<OrderDetailState> with SafeEmit {
     void fail(Object e) {
       final s = state;
       if (e is ApiError && s is OrderDetailLoaded) {
-        emit(OrderDetailLoaded(s.order, error: e));
+        // cholti kaj er busy thake, na hole button abar chalu
+        emit(OrderDetailLoaded(s.order, busy: s.busy, error: e));
       }
     }
 

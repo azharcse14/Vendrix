@@ -24,26 +24,31 @@ final class CouponsLoaded extends CouponsState {
 }
 
 /// `/coupons` (owner/admin, 11.7 item 13 v): list, notun, edit, active (delete na).
-class CouponsCubit extends Cubit<CouponsState> with SafeEmit {
+class CouponsCubit extends Cubit<CouponsState> with SafeEmit, LatestLoad {
   final AdminCouponRepository repo;
   CouponsCubit(this.repo) : super(CouponsLoading());
 
   Future<void> load([int page = 1]) async {
-    try {
-      emit(CouponsLoaded(await repo.coupons(page: page > 1 ? page : null)));
-    } on ApiError catch (e) {
-      emit(CouponsFailed(e));
-    }
+    final s = state;
+    // kaj cholar majhe page bodol busy muche dito (kaj duibar)
+    if (s is CouponsLoaded && s.busy) return;
+    await _load(page);
   }
+
+  Future<void> _load(int page) => latest(
+    () async => CouponsLoaded(await repo.coupons(page: page > 1 ? page : null)),
+    CouponsFailed.new,
+  );
 
   /// [id] null = notun; tarpor oi page abar load.
   Future<void> save(int? id, Map<String, Object?> body) async {
     final s = state;
     if (s is! CouponsLoaded || s.busy) return;
+    dropLoads();
     emit(CouponsLoaded(s.page, busy: true));
     try {
       await (id == null ? repo.create(body) : repo.update(id, body));
-      await load(s.page.page);
+      await _load(s.page.page);
     } on ApiError catch (e) {
       emit(CouponsLoaded(s.page, error: e));
     }
