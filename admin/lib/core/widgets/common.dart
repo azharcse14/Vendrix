@@ -74,6 +74,26 @@ class PageBar extends StatelessWidget {
   );
 }
 
+// Khali = chobi na dekhiye icon (local e `https://img.localhost:8443`, website er IMAGE_BASE_URL er moto).
+const _imageBase = String.fromEnvironment('IMAGE_BASE_URL');
+
+/// Storage key er chobi.
+class StorageImage extends StatelessWidget {
+  final String storageKey;
+  const StorageImage(this.storageKey, {super.key});
+
+  @override
+  Widget build(BuildContext context) => _imageBase.isEmpty
+      ? const Icon(Icons.image_outlined)
+      : Image.network(
+          '$_imageBase/$storageKey',
+          fit: BoxFit.cover,
+          // <img> element: CORS ar CSP connect-src chhara (img-src e img domain)
+          webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+          errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
+        );
+}
+
 /// Page er upore kaj er bhul (data thake).
 class ErrorLine extends StatelessWidget {
   final String text;

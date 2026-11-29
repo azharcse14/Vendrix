@@ -20,6 +20,7 @@ const menuRoutes = [
   '/customers',
   '/staff',
   '/audit',
+  '/settings',
 ];
 
 const _icons = {
@@ -35,6 +36,7 @@ const _icons = {
   '/customers': Icons.people_outline,
   '/staff': Icons.badge_outlined,
   '/audit': Icons.history,
+  '/settings': Icons.settings_outlined,
 };
 
 String _label(BuildContext context, String r) =>

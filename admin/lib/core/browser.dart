@@ -1,3 +1,25 @@
+import 'package:shared/shared.dart' show ApiError;
+
+/// [openTab] e [url] er link khola. Popup block ba link er bhul [failed] e ekbar: block hole link er bhul sheta
+/// ke dhake na. Tap er bhetore dakte hobe.
+void openLink(
+  void Function(Future<String> url) openTab,
+  Future<String> url,
+  void Function(ApiError e) failed,
+) {
+  var blocked = false;
+  url.catchError((Object e) {
+    if (!blocked && e is ApiError) failed(e);
+    return '';
+  });
+  try {
+    openTab(url);
+  } on ApiError catch (e) {
+    blocked = true;
+    failed(e);
+  }
+}
+
 /// Bechhe neya file (bytes, naam).
 typedef PickedFile = ({List<int> bytes, String name});
 

@@ -1,6 +1,7 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/browser.dart';
 import '../../../core/safe_emit.dart';
 
 /// Order detail er obostha.
@@ -100,26 +101,14 @@ class OrderDetailCubit extends Cubit<OrderDetailState> with SafeEmit {
 
   /// Packing slip ba invoice notun tab e (11.6).
   void print(String kind) {
-    final url = repo.printLink(kind, orderIds: [id]).then((r) => r.url);
-    void fail(Object e) {
+    openLink(openTab, repo.printLink(kind, orderIds: [id]).then((r) => r.url), (
+      e,
+    ) {
       final s = state;
-      if (e is ApiError && s is OrderDetailLoaded) {
+      if (s is OrderDetailLoaded) {
         // cholti kaj er busy thake, na hole button abar chalu
         emit(OrderDetailLoaded(s.order, busy: s.busy, error: e));
       }
-    }
-
-    // popup block (`openTab` throw) hole link er bhul sheta ke dhake na
-    var blocked = false;
-    url.catchError((Object e) {
-      if (!blocked) fail(e);
-      return '';
     });
-    try {
-      openTab(url);
-    } on ApiError catch (e) {
-      blocked = true;
-      fail(e);
-    }
   }
 }

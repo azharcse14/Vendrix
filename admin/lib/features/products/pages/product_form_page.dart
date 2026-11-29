@@ -15,9 +15,6 @@ const units = ['piece', 'kg', 'gram', 'litre', 'ml', 'dozen', 'pack'];
 
 final _slug = RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$');
 
-// Khali = chobi na dekhiye icon (local e `https://img.localhost:8443`, website er IMAGE_BASE_URL er moto).
-const _imageBase = String.fromEnvironment('IMAGE_BASE_URL');
-
 /// `/products/new`, `/products/:id`: product form, save er por variant ar chobi. SEO/attributes ekhon na (M7b.md).
 class ProductFormPage extends StatelessWidget {
   const ProductFormPage({super.key});
@@ -292,16 +289,7 @@ class _Images extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             leading: SizedBox.square(
               dimension: 48,
-              child: _imageBase.isEmpty
-                  ? const Icon(Icons.image_outlined)
-                  : Image.network(
-                      '$_imageBase/${img.storageKey}',
-                      fit: BoxFit.cover,
-                      // <img> element: CORS ar CSP connect-src chhara (img-src e img domain)
-                      webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-                      errorBuilder: (_, _, _) =>
-                          const Icon(Icons.broken_image_outlined),
-                    ),
+              child: StorageImage(img.storageKey),
             ),
             title: Text(context.text(img.alt)),
             subtitle: Text('${img.width}×${img.height}'),

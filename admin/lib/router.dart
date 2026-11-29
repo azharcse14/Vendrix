@@ -43,6 +43,10 @@ import 'features/packing/bloc/pack_cubit.dart';
 import 'features/packing/bloc/pick_list_cubit.dart';
 import 'features/packing/pages/pack_page.dart';
 import 'features/packing/pages/packing_page.dart';
+import 'features/settings/bloc/settings_cubit.dart';
+import 'features/settings/pages/branding_page.dart';
+import 'features/settings/pages/language_page.dart';
+import 'features/settings/widgets/settings_shell.dart';
 import 'features/shipments/bloc/shipments_cubit.dart';
 import 'features/shipments/pages/shipments_page.dart';
 import 'features/staff/bloc/staff_cubit.dart';
@@ -81,7 +85,7 @@ int _id(GoRouterState s, String name) =>
     int.tryParse(s.pathParameters[name]!) ?? 0; // 0 → API 404
 
 /// 11.1 er route (ekhon login, dashboard, order, packing, shipment, product, category, inventory, coupon, zone,
-/// customer, staff, audit; settings M8 e, review M9 e, money M11 e). Screen er bloc
+/// customer, staff, audit, settings (branding, bhasha); review M9 e, money M11 e). Screen er bloc
 /// route e `BlocProvider(create:)` (getIt shudhu ekhane ar di.dart e, 11.3).
 GoRouter buildRouter(AuthBloc auth) => GoRouter(
   refreshListenable: GoRouterRefreshStream(auth.stream),
@@ -243,6 +247,27 @@ GoRouter buildRouter(AuthBloc auth) => GoRouter(
             create: (_) => AuditCubit(getIt())..load(),
             child: const AuditPage(),
           ),
+        ),
+        GoRoute(path: '/settings', redirect: (_, _) => '/settings/branding'),
+        // draft er cubit tab er upore: tab bodlale save na kora lekha thake
+        // ponytail: settings er baire gele lekha jay (product form er moto); dorkar hole leave confirm
+        ShellRoute(
+          builder: (_, state, child) => BlocProvider(
+            create: (_) =>
+                SettingsCubit(getIt(), getIt(), getIt<Browser>().openTab)
+                  ..load(),
+            child: SettingsShell(location: state.uri.path, child: child),
+          ),
+          routes: [
+            GoRoute(
+              path: '/settings/branding',
+              builder: (_, _) => const BrandingPage(),
+            ),
+            GoRoute(
+              path: '/settings/language',
+              builder: (_, _) => const LanguagePage(),
+            ),
+          ],
         ),
       ],
     ),

@@ -33,7 +33,11 @@ void registerServices(ApiClient api, Browser browser) => getIt
   ..registerSingleton(AdminZoneRepository(api))
   ..registerSingleton(AdminCouponRepository(api))
   ..registerSingleton(AdminCustomerRepository(api))
-  ..registerSingleton(AuditRepository(api));
+  ..registerSingleton(AuditRepository(api))
+  ..registerSingleton(AdminSettingsRepository(api))
+  ..registerSingleton(AdminTranslationRepository(api))
+  ..registerSingleton(AdminCredentialRepository(api))
+  ..registerSingleton(AdminUploadRepository(api));
 
 final _browser = Browser(
   openTab: (url) {
