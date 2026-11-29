@@ -19,7 +19,9 @@ proshno, kon milestone er age lagbe shoho; uttor pele 16.1 ba design e likhe ekh
 
 ## Porer kaj
 
-29 November 2026: parallel agent cholche (M12 A2/A4/A3 infra lane). User browser e kichu chalate baron korechen. Notun session e age `git status`/`git log` dekhe adhkhechra kaj milao; commit na hoya `infra/`, `scripts/`, `M12.md` infra lane er; agent shesh na kora porjonto ar keu hat dibe na.
+29 November 2026: parallel agent cholche (M8 step 9 shared Dart; M8 backend security review (read-only); M12 A3 `deploy.yml`). User browser e kichu chalate baron korechen. Notun session e age `git status`/`git log` dekhe adhkhechra kaj milao; commit na hoya `packages/shared` step 9 er, `.github/`, `M12.md` M12 er.
+
+M12 infra lane: A2, A4 shesh (local proman), A3 er `deploy.sh` shesh. M12 step 0 design e tulte hobe (design writer faka hole): 13.4 (web `ExecStart`, hardening, memory), 13.5 (`migrate.env`, `deploy.env`, `backup.env`), 13.6, 13.7, M12.md er D1–D7 er 16.1 row, README version; A11 e dekha: API ar web ek-i user `shop` (website theke API secret porar jhuki, anuman); backup fail e alert nai (A5/A6).
 
 1. **M8 step 9** ([M8](milestones/M8.md) step 9 ar "Step 0"; shared Dart, 7.7, 9.2, 11.8): `packages/shared` e admin settings model (ochena key harabe na), settings/history/preview token/translation/credential/upload repository (`api/admin_repositories.dart`; shape [store-settings](features/store-settings.md), [credentials](features/credentials.md), [media](features/media.md)), `themePresets` (Go er sathe mil, test), font list, baki `error.*` key; age test (`packages/shared/test/`); doc `api-client.md`, `theme.md`, `l10n.md`. Tarpor step 8, admin 10–16, review (17: `security-reviewer` upload ar credential shoho). Infra lane `infra/`, `scripts/` shudhu ([M12](milestones/M12.md); commit `git commit -- <path>`).
 2. **M9** ([M9](milestones/M9.md)) → **M10** ([M10](milestones/M10.md)) → **M11** ([M11](milestones/M11.md)) → **M12** baki ([M12](milestones/M12.md)). Main e ana ei kram e; backend parallel (worktree) shudhu user merge korle, na hole serial. Design step serial (`README.md`, 16.1 e ek shomoy ek writer); admin kaj serial; ek shomoy ekta `make check`/`-race`. Porer milestone er age: test, `make check`, reviewer high 0 (16.1 v1.53).
@@ -72,6 +74,7 @@ Khola, MVP block kore na (16.1): MV er age vendor_owner er prepaid cancel ar ven
 
 ## Session log
 
+- 29 November 2026: M12 A2, A4 (local proman), A3 er `deploy.sh`: `41b9232`, `7a8ac0b`, `75fffd9`, doc `24509f3`; `scripts/ops-test.sh` OrbStack Ubuntu 24.04 e 234 ok (agent er report); asol server proman blocked (M12.md).
 - 29 November 2026: M8 step 7 shesh: credential API (`GET /api/admin/credentials`, `PUT /api/admin/credentials/{provider}`, porar helper `shop.Credential`, `serve` e `CREDENTIALS_KEY`); design `c82ce54` (v1.59 audit, alert, `{}`; advisor), test `a7f2da9` (age fail); quick-check (DB shoho) green, credential/settings test `-race -count=3` pass. Porer step 9.
 - 29 November 2026: M8 step 6 shesh: `POST /api/admin/uploads` (product chobir ek-i semaphore ar re-encode), category `image_key` shop prefix check; design `e2dcb1d` (v1.58 upload audit er entity, advisor), test `b9973f9` (age fail), code `ca5d0f3`; quick-check (DB shoho) green, upload test `-race -count=3` pass. Porer step 7.
 - 29 November 2026: M8 step 5 shesh: admin translation API (`GET`/`PUT`/`DELETE /api/admin/translations`, `sms.*` placeholder ar unit shima), design `7baafd2` (v1.57 audit er akar, advisor), test `1be72e2` (age fail), code `019f47b`; quick-check (DB shoho) green, translation test `-race -count=3` pass. Porer step 6.
@@ -86,4 +89,3 @@ Khola, MVP block kore na (16.1): MV er age vendor_owner er prepaid cancel ar ven
 - 25 November 2026: M8 step 1 shesh: `shop.ValidateSettings`, `shop.ContrastWarnings` (test age `b826275`), [store-settings](features/store-settings.md) shuru. Porer step 2.
 - 25 November 2026: M8 step 0 shesh (design v1.54: 7.7 shape, 9.2 validation, 8.16 `sms.*`, 11.8, 16.1; M12 A1 er 13.3/13.5 milano); advisor er bodol M8.md "Step 0" e; code bodol nai. Porer M8 step 1.
 - 25 November 2026: M12 A1 (infra lane) shesh, local proman: `3733afe` (production Caddy domain/cert env, HSTS, `nosniff`, admin `no-cache`, `scripts/caddy-test.sh` shob ok); baki: CI te `caddy-test.sh` nai, 13.3/13.5 doc milano, server proman user er. Usage limit e (resets 20:30) M8 step 0 theme chhilo, abar cholche (uncommitted design 05, 11, 13).
-- 25 November 2026: M7b step 9 shesh (`make check` HEAD `51ae951` green, jana Mac fail chhara), Report lekha; Safari step 3, 5, 7 blocked (screen locked), M7b cholche. Porer M8 design step 0.
