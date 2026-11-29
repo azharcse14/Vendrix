@@ -34,6 +34,10 @@ class SettingsText extends StatelessWidget {
   final String label;
   final String? locale;
   final int maxLines;
+
+  /// Server er age form er nijer bhul, ar field er bhetorer chobi (rong er swatch).
+  final String? error;
+  final Widget? prefix;
   const SettingsText(
     this.s,
     this.path,
@@ -41,6 +45,8 @@ class SettingsText extends StatelessWidget {
     super.key,
     this.locale,
     this.maxLines = 1,
+    this.error,
+    this.prefix,
   });
 
   @override
@@ -57,8 +63,9 @@ class SettingsText extends StatelessWidget {
           labelText: locale == null
               ? name
               : '$name (${context.t('admin.locale.$locale')})',
-          errorText: _fieldError(context, s, path),
+          errorText: error ?? _fieldError(context, s, path),
           errorMaxLines: 2,
+          prefixIcon: prefix,
         ),
         onChanged: (v) => context.read<SettingsCubit>().set(path, v.trim()),
       ),

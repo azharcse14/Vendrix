@@ -46,6 +46,7 @@ import 'features/packing/pages/packing_page.dart';
 import 'features/settings/bloc/settings_cubit.dart';
 import 'features/settings/pages/branding_page.dart';
 import 'features/settings/pages/language_page.dart';
+import 'features/settings/pages/theme_page.dart';
 import 'features/settings/widgets/settings_shell.dart';
 import 'features/shipments/bloc/shipments_cubit.dart';
 import 'features/shipments/pages/shipments_page.dart';
@@ -85,7 +86,7 @@ int _id(GoRouterState s, String name) =>
     int.tryParse(s.pathParameters[name]!) ?? 0; // 0 → API 404
 
 /// 11.1 er route (ekhon login, dashboard, order, packing, shipment, product, category, inventory, coupon, zone,
-/// customer, staff, audit, settings (branding, bhasha); review M9 e, money M11 e). Screen er bloc
+/// customer, staff, audit, settings (branding, theme, bhasha); review M9 e, money M11 e). Screen er bloc
 /// route e `BlocProvider(create:)` (getIt shudhu ekhane ar di.dart e, 11.3).
 GoRouter buildRouter(AuthBloc auth) => GoRouter(
   refreshListenable: GoRouterRefreshStream(auth.stream),
@@ -262,6 +263,10 @@ GoRouter buildRouter(AuthBloc auth) => GoRouter(
             GoRoute(
               path: '/settings/branding',
               builder: (_, _) => const BrandingPage(),
+            ),
+            GoRoute(
+              path: '/settings/theme',
+              builder: (_, _) => const ThemePage(),
             ),
             GoRoute(
               path: '/settings/language',

@@ -1,10 +1,10 @@
 # Admin app (Flutter web)
 
-Design: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7 item 1, 2, 4–12, 13 ii, v–ix, 14, 11.8 item 1–3, 7, 12, 2.3, 4.5, 7.7, 9.2, 9.7, 9.8, 13.3 · Milestone: M7b, M8 · Code: `admin/`
+Design: 9.3, 9.4, 9.6, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7 item 1, 2, 4–12, 13 ii, v–ix, 14, 11.8 item 1–3, 7, 10, 12, 2.3, 4.5, 7.7, 9.2, 9.7, 9.8, 13.3 · Milestone: M7b, M8 · Code: `admin/`
 
 ## Ki kore
 
-Staff browser e admin khole (`admin.<domain>`, local e `https://admin.localhost:8443`): shop ID, email ar password diye login, TOTP ba recovery code; prothom login ba reset er por password bodol, authenticator app e TOTP setup ar 10 ta recovery code ekbar dekhe. Tarpor dashboard (ajker count, tap e oi list), order list/detail (confirm, cancel, pack, undo, note, call, print), packing (pick list, ojon diye pack, ojon beshi hole customer er raji note) ar shipment (carrier, tracking, delivered, parcel ferot); phone e 360px e chole (11.5). Product (form, variant, chobi upload/kram/delete), category tree, inventory (variant khoja, low stock, stock entry batch, komano wastage/adjust, batch ar movement) ar staff (notun, role, active, reset; temporary password ekbar). Order detail e item kom/bad (edit) ar parcel ferot (return, restock bechhe). Coupon (notun, edit, active; bebohar hole code/dhoron/man lock), delivery zone (notun, edit, inactive), customer (khoja, detail e shesh 50 order, phone block/unblock, block list) ar audit log (filter, before/after JSON): owner/admin. Store settings (M8; ekhon branding, social, SEO, logo/favicon/OG chobi ar website er bhasha: draft save, preview, publish): owner/admin. Bhasha bn/en bodlano jay. Role onujayi route lukano; suraksha backend e (11.2).
+Staff browser e admin khole (`admin.<domain>`, local e `https://admin.localhost:8443`): shop ID, email ar password diye login, TOTP ba recovery code; prothom login ba reset er por password bodol, authenticator app e TOTP setup ar 10 ta recovery code ekbar dekhe. Tarpor dashboard (ajker count, tap e oi list), order list/detail (confirm, cancel, pack, undo, note, call, print), packing (pick list, ojon diye pack, ojon beshi hole customer er raji note) ar shipment (carrier, tracking, delivered, parcel ferot); phone e 360px e chole (11.5). Product (form, variant, chobi upload/kram/delete), category tree, inventory (variant khoja, low stock, stock entry batch, komano wastage/adjust, batch ar movement) ar staff (notun, role, active, reset; temporary password ekbar). Order detail e item kom/bad (edit) ar parcel ferot (return, restock bechhe). Coupon (notun, edit, active; bebohar hole code/dhoron/man lock), delivery zone (notun, edit, inactive), customer (khoja, detail e shesh 50 order, phone block/unblock, block list) ar audit log (filter, before/after JSON): owner/admin. Store settings (M8; ekhon branding, social, SEO, logo/favicon/OG chobi, theme (preset, rong, font, kona, live namuna) ar website er bhasha: draft save, preview, publish): owner/admin. Bhasha bn/en bodlano jay. Role onujayi route lukano; suraksha backend e (11.2).
 
 ## Kivabe kaj kore
 
@@ -20,7 +20,7 @@ Staff browser e admin khole (`admin.<domain>`, local e `https://admin.localhost:
    - `LogoutRequested` → `logout` → `Unauthenticated`. `Authenticated` obosthay `401` chhara onno bhul (`500`, network) e `Authenticated(staff, error)` thake ar `AppShell` snackbar (`admin.logout_failed`) dekhay: server er session chalu, tai login page dekhale shared PC te porer jon oi session e dhukto. `SetupRequired` ar `SessionCheckFailed` o (server session thakte pare) ekoi: oi dhap-i (secret, recovery code shoho) error shoho thake. TOTP theke ferot (session nai) shob shomoy `Unauthenticated`.
 4. `lib/router.dart` → `buildRouter(AuthBloc)`: `refreshListenable: GoRouterRefreshStream(auth.stream)`, `redirect` = `authRedirect(state, matchedLocation)`: session check fail → `/login/session`, setup → `/login/setup`, TOTP → `/login/totp`, login chhara → `/login`, login hoye `/login*` → `/`, `canOpen` na hole `/`. Ochena route `errorBuilder`.
 5. `lib/core/permissions.dart` → `StaffPermissions.canOpen` (`StaffProfile` er extension): route er prothom bhag → 11.2 er role.
-6. `lib/core/theme/theme_cubit.dart` → `ThemeCubit`: `buildTheme(deriveTokens(organicColors))` (9.7, shared er organic preset; selected chip ar rail indicator `tint`); font `NotoSans` + fallback `NotoSansBengali` (`assets/fonts`, OFL).
+6. `lib/core/theme/theme_cubit.dart` → `ThemeCubit`: `buildTheme(deriveTokens(organicColors))` (9.7, shared er organic preset; selected chip ar rail indicator `tint`); font `NotoSans`, fallback `NotoSansBengali` (`assets/fonts`, OFL). `buildTheme` e `headingFont`, `bodyFont`, `radius` dewa jay (ekhon shudhu theme editor er namuna dey; app er nijer theme e shop er theme step 15 e).
 7. `lib/core/l10n/locale_cubit.dart` → `LocaleCubit` (`bn` default, memory te), `context.t(key)` = shared er `Translator` (`error.*`) + `admin.*` (`bn.dart`, `en.dart`); `context.errorText(ApiError)` = `error.<code>`; `context.date`, `context.dateTime` (history, note, movement, audit), `context.day` (API er `YYYY-MM-DD`), `context.plural` (`key.one`/`.other`). Tarikh field er hint `admin.date_hint`.
 8. Page: `features/auth/pages/login_page.dart`, `totp_page.dart`, `setup_page.dart`, `session_page.dart` (`AuthCard` widget; setup er tin dhapei ar session page e `logoutButton`).
 9. `di.dart` → `registerServices` (`ApiClient`, `Browser`, repository); client `SessionClient` e mora (M8: `AdminSettingsRepository`, `AdminTranslationRepository`, `AdminCredentialRepository`, `AdminUploadRepository` o): login er porer kono API `401` → `AuthBloc` e `SessionExpired` → `Unauthenticated(error.session_expired)` → router `/login` (shudhu `Authenticated` state e; login/TOTP er 401 nijer handler e). `getIt` `core/locator.dart` e (router `package:web` chhara compile hoy, test VM e).
@@ -48,7 +48,10 @@ Staff browser e admin khole (`admin.<domain>`, local e `https://admin.localhost:
     - `publish` (confirm er por) ar `preview` (`openLink`, `POST /settings/preview-token` er url notun tab e) shudhu `dirty` na hole: duitai server er draft dekhe.
     - `400 validation_failed`: `fields` er dotted path wala field er niche `admin.field.<code>`, ar toolbar e path shoho (onno tab er field o; 5 ta porjonto).
     - `upload(path, file)` (`ImageKeyField`: logo, favicon, OG; `Browser.pickFile`) → `POST /uploads` → key draft e, save na kora porjonto draft e jay na; muchle `null`. Upload er bhul (`fields.file`, `413` → `too_large`) oi path er field e.
-    - Page: `BrandingPage` (naam, tagline, logo, favicon, jogajog, DBID/BFSA, social, SEO, `noindex`), `LanguagePage` (`bn` bondho kora jay na; `en` bondho korle default `bn`; `bangla_digits`). Duitai `SettingsView` (loading, bhul, toolbar, form).
+    - Page: `BrandingPage` (naam, tagline, logo, favicon, jogajog, DBID/BFSA, social, SEO, `noindex`), `LanguagePage` (`bn` bondho kora jay na; `en` bondho korle default `bn`; `bangla_digits`). Shob page `SettingsView` (loading, bhul, toolbar, form).
+    - **Theme** (`/settings/theme`, `ThemePage`; 11.4, [theme.md](theme.md)): preset chip → `SettingsCubit.applyPreset` (preset, 5 rong, font, radius; `revision` barhe tai field notun man dekhay; bachai kora ta abar tap = reset). 5 rong er hex field ar swatch; bhul ba adhkhechra lekha draft e jay (server `400` dey), field e `#RRGGBB` er lekha, kintu namuna ar warning `SettingsReady.colors` (ager thik rong) theke. Heading ar body font dropdown (protita nijer font e Bangla sample), radius slider 0–24. Namuna (`ThemePreview`: header, hero, product card, button) `buildTheme(deriveTokens(colors))` e, 360 ba 960 px (mobile/desktop toggle), click hoy na. Chowra screen (≥ 900px) e bame control, dane namuna; na hole niche.
+    - Contrast warning toolbar e ek lekha e (shob tab e): load ar `theme` er bodole `contrastWarnings` diye sathe sathe, save er por server er ta (ekoi hishab).
+    - Font: `loadThemeFonts` editor khulle `assets/theme_fonts/` theke `FontLoader` diye (ekbar; `pubspec` er `fonts:` e na).
 
 ## Code er map
 
@@ -62,7 +65,7 @@ Ei kram e poro:
 | `admin/lib/core/auth/auth_bloc.dart` → `AuthBloc` | Login, TOTP, setup, logout |
 | `admin/lib/router.dart` → `buildRouter`, `authRedirect`, `GoRouterRefreshStream` | Route ar guard |
 | `admin/lib/core/permissions.dart` → `canOpen` | 11.2 role → route |
-| `admin/lib/core/theme/theme_cubit.dart` → `buildTheme` | Token → `ThemeData` |
+| `admin/lib/core/theme/theme_cubit.dart` → `buildTheme`, `loadThemeFonts`, `fontFamilyOf` | Token → `ThemeData`, theme er font |
 | `admin/lib/core/l10n/` → `LocaleCubit`, `L10n.t` | Bhasha, `admin.*` lekha |
 | `admin/lib/features/auth/` | Login, TOTP, setup, session check page |
 | `admin/lib/core/auth/session_client.dart` → `SessionClient` | Screen er `401` → `SessionExpired` |
@@ -83,7 +86,7 @@ Ei kram e poro:
 | `admin/lib/features/customers/` → `CustomersCubit`, `CustomerDetailCubit` | Customer, block |
 | `admin/lib/features/audit/` → `AuditCubit`, `AuditPage` | Audit log |
 | `admin/lib/core/widgets/common.dart` → `confirmDialog`, `PageBar`, `ErrorLine`, `StorageImage`, `takaInput`, `validDate` | Confirm, page, kaj er bhul, storage key er chobi, taka/din form |
-| `admin/lib/features/settings/` → `SettingsCubit`, `SettingsShell`, `SettingsView`, `SettingsText`, `ImageKeyField`, `BrandingPage`, `LanguagePage` | Settings er draft form, tab, branding, bhasha (M8) |
+| `admin/lib/features/settings/` → `SettingsCubit`, `SettingsShell`, `SettingsView`, `SettingsText`, `ImageKeyField`, `BrandingPage`, `ThemePage`, `ThemePreview`, `LanguagePage` | Settings er draft form, tab, branding, theme editor, bhasha (M8) |
 | `admin/web/index.html`, `manifest.json`, `favicon.png`, `icons/` | Tab er title "Vendrix Admin", organic rong er icon |
 | `scripts/admin.sh`, `make admin` | Release build (`--no-web-resources-cdn`, same-origin) |
 | `infra/caddy/Caddyfile.local` → `admin.localhost` | `admin/build/web` + `/api` → `LOCAL_API`, CSP |
@@ -145,6 +148,12 @@ Ei kram e poro:
 | Upload: key draft e, muchle `null`, pick bondho e POST na, bhul oi field e (11.8 item 7) | `SettingsCubit.upload`, `ImageKeyField` | `settings_test.dart` → `upload $path: key draft e, save e jay; muchle null`, `upload: pick bondho hole POST na`, `upload $name: oi field er niche karon, draft bodlay na` |
 | `bn` shob shomoy chalu, default chalu bhashar moddhe, digit toggle (9.2 item 3, 11.8 item 12) | `LanguagePage` | `settings_test.dart` → `bhasha: bn bondho kora jay na; en bondho korle default bn; digit toggle`, `bhasha: en abar chalu kore default en` |
 | Tab bodlale ek cubit (ek GET, lekha thake); settings owner/admin; 360/1280px bn/en overflow nai (11.2, 11.5) | `buildRouter`, `SettingsShell` | `admin/test/router_test.dart` → `settings: ek cubit, tab bodlale save na kora lekha thake`; `settings_test.dart` → `${page.runtimeType} ${w.toInt()}px $l: overflow nai` |
+| Rong bodlalei contrast warning ar namuna (save chhara); load e o; adhkhechra hex e ager thik rong ar field e bhul; `theme` chhara purono draft (9.3, 11.4) | `SettingsCubit` (`colors`, `warnings`), `ThemePage` | `admin/test/features/settings/theme_editor_test.dart` → `rong bodlalei warning ar preview (save chhara); thik rong e muche (9.3)`, `load kora draft er kharap rong e shurutei warning`, `adhkhechra hex: field e bhul, preview ar warning e ager thik rong`, `swatch field er rong dekhay`, `theme block chhara purono draft: crash nai`, `server er field bhul oi rong er niche (7.7)` |
+| Preset 5 rong, font, radius bhore; abar bachle reset (9.4) | `SettingsCubit.applyPreset` | `theme_editor_test.dart` → `preset: 5 rong, font, radius bhore; field notun man dekhay; abar bachle reset (9.4)` |
+| 6 font er dropdown Bangla sample shoho; radius 0–24; mobile/desktop toggle (save er poreo); namuna te dokaner naam (9.6, 9.7, 11.4) | `ThemePage`, `ThemePreview` | `theme_editor_test.dart` → `font dropdown: 6 font, nijer font e Bangla sample; preview e heading/body (9.6, 9.7)`, `radius slider 0-24: int man, preview er card (9.2)`, `mobile/desktop toggle; save er poreo thake (11.4)`, `preview e dokaner naam` |
+| Shop er heading/body font ar radius `ThemeData` te; font na dile NotoSans (9.7) | `buildTheme` | `admin/test/core/theme_test.dart` → `shop er heading font, body font ar radius (9.7)`, `font na dile admin er NotoSans` |
+| Theme font editor khulle load (asole register), bhul e abar cheshta ar lekha; `fonts:` e na, OFL shoho (11.8 item 10) | `loadThemeFonts`, `pubspec.yaml` | `theme_test.dart` → `loadThemeFonts: asset na thakle bhul, abar cheshtay load`, `font asset pubspec er fonts: e na, OFL shoho (11.8 item 10)`; `theme_editor_test.dart` → `font load fail hole lekha (preview e fallback font)` |
+| Theme page 360/1280px bn/en, shob warning shoho overflow nai (11.5) | `ThemePage`, `SettingsView` | `theme_editor_test.dart` → `theme page ${w.toInt()}px $l: overflow nai (11.5)` |
 | Rong token theke, Bangla lekha shudhu `core/l10n/bn.dart` e (Rule 4, 11.7 item 10) | `buildTheme`, `l10n/` | `scripts/check-rules.sh` |
 
 ## Data
@@ -160,6 +169,7 @@ Nai (API: [auth.md](auth.md); session cookie `__Host-asid`, Dart e ba localStora
 - Kaj safol, porer GET fail: screen load er bhul e jay (`ErrorRetry`, abar load); purono data thake na, tai stock/note/shipment duibar hoy na. Staff create/reset er temporary password tobu dekhay.
 - Kaj cholar majhe page bodol, khoja, tab ba pull-to-refresh: kichu load hoy na (khoja r lekha kaj safol hole porer load e lage); kaj er ager chaoa page er uttor fele dey, kaj bhul hole ager page-i thake.
 - Settings e onno admin save korle (`409`): lekha thake, save/publish bondho; reload korle nijer save na kora bodol jay (confirm).
+- Theme font load fail: editor e lekha (`admin.theme.font_failed`), namuna fallback font e; website preview thik dekhay. Page abar khulle notun cheshta.
 - Font e na thaka glyph: CanvasKit `fonts.gstatic.com` chay, CSP atkay (tofu); tai Latin (Noto Sans) ar Bangla (Noto Sans Bengali) duitai asset.
 
 ## Bodlanor age mone rakho
@@ -185,6 +195,7 @@ Nai (API: [auth.md](auth.md); session cookie `__Host-asid`, Dart e ba localStora
 - **List e "aro dekhao" na keno, page keno?** API OFFSET paging; notun order ele row shore jay, "aro" te duplicate.
 
 - **Settings er baire gele save na kora lekha thake keno na?** Cubit `/settings/*` er; product form er motoi. Leave confirm dorkar hole pore.
+- **Namuna r website ki hubohu ek?** Rong token ek (`deriveTokens`); layout choto namuna, ar `Noto Sans Bengali` er Latin okkhor admin e Noto Sans er. Asol chehara "Preview website" button e (save er por).
 - **Shop ID keno lage?** Admin domain e shop nai; login body te shop slug (8.3). Build e `SHOP_SLUG` dile field age theke bhora.
 - **QR code nai keno?** Package na; secret copy kore authenticator app e "manual key" diye dewa jay.
 - **Login er por ager URL e ferot jay na keno?** Ekhon shob somoy `/`; dorkar hole `from` parameter pore.

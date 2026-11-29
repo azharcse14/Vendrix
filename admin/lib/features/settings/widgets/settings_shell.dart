@@ -4,7 +4,11 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/locale_cubit.dart';
 
 /// Settings er tab er route, kram e; lekha `admin.settings.tab.<naam>`.
-const settingsRoutes = ['/settings/branding', '/settings/language'];
+const settingsRoutes = [
+  '/settings/branding',
+  '/settings/theme',
+  '/settings/language',
+];
 
 /// `/settings/*` er gora: upore tab, niche page (draft er cubit router e, shob tab er jonno ek).
 class SettingsShell extends StatelessWidget {

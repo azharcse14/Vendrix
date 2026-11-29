@@ -23,10 +23,15 @@ final class SettingsReady extends SettingsState {
   final String updatedAt;
   final int version;
 
-  /// Server er draft boshle (load, save er normalize) barhe: field gulo notun man niye abar bane.
+  /// Server er draft (load, save er normalize) ba preset boshle barhe: field gulo notun man niye abar bane.
   final int revision;
   final bool dirty, busy;
   final ApiError? error;
+
+  /// Theme preview er 5 rong: draft er thik hex; adhkhechra ba na thakle ager thik man.
+  final Map<String, String> colors;
+
+  /// [colors] er contrast (9.3); save er por server er ta (ekoi hishab).
   final List<ContrastWarning> warnings;
   final String? notice;
   SettingsReady(
@@ -34,6 +39,7 @@ final class SettingsReady extends SettingsState {
     this.updatedAt,
     this.version, {
     required this.revision,
+    required this.colors,
     this.dirty = false,
     this.busy = false,
     this.error,
@@ -61,18 +67,33 @@ final class SettingsReady extends SettingsState {
     ApiError? error,
     List<ContrastWarning>? warnings,
     String? notice,
-  }) => SettingsReady(
-    draft ?? this.draft,
-    updatedAt ?? this.updatedAt,
-    version ?? this.version,
-    revision: revision ?? this.revision,
-    dirty: dirty ?? this.dirty,
-    busy: busy,
-    error: error,
-    warnings: warnings ?? this.warnings,
-    notice: notice,
-  );
+  }) {
+    final next = draft == null ? colors : _colors(draft, colors);
+    return SettingsReady(
+      draft ?? this.draft,
+      updatedAt ?? this.updatedAt,
+      version ?? this.version,
+      revision: revision ?? this.revision,
+      colors: next,
+      dirty: dirty ?? this.dirty,
+      busy: busy,
+      error: error,
+      warnings: warnings ?? (draft == null ? this.warnings : _contrast(next)),
+      notice: notice,
+    );
+  }
 }
+
+Map<String, String> _colors(SettingsDocument d, Map<String, String> last) => {
+  for (final k in colorKeys)
+    k: switch (d.value('theme.colors.$k')) {
+      final String v when isHexColor(v) => v,
+      _ => last[k]!,
+    },
+};
+
+List<ContrastWarning> _contrast(Map<String, String> colors) =>
+    contrastWarnings(deriveTokens(colors));
 
 /// `/settings/*` er draft form (11.8 item 1–3): shob tab ek cubit, tai tab bodlale lekha thake; save puro document.
 class SettingsCubit extends Cubit<SettingsState> with SafeEmit {
@@ -90,8 +111,16 @@ class SettingsCubit extends Cubit<SettingsState> with SafeEmit {
     emit(SettingsLoading());
     try {
       final s = await repo.settings();
+      final colors = _colors(s.draft, organicColors);
       emit(
-        SettingsReady(s.draft, s.updatedAt, s.version, revision: ++_revision),
+        SettingsReady(
+          s.draft,
+          s.updatedAt,
+          s.version,
+          revision: ++_revision,
+          colors: colors,
+          warnings: _contrast(colors),
+        ),
       );
     } on ApiError catch (e) {
       emit(SettingsFailed(e));
@@ -99,12 +128,35 @@ class SettingsCubit extends Cubit<SettingsState> with SafeEmit {
   }
 
   /// Dotted [path] e [value] (null = muche). Cholti kaj ar bhul thake.
-  void set(String path, Object? value) {
+  void set(String path, Object? value) =>
+      _edit((d) => d.withValue(path, value));
+
+  /// 9.4: preset 5 rong, font ar radius bhore; field gulo notun man niye abar bane (revision).
+  void applyPreset(String name) {
+    final p = themePresets[name]!;
+    _edit(
+      (d) => d
+          .withValue('theme.preset', name)
+          .withValue('theme.colors', <String, dynamic>{...p.colors})
+          .withValue('theme.fonts', <String, dynamic>{
+            'heading': p.headingFont,
+            'body': p.bodyFont,
+          })
+          .withValue('theme.radius', p.radius),
+      revision: ++_revision,
+    );
+  }
+
+  void _edit(
+    SettingsDocument Function(SettingsDocument) change, {
+    int? revision,
+  }) {
     final s = state;
     if (s is! SettingsReady) return;
     emit(
       s._with(
-        draft: s.draft.withValue(path, value),
+        draft: change(s.draft),
+        revision: revision,
         dirty: true,
         busy: s.busy,
         error: s.error,
@@ -139,7 +191,7 @@ class SettingsCubit extends Cubit<SettingsState> with SafeEmit {
         revision: same ? ++_revision : null,
         updatedAt: r.updatedAt,
         dirty: !same,
-        warnings: r.warnings,
+        warnings: same ? r.warnings : null,
         notice: 'admin.settings.saved',
       ),
     );

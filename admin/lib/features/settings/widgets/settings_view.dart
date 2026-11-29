@@ -95,9 +95,10 @@ class _Toolbar extends StatelessWidget {
           if (s.dirty) Text(context.t('admin.settings.unsaved')),
           if (s.notice != null)
             Text(context.t(s.notice!, {'n': context.count(s.version)})),
-          for (final w in s.warnings)
+          // ek lekha e: protiti jora alada line e hole phone e toolbar screen dhake
+          if (s.warnings.isNotEmpty)
             Text(
-              '${context.t('theme.low_contrast')} (${w.foreground} / ${w.background})',
+              '${context.t('theme.low_contrast')} (${[for (final w in s.warnings) '${w.foreground} / ${w.background}'].join(', ')})',
             ),
           if (error != null) ...[
             ErrorLine(context.errorText(error)),

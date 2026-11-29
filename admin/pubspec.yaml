@@ -29,6 +29,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # theme editor er font: `fonts:` e na, FontLoader diye (11.8 item 10)
+  assets:
+    - assets/theme_fonts/
   fonts:
     - family: NotoSans
       fonts:

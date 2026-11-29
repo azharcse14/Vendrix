@@ -5,7 +5,7 @@ final _hex = RegExp(r'^#[0-9A-Fa-f]{6}$');
 /// Admin er 5 rong (9.4): settings `theme.colors` er key.
 const colorKeys = ['primary', 'accent', 'tint', 'text', 'background'];
 
-/// `organic` preset er 5 rong (9.4); admin er theme (11.7 item 10, shop er theme M8 e).
+/// `organic` preset er 5 rong (9.4); admin er nijer theme (11.7 item 10).
 const organicColors = {
   'primary': '#1F5A32',
   'accent': '#F2C230',
@@ -57,6 +57,9 @@ const themePresets = {
     radius: 10,
   ),
 };
+
+/// `#RRGGBB` string; admin form adhkhechra lekha [deriveTokens] e dewar age dekhe.
+bool isHexColor(Object? v) => v is String && _hex.hasMatch(v);
 
 List<int> _rgb(String hex) {
   if (!_hex.hasMatch(hex)) throw ArgumentError.value(hex, 'hex');

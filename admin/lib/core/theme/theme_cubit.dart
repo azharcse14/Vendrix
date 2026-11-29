@@ -1,17 +1,68 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared/shared.dart';
 
-// `#RRGGBB` (deriveTokens) → opaque Color.
-Color _color(String hex) =>
+/// `#RRGGBB` (deriveTokens) → opaque Color.
+Color hexColor(String hex) =>
     Color(int.parse('FF${hex.substring(1)}', radix: 16));
 
-// Latin NotoSans, Bangla okkhor fallback e NotoSansBengali (duitai asset; CanvasKit CDN theke font na ane).
-const _fallback = ['NotoSansBengali'];
+// Latin NotoSans, Bangla okkhor NotoSansBengali (duitai asset; CanvasKit CDN theke font na ane).
+const _fallback = ['NotoSans', 'NotoSansBengali'];
 
-/// 9.7: token theke `ThemeData`. Font asset (11.7 item 10), shop er font M8 e.
-ThemeData buildTheme(Map<String, String> tokens, {double radius = 14}) {
-  final t = tokens.map((k, v) => MapEntry(k, _color(v)));
+/// 9.6 er font naam → asset family. `NotoSansBengali` pubspec er `fonts:` e age thekei.
+String fontFamilyOf(String name) => name.replaceAll(' ', '');
+
+// Ek file wala gulo variable font (`wght` axis e Regular theke Bold); Tiro Bangla r shudhu 400 (9.6).
+const _fontFiles = {
+  'HindSiliguri': ['HindSiliguri-Regular', 'HindSiliguri-Bold'],
+  'BalooDa2': ['BalooDa2'],
+  'TiroBangla': ['TiroBangla-Regular'],
+  'NotoSerifBengali': ['NotoSerifBengali'],
+  'AnekBangla': ['AnekBangla'],
+};
+
+Future<void>? _fonts;
+
+/// Theme editor er font. `pubspec` er `fonts:` e na, jate admin er prothom load bhari na hoy (11.8 item 10);
+/// ekbar-i load, bhul hole porer dake abar.
+Future<void> loadThemeFonts([AssetBundle? bundle]) =>
+    _fonts ??= _load(bundle ?? rootBundle).onError<Object>((e, st) {
+      _fonts = null;
+      Error.throwWithStackTrace(e, st);
+    });
+
+Future<void> _load(AssetBundle bundle) => Future.wait([
+  for (final MapEntry(key: family, value: files) in _fontFiles.entries)
+    _loadFamily(bundle, family, files),
+]);
+
+Future<void> _loadFamily(
+  AssetBundle bundle,
+  String family,
+  List<String> files,
+) async {
+  final loader = FontLoader(family);
+  for (final f in files) {
+    // ek ek kore await: asset SynchronousFuture hole Future.wait khali list dey (font chupchap load hoy na),
+    // ar `FontLoader.load` porer file er bhul dhore na
+    final bytes = await bundle.load('assets/theme_fonts/$f.ttf');
+    loader.addFont(Future.value(bytes));
+  }
+  await loader.load();
+}
+
+/// 9.7: token theke `ThemeData`. Font na dile admin er nijer font.
+ThemeData buildTheme(
+  Map<String, String> tokens, {
+  double radius = 14,
+  String? headingFont,
+  String? bodyFont,
+}) {
+  final t = tokens.map((k, v) => MapEntry(k, hexColor(v)));
+  final heading = headingFont == null
+      ? null
+      : TextStyle(fontFamily: fontFamilyOf(headingFont));
   final shape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(radius),
   );
@@ -31,8 +82,15 @@ ThemeData buildTheme(Map<String, String> tokens, {double radius = 14}) {
       error: t['danger']!,
     ),
     scaffoldBackgroundColor: t['background'],
-    fontFamily: 'NotoSans',
+    fontFamily: fontFamilyOf(bodyFont ?? 'NotoSans'),
     fontFamilyFallback: _fallback,
+    textTheme: TextTheme(
+      displaySmall: heading,
+      headlineLarge: heading,
+      headlineMedium: heading,
+      headlineSmall: heading,
+      titleLarge: heading,
+    ),
     cardTheme: CardThemeData(color: t['surface'], shape: shape),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -46,7 +104,7 @@ ThemeData buildTheme(Map<String, String> tokens, {double radius = 14}) {
   );
 }
 
-/// App er theme (11.3); ekhon organic preset (9.4), shop er theme M8 e.
+/// App er theme (11.3): organic preset (9.4); shop er theme `/api/admin/me` theke ashbe (11.8 item 10).
 class ThemeCubit extends Cubit<ThemeData> {
   ThemeCubit() : super(buildTheme(deriveTokens(organicColors)));
 }
