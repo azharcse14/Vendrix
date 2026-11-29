@@ -1,6 +1,6 @@
 # Vendrix: puro system design ar build plan
 
-Version 1.58, 29 November 2026
+Version 1.59, 29 November 2026
 
 Ei document e ekta Bangladesh-based ecommerce platform er puro design ache: ki banano hobe, kon technology te, database kemon, API kemon, kon niyom mante hobe, ar kon order e banate hobe. Shuru hobe ekta organic food er dokan diye (single store), kintu ekoi code pore fashion, electronics er moto onno business eo chalano jabe. Design emon je pore ekoi code e **marketplace** (ek website e onek seller) ar **multi-tenant** (ek platform e onek alada dokan) chalano jay, kono boro rewrite chhara. Tin ta mode Section 1.6 e.
 
@@ -97,6 +97,7 @@ Niyom er lekha (8.x) ar code e kono parthokko dekhle age doc thik koro, tarpor c
 | 1.42 | 16 November 2026 | 7.1, 8.11, 8.16 (M7a step 5b, Claude er choto decision): `weight_over_limit` er `details` object `{items: [...]}` (7.1 er error format e `details` object; array hole client er parser alada lagto); pack er `reprice` refund e `fulfillment_id`; `sms.total_changed` er `{total}` format (en GSM-7 e `Tk`) |
 | 1.48 | 17 November 2026 | 7.5, 8.19 item 6, 16.1 (M7a step 17 review, Claude decide korche advisor agent er recommendation e, user bodlate paren): `/api/orders/track` er `tracking` Phase 2 e (courier API er sathe), ekhon `null`, tracking code `sms.shipped` e; track `history` shudhu status bodol. 16.1 e duita: staff `adjust` (decided), vendor_owner er prepaid fulfillment cancel e refund (MV er age, khola) |
 | 1.58 | 29 November 2026 | 11.8 item 7, 16.1 (M8 step 6, Claude decide korche advisor agent er recommendation e, user bodlate paren): upload audit e `entity_type` `upload`, `entity_id` NULL, `before` NULL (age shudhu action ar `{storage_key}` chhilo) |
+| 1.59 | 29 November 2026 | 11.8 item 9, 16.1 (M8 step 7, Claude decide (advisor agent), user bodlate paren): `credential.set` audit er `entity_type` `credential`, `entity_id` NULL, `after {provider}`; `alert.security` e `dedupe_key` nai; API `{}` o `400`. Design e `entity_type`, dedupe ar "khali" er mane chhilo na |
 | 1.57 | 29 November 2026 | 11.8 item 8, 16.1 (M8 step 5, Claude decide korche advisor agent er recommendation e, user bodlate paren): translation audit e `entity_type` `translation`, `entity_id` NULL, `before`/`after` `{locale, key, value}` (age shudhu action er naam chhilo) |
 | 1.56 | 29 November 2026 | 8.12, 11.8 item 5, 16.1 (M8 step 3, Claude decide (advisor), user bodlate paren): batch reconcile FIFO kram e (expire batch shoho), open qty er mane, `after.batch_reduced`, movement na; pack variant lock er por `batch_expiry` pore |
 | 1.55 | 29 November 2026 | 11.8 item 2, 16.1 (M8 step 2, Claude decide (advisor), user bodlate paren): `settings.*` audit e puro document na, shudhu `version` ar bodlano block er naam (`changed`); `entity_type` `settings`, `entity_id` shop id. Karon: document boro (policy), audit list boro hoy; purono published `settings_history` te |

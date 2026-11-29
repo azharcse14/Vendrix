@@ -98,6 +98,7 @@
 | M8 step 3: batch reconcile er "purono batch" ar audit er akar (29 November 2026) | Kram: (a) `received_at`; (b) 6.4 FIFO, expire batch shoho. Audit: (a) mot sonkha; (b) variant onujayi; (c) batch onujayi | v1.56, Claude decide (advisor agent) 29 November 2026, user bodlate paren: (b), (b) `after.batch_reduced` `[{variant_id, qty}]` (na komle key nai), movement row na (11.8 item 5) |
 | M8 step 5: translation audit er akar (29 November 2026) | (a) settings er moto `entity_id` shop id, value chhara; (b) `entity_id` NULL, `before`/`after` e `{locale, key, value}` | v1.57, Claude decide (advisor agent) 29 November 2026, user bodlate paren: (b) (11.8 item 8); history table nai, audit-i purono lekha ferot anar jayga |
 | M8 step 6: upload audit er entity (29 November 2026) | (a) `entity_id` NULL; (b) shop id | v1.58, Claude decide (advisor agent) 29 November 2026, user bodlate paren: (a), `entity_type` `upload` (11.8 item 7); upload er kono DB row nai, shop id dile mone hoto shop bodleche |
+| M8 step 7: credential er audit, alert ar faka object (29 November 2026) | Audit: (a) `entity_id` NULL; (b) shop id. Alert: (a) `dedupe_key` nai; (b) dine ekta. `{}`: (a) API `400`; (b) save | v1.59, Claude decide (advisor agent) 29 November 2026, user bodlate paren: tinotai (a), `entity_type` `credential` (11.8 item 9). Dine ekta alert hole ekoi diner porer (hoyto churi kora session er) bodol chapa porto; `{}` kajer secret muche dito; CLI bodlay na |
 
 ### 16.2 Assumption
 
