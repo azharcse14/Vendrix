@@ -19,6 +19,8 @@ proshno, kon milestone er age lagbe shoho; uttor pele 16.1 ba design e likhe ekh
 
 ## Porer kaj
 
+29 November (user: "duitai"): cholche: M8 step 16 er decision (advisor agent, read-only) ar item 2 er review fix (`.github/`, `infra/`, `scripts/caddy-test.sh`). Er por step 16, 17, 19 (item 1). `git push` permission e atkeche: user `! git push origin main` chalaben.
+
 Browser e kichu chalano bondho (user, 29 November). `dart`/`flutter` shudhu `~/fvm/versions/3.47.9/bin` theke: PATH er `flutter` 3.50.0 chalale `admin/pubspec.lock` bodle jay ar `router_test` fail kore. M12 A11 e dekha: API ar web ek-i user `shop`; backup fail e alert nai (A5/A6).
 
 1. **M8 step 16, 17, 19** ([M8](milestones/M8.md)). Age advisor agent e decision, 16.1 e likho: publish confirm; save na kora lekha e leave confirm (`admin/lib/router.dart` `ponytail:`, translation tab o); preview te print page ar draft anar `5xx` (`website/lib/services/render.dart`); server e bn policy lagbe kina; `inventory.expiry_alert_days` er screen. Review er baki thik koro: `admin/lib/features/settings/widgets/settings_view.dart` e contrast/field error e raw key (Rule 4); 11.8 item 10 e variable font file er kotha; `loadThemeFonts()` login e shob font ane. Choto baki: credential page er 360px overflow test nai; admin er `credentialProviders` backend er `providers` er copy (hate milate hoy). Step 16 `feature-doc` (`store-settings.md`, `admin-app.md` er settings list e translation). Step 17: `make check`, `design-reviewer` ar `security-reviewer` step 12–15 e (credential screen).
