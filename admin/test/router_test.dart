@@ -7,11 +7,17 @@ import 'package:admin/core/locator.dart';
 import 'package:admin/features/auth/pages/login_page.dart';
 import 'package:admin/features/auth/pages/totp_page.dart';
 import 'package:admin/features/dashboard/pages/dashboard_page.dart';
+import 'package:admin/features/settings/pages/branding_page.dart';
+import 'package:admin/features/settings/pages/language_page.dart';
 import 'package:admin/router.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared/shared.dart';
+
+import 'features/settings/settings_fixture.dart';
+import 'helpers.dart' show FakeApi, json;
 
 StaffProfile profile(String role) => StaffProfile.fromJson({
   'name': 'N',
@@ -53,6 +59,9 @@ void main() {
       (staff, '/coupons', '/'), // role nai → dashboard (11.2)
       (staff, '/orders', null),
       (owner, '/nai', '/'),
+      (owner, '/settings/language', null),
+      (staff, '/settings/branding', '/'), // 11.2: store settings owner/admin
+      (staff, '/settings', '/'),
     ];
     for (final (s, loc, want) in cases) {
       test('${s.runtimeType} $loc → $want', () {
@@ -99,5 +108,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DashboardPage), findsOneWidget);
     expect(router.state.matchedLocation, '/');
+  });
+
+  testWidgets('settings: ek cubit, tab bodlale save na kora lekha thake', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final api = FakeApi({
+      'GET /api/admin/me': [
+        json(200, {
+          'name': 'N',
+          'email': 'n@example.com',
+          'role': 'owner',
+          'vendor_id': null,
+        }),
+      ],
+      'GET /api/admin/settings': [json(200, settingsJson())],
+    });
+    getIt
+      ..registerSingleton(DashboardRepository(api.client))
+      ..registerSingleton(api.settings)
+      ..registerSingleton(api.uploads)
+      ..registerSingleton(
+        Browser(openTab: (_) {}, open: (_) {}, pickFile: () async => null),
+      );
+    addTearDown(getIt.reset);
+    final auth = AuthBloc(AdminAuthRepository(api.client))..add(AuthStarted());
+    await auth.stream.first;
+    final router = buildRouter(auth);
+    await tester.pumpWidget(AdminApp(auth: auth, router: router));
+    await tester.pumpAndSettle();
+
+    router.go('/settings');
+    await tester.pumpAndSettle();
+    expect(router.state.matchedLocation, '/settings/branding');
+    expect(find.byType(BrandingPage), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('settings.branding.name.en')),
+      'Unsaved',
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('settings.tab.language')));
+    await tester.pumpAndSettle();
+    expect(router.state.matchedLocation, '/settings/language');
+    expect(find.byType(LanguagePage), findsOneWidget);
+    await tester.tap(find.byKey(const Key('settings.tab.branding')));
+    await tester.pumpAndSettle();
+    expect(find.text('Unsaved'), findsOneWidget);
+    expect(
+      api.calls.where((c) => c == 'GET /api/admin/settings'),
+      hasLength(1),
+    );
   });
 }

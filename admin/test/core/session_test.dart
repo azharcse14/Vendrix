@@ -120,6 +120,7 @@ void main() {
           '/customers',
           '/staff',
           '/audit',
+          '/settings',
         ],
         <String>[],
       ),
@@ -134,6 +135,7 @@ void main() {
           '/customers',
           '/staff',
           '/audit',
+          '/settings',
         ],
       ),
       (
@@ -147,6 +149,7 @@ void main() {
           '/customers',
           '/staff',
           '/audit',
+          '/settings',
         ],
       ),
     ]) {

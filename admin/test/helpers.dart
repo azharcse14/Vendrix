@@ -63,6 +63,8 @@ class FakeApi {
   AdminCouponRepository get coupons => AdminCouponRepository(client);
   AdminCustomerRepository get customers => AdminCustomerRepository(client);
   AuditRepository get audit => AuditRepository(client);
+  AdminSettingsRepository get settings => AdminSettingsRepository(client);
+  AdminUploadRepository get uploads => AdminUploadRepository(client);
 }
 
 StaffProfile profile(String role) => StaffProfile.fromJson({
