@@ -19,7 +19,7 @@ proshno, kon milestone er age lagbe shoho; uttor pele 16.1 ba design e likhe ekh
 
 ## Porer kaj
 
-29 November (user: "duitai"): cholche: M8 step 16 (decision advisor agent er, 16.1 e likhbe; `admin/`, `docs/design/`, `docs/features/`), item 2 er review fix (`.github/`, `infra/`, `scripts/caddy-test.sh`), step 12–15 er security ar design review (read-only). Er por step 17 (`make check`), 19. `git push` permission e atkeche: user `! git push origin main` chalaben.
+29 November (user: "duitai"): cholche: M8 step 16 (`admin/`, `docs/design/` v1.64 `f48465c`, test `34bf540`) ar item 2 er review fix (`.github/`, `infra/`, `scripts/caddy-test.sh`). Er por ek fix agent: step 12–15 er review (high 0). Medium: (a) `translations_page.dart` er placeholder warning `colorScheme.tertiary` (shop er accent) e pora jay na; (b) kharap rong (`text`=`background`) publish korle admin screen o pora jay na (`theme_cubit.dart`; advisor decision lagbe). Low: credential e submit er por Ctrl/Cmd+Z e secret ferot (`credentials_page.dart`), provider default `sslcommerz` e overwrite confirm nai, `GET /api/admin/me` e `no-store` nai, rollback er field error ekhonkar draft e, history row e "bodlano hoyeche" lekha nai, banner reorder er por error onno banner e, "Default e ferot" confirm chhara, `HomepagePage(getIt())` ar cubit chhara API call (11.3). Tarpor step 17 (`make check`), 19.
 
 Browser e kichu chalano bondho (user, 29 November). `dart`/`flutter` shudhu `~/fvm/versions/3.47.9/bin` theke: PATH er `flutter` 3.50.0 chalale `admin/pubspec.lock` bodle jay ar `router_test` fail kore. M12 A11 e dekha: API ar web ek-i user `shop`; backup fail e alert nai (A5/A6).
 
@@ -77,6 +77,7 @@ Khola, MVP block kore na (16.1): MV er age vendor_owner er prepaid cancel ar ven
 
 ## Session log
 
+- 29 November 2026: M8 step 12–15 er security review (high/medium 0, low 2) ar design review (high 0, medium 2, low 6); step 16 er advisor decision (v1.64). Fix baki.
 - 29 November 2026: parallel agent: M8 step 12–15 (`202c7a3`, `14353e9` `d682e6e` `75e0f82`, `c4e5c4d`, `c2c9309` `1a90933`, backend `dbc27de`), order timeline (`0cbb317`), IP limit test er ghori (`fcfab0c`), M12 step 0 (`235b890`), security (website/admin/deploy: high 0, medium 1) ar design review (step 1–11: high 0, medium 1). Majhe user thamiyechilen; tarpor `pubspec.lock` ferot, `parseCount` fix, quick-check green.
 - 29 November 2026: product page e JS chhara Facebook share link (test `9093f25`, fix `165a2d5`; website 275, shared 181 pass, agent er report).
 - 29 November 2026 (19:2x): M8 step 11 shesh (theme editor, test `59b2079` `c2d6d8d`, code `66f36fa`; admin 311 pass, quick-check green); order timeline `0cbb317` ar IP limit test er ghori `fcfab0c` commit (agent report baki). Cholche: M8 step 12–15, `/api/admin/me` + M12 step 0, product share link, security ar design review (user: shuru hoya kaj shesh korte hobe, notun na).
@@ -91,4 +92,3 @@ Khola, MVP block kore na (16.1): MV er age vendor_owner er prepaid cancel ar ven
 - 29 November 2026: M8 step 3 shesh: `batch_expiry` off → on (publish, rollback) e batch reconcile ar pack er lock age (design `31b418d` v1.56, advisor; test `cb8855c` age fail; code `ef53f95`); quick-check (DB shoho) green, `order` er pack/settings test `-race -count=3` pass. Porer step 4.
 - 29 November 2026: fix 11.3: admin list cubit e kaj cholar majhe load `busy` muche anurodh duibar jete parto; `LatestLoad` (test `5dac8e7`, fix `af36f53`; `flutter test` 258/258, analyze 0).
 - 29 November 2026: admin staff, batch, movement list e paging (test `497de75`, code `a47fc38`; `flutter test` 239/239, analyze 0; inventory list e age thekei chhilo).
-- 29 November 2026: checkout er per-field error lekha (test `fac81e6`, code `f1c2717` `9572895`; website 264, shared 159 pass; browser e dekha hoyni); order timeline API bodol er opekkhay.
