@@ -144,4 +144,17 @@ func TestSettingsIsolationIntegration(t *testing.T) {
 	if got := f.state(f.b.ShopID); got != before {
 		t.Errorf("a er kaje b bodlalo:\n%s\n%s", before, got)
 	}
+
+	// translation (7.7): a er owner b er override dekhe na, muchte ba bodlate pare na.
+	f.noContent(f.b, "PUT", "/api/admin/translations/bn/cart.add", map[string]any{"value": "বি এর লেখা"})
+	before = f.state(f.b.ShopID) + f.translationRows(f.b.ShopID)
+	if code, body := f.call(f.a, "GET", "/api/admin/translations?locale=bn", nil); code != 200 || !strings.Contains(body, `"overrides":{}`) {
+		t.Errorf("a er translation: %d %s", code, body)
+	}
+	f.noContent(f.a, "DELETE", "/api/admin/translations/bn/cart.add", nil)
+	f.noContent(f.a, "PUT", "/api/admin/translations/bn/cart.add", map[string]any{"value": "এ এর লেখা"})
+	f.noContent(f.a, "DELETE", "/api/admin/translations/bn/cart.add", nil)
+	if got := f.state(f.b.ShopID) + f.translationRows(f.b.ShopID); got != before {
+		t.Errorf("a er translation kaje b bodlalo:\n%s\n%s", before, got)
+	}
 }

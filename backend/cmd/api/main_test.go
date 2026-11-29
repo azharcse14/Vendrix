@@ -484,12 +484,15 @@ var adminRoutes = map[string]routeRoles{
 	"GET /api/admin/dashboard":         {roles: allRoles},
 
 	// store settings (11.2, 7.7 v1.54): shudhu owner/admin
-	"GET /api/admin/settings":                {roles: shopAdmin},
-	"PUT /api/admin/settings/draft":          {roles: shopAdmin},
-	"POST /api/admin/settings/publish":       {roles: shopAdmin},
-	"GET /api/admin/settings/history":        {roles: shopAdmin},
-	"POST /api/admin/settings/rollback":      {roles: shopAdmin},
-	"POST /api/admin/settings/preview-token": {roles: shopAdmin},
+	"GET /api/admin/settings":                       {roles: shopAdmin},
+	"PUT /api/admin/settings/draft":                 {roles: shopAdmin},
+	"POST /api/admin/settings/publish":              {roles: shopAdmin},
+	"GET /api/admin/settings/history":               {roles: shopAdmin},
+	"POST /api/admin/settings/rollback":             {roles: shopAdmin},
+	"POST /api/admin/settings/preview-token":        {roles: shopAdmin},
+	"GET /api/admin/translations":                   {roles: shopAdmin},
+	"PUT /api/admin/translations/{locale}/{key}":    {roles: shopAdmin},
+	"DELETE /api/admin/translations/{locale}/{key}": {roles: shopAdmin},
 }
 
 // registeredAdminRoutes: backend er (test chhara) Go source e "METHOD /api/admin/..." pattern gulo. ServeMux

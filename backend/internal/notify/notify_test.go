@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf16"
@@ -72,6 +74,73 @@ func TestSendSMSJob(t *testing.T) {
 		if err := h(context.Background(), jobs.Job{Payload: []byte(p)}); err == nil {
 			t.Errorf("%s: error chai", p)
 		}
+	}
+}
+
+// TestCheckSMS (8.16 v1.54): admin er sms.* override: chhoyta jana key; required placeholder na thakle
+// missing_placeholder, onno {...} invalid; namuna man boshiye otp ≤ 70 unit, baki ≤ 134 ba puro printable ASCII hole
+// ≤ 160, beshi hole too_long. Go er default 18 unit er shop naam e pass kore.
+func TestCheckSMS(t *testing.T) {
+	const shopBn, shopEn = "সবুজবাজার অর্গানিক", "Sobujbazar Organic" // duitai 18 unit
+	keys := []string{"sms.cancelled", "sms.order_confirm", "sms.order_placed", "sms.otp", "sms.shipped", "sms.total_changed"}
+	for locale, shop := range map[string]string{"bn": shopBn, "en": shopEn} {
+		def := SMSDefaults(locale)
+		if got := slices.Sorted(maps.Keys(def)); !slices.Equal(got, keys) {
+			t.Fatalf("%s key: %v", locale, got)
+		}
+		for key, v := range def {
+			if code := CheckSMS(key, locale, v, shop); code != "" {
+				t.Errorf("default %s %s: %s", locale, key, code)
+			}
+		}
+	}
+	if SMSDefaults("bn")["sms.otp"] != otpDefault["bn"] || SMSDefaults("en")["sms.shipped"] != orderDefault["sms.shipped"]["en"] {
+		t.Error("default Go er template na")
+	}
+	x := func(n int) string { return strings.Repeat("x", n) }
+	ka := func(n int) string { return strings.Repeat("ক", n) }
+	for _, c := range []struct{ name, key, value, shop, want string }{
+		{"otp code nai", "sms.otp", "no code", "S", "missing_placeholder"},
+		{"otp {shop}", "sms.otp", "{shop} {code}", "S", "invalid"},
+		{"ochena", "sms.cancelled", "{number} {foo}", "S", "invalid"},
+		{"khali brace", "sms.cancelled", "{number} {}", "S", "invalid"},
+		{"cancelled e link", "sms.cancelled", "{number} {link}", "S", "invalid"},
+		{"shop ichchha", "sms.cancelled", "{number}", "S", ""},
+		{"placed link nai", "sms.order_placed", "{shop} {number}", "S", "missing_placeholder"},
+		{"placed number nai", "sms.order_placed", "{link}", "S", "missing_placeholder"},
+		{"confirm link nai", "sms.order_confirm", "{number}", "S", "missing_placeholder"},
+		{"cancelled number nai", "sms.cancelled", "{shop}", "S", "missing_placeholder"},
+		{"shipped tracking nai", "sms.shipped", "{number} {link}", "S", "missing_placeholder"},
+		{"shipped link nai", "sms.shipped", "{number}{tracking}", "S", "missing_placeholder"},
+		{"total nai", "sms.total_changed", "{number}", "S", "missing_placeholder"},
+		{"total number nai", "sms.total_changed", "{total}", "S", "missing_placeholder"},
+		// otp: 6 digit code; ASCII holeo 70
+		{"otp 70", "sms.otp", "{code}" + x(64), "S", ""},
+		{"otp 71", "sms.otp", "{code}" + x(65), "S", "too_long"},
+		// number 13
+		{"ascii 160", "sms.cancelled", "{number}" + x(147), "S", ""},
+		{"ascii 161", "sms.cancelled", "{number}" + x(148), "S", "too_long"},
+		{"bn 134", "sms.cancelled", "{number}" + ka(121), "S", ""},
+		{"bn 135", "sms.cancelled", "{number}" + ka(122), "S", "too_long"},
+		{"newline GSM na", "sms.cancelled", "{number}\n" + x(121), "S", "too_long"},
+		{"surrogate duita unit", "sms.cancelled", "{number}" + strings.Repeat("😀", 61), "S", "too_long"},
+		// shop er naam gona hoy; Bangla naam hole ASCII template o 134
+		{"shop 147", "sms.cancelled", "{shop}{number}", x(147), ""},
+		{"shop 148", "sms.cancelled", "{shop}{number}", x(148), "too_long"},
+		{"bn shop", "sms.cancelled", "{shop}{number}" + x(104), shopBn, "too_long"},
+		// link 60, tracking 15 (" (12)"), total "Tk 1,23,456.50"/"৳1,23,456.50"
+		{"shipped 160", "sms.shipped", "{number}{link}{tracking}" + x(72), "S", ""},
+		{"shipped 161", "sms.shipped", "{number}{link}{tracking}" + x(73), "S", "too_long"},
+		{"total bn 134", "sms.total_changed", "{number}{total}" + ka(109), "S", ""},
+		{"total bn 135", "sms.total_changed", "{number}{total}" + ka(110), "S", "too_long"},
+	} {
+		if got := CheckSMS(c.key, "bn", c.value, c.shop); got != c.want {
+			t.Errorf("%s: %q, chai %q", c.name, got, c.want)
+		}
+	}
+	// en e total "Tk 1,23,456.50" (14 unit)
+	if a, b := CheckSMS("sms.total_changed", "en", "{number}{total}"+x(133), "S"), CheckSMS("sms.total_changed", "en", "{number}{total}"+x(134), "S"); a != "" || b != "too_long" {
+		t.Errorf("total en: %q %q", a, b)
 	}
 }
 
