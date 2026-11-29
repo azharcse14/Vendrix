@@ -43,7 +43,7 @@ func newAdminFx(t *testing.T) *adminFx {
 		}
 	}
 	mux := http.NewServeMux()
-	NewHandlers(f.d, slog.New(slog.DiscardHandler), previewSecret).AdminRoutes(mux, func(h http.Handler) http.Handler { return h })
+	NewHandlers(f.d, slog.New(slog.DiscardHandler), previewSecret, testKey).AdminRoutes(mux, func(h http.Handler) http.Handler { return h })
 	f.srv = httpx.JSONErrors(mux)
 	return f
 }

@@ -154,10 +154,12 @@ func TestRun(t *testing.T) {
 		"JASPR_INTERNAL_SECRET": strings.Repeat("s", 32), "OTP_SECRET": strings.Repeat("o", 32), "RECOVERY_SECRET": strings.Repeat("r", 32),
 		"CONFIRM_SECRET": strings.Repeat("c", 32), "PRINT_SECRET": strings.Repeat("p", 32), "PREVIEW_SECRET": strings.Repeat("v", 32),
 		"STORAGE": "local", "UPLOAD_DIR": t.TempDir(),
-		"TURNSTILE_SECRET": "1x0000000000000000000000000000000AA", "TOTP_KEY": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="}
+		"TURNSTILE_SECRET": "1x0000000000000000000000000000000AA", "TOTP_KEY": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+		"CREDENTIALS_KEY": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="}
 	lookup := func(k string) (string, bool) { v, ok := env[k]; return v, ok }
 	// config thik, tai error database theke (config er error e na)
-	if err := run(ctx, nil, lookup, nil, &out); err == nil || strings.Contains(err.Error(), "_SECRET") || strings.Contains(err.Error(), "TOTP_KEY") {
+	if err := run(ctx, nil, lookup, nil, &out); err == nil || strings.Contains(err.Error(), "_SECRET") || strings.Contains(err.Error(), "TOTP_KEY") ||
+		strings.Contains(err.Error(), "CREDENTIALS_KEY") {
 		t.Errorf("database chhara serve: %v", err)
 	}
 	for _, args := range [][]string{{"credentials"}, {"credentials", "get"}, {"credentials", "set", "--shop", "x"},
@@ -494,6 +496,10 @@ var adminRoutes = map[string]routeRoles{
 	"PUT /api/admin/translations/{locale}/{key}":    {roles: shopAdmin},
 	"DELETE /api/admin/translations/{locale}/{key}": {roles: shopAdmin},
 	"POST /api/admin/uploads":                       {roles: shopAdmin}, // logo, banner, category er chobi (11.8 item 7)
+
+	// credential (11.2, 11.8 item 9): shudhu owner
+	"GET /api/admin/credentials":            {roles: []string{"owner"}},
+	"PUT /api/admin/credentials/{provider}": {roles: []string{"owner"}},
 }
 
 // registeredAdminRoutes: backend er (test chhara) Go source e "METHOD /api/admin/..." pattern gulo. ServeMux

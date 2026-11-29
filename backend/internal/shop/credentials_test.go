@@ -3,6 +3,7 @@ package shop
 import (
 	"bytes"
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -72,5 +73,68 @@ func TestSetCredentialIntegration(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+}
+
+// TestCredentialReadIntegration (11.8 item 9, 2.2): porar ek-i helper (M10, M12): shop ar provider er row, AAD
+// row er key_version diye; row na thakle ErrNoCredential; onno row er ciphertext, bhul key ba version e error,
+// error e secret na.
+func TestCredentialReadIntegration(t *testing.T) {
+	d := dbtest.New(t)
+	ctx := context.Background()
+	ids := map[string]int64{}
+	for _, slug := range []string{"a", "b"} {
+		var id int64
+		if err := d.QueryRow(`INSERT INTO shops (slug, name, order_prefix) VALUES ($1, '{"en":"x"}', upper($1 || $1)) RETURNING id`, slug).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		ids[slug] = id
+	}
+	const secret = `{"token":"read-marker"}`
+	if err := SetCredential(ctx, d, testKey, "a", "sms", []byte(secret)); err != nil {
+		t.Fatal(err)
+	}
+	read := func(shopID int64, provider string) (string, error) {
+		got, err := Credential(ctx, d, testKey, shopID, provider)
+		return string(got), err
+	}
+	if got, err := read(ids["a"], "sms"); err != nil || got != secret {
+		t.Errorf("read: %q %v", got, err)
+	}
+	for name, c := range map[string]struct {
+		shop     int64
+		provider string
+	}{"onno provider": {ids["a"], "sslcommerz"}, "onno shop": {ids["b"], "sms"}} {
+		if got, err := read(c.shop, c.provider); !errors.Is(err, ErrNoCredential) || got != "" {
+			t.Errorf("%s: %q %v", name, got, err)
+		}
+	}
+	broken := func(name string, shopID int64, key []byte) {
+		t.Helper()
+		got, err := Credential(ctx, d, key, shopID, "sms")
+		if err == nil || errors.Is(err, ErrNoCredential) || got != nil || strings.Contains(err.Error(), "read-marker") {
+			t.Errorf("%s: %q %v", name, got, err)
+		}
+	}
+	broken("bhul key", ids["a"], []byte("fedcba9876543210fedcba9876543210"))
+	if _, err := d.Exec(`INSERT INTO shop_credentials (shop_id, provider, secret_enc, nonce, key_version)
+		SELECT $1, provider, secret_enc, nonce, key_version FROM shop_credentials WHERE shop_id = $2`, ids["b"], ids["a"]); err != nil {
+		t.Fatal(err)
+	}
+	broken("a er ciphertext b er row e", ids["b"], testKey)
+	if _, err := d.Exec(`UPDATE shop_credentials SET key_version = 2 WHERE shop_id = $1`, ids["a"]); err != nil {
+		t.Fatal(err)
+	}
+	broken("version bodla, ciphertext purono", ids["a"], testKey)
+	// rotation er por er row: version 2 er AAD e seal kora; helper const na, row er version ney
+	ct, nonce, err := auth.Seal(testKey, aad(ids["a"], "sms", 2), []byte(secret))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Exec(`UPDATE shop_credentials SET secret_enc = $2, nonce = $3 WHERE shop_id = $1`, ids["a"], ct, nonce); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := read(ids["a"], "sms"); err != nil || got != secret {
+		t.Errorf("version 2: %q %v", got, err)
 	}
 }

@@ -32,7 +32,7 @@ func TestTranslationsIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/translations", NewHandlers(d, slog.New(slog.DiscardHandler), "").Translations)
+	mux.HandleFunc("GET /api/translations", NewHandlers(d, slog.New(slog.DiscardHandler), "", nil).Translations)
 	srv := httpx.ShopFromHost(slog.New(slog.DiscardHandler), NewResolver(d).Resolve)(mux)
 	get := func(host, q string) (int, string) {
 		r := httptest.NewRequest("GET", "/api/translations"+q, nil)

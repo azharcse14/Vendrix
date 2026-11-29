@@ -25,7 +25,7 @@ type settingsAPI struct {
 
 func newSettingsAPI(f *checkoutFx) settingsAPI {
 	mux := http.NewServeMux()
-	shop.NewHandlers(f.d, slog.New(slog.DiscardHandler), "").AdminRoutes(mux, func(h http.Handler) http.Handler { return h })
+	shop.NewHandlers(f.d, slog.New(slog.DiscardHandler), "", nil).AdminRoutes(mux, func(h http.Handler) http.Handler { return h })
 	return settingsAPI{f: f, srv: httpx.JSONErrors(mux), owner: f.staffAs("owner", 0)}
 }
 

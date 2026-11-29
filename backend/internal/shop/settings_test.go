@@ -65,7 +65,7 @@ func TestSettingsIsolationIntegration(t *testing.T) {
 		WHERE shop_id = (SELECT id FROM shops WHERE slug = 'b')`); err != nil {
 		t.Fatal(err)
 	}
-	h := NewHandlers(d, slog.New(slog.DiscardHandler), "")
+	h := NewHandlers(d, slog.New(slog.DiscardHandler), "", testKey)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/settings", h.Settings)
 	mux.HandleFunc("GET /api/settings/version", h.SettingsVersion)
@@ -156,5 +156,28 @@ func TestSettingsIsolationIntegration(t *testing.T) {
 	f.noContent(f.a, "DELETE", "/api/admin/translations/bn/cart.add", nil)
 	if got := f.state(f.b.ShopID) + f.translationRows(f.b.ShopID); got != before {
 		t.Errorf("a er translation kaje b bodlalo:\n%s\n%s", before, got)
+	}
+
+	// credential (11.8 item 9): a er owner b er row list e dekhe na, ekoi provider set korleo b er row bodlay na.
+	f.noContent(f.b, "PUT", "/api/admin/credentials/sms", `{"api_key":"b-key"}`)
+	rows := func(shopID int64) string {
+		return f.str(`SELECT coalesce(jsonb_agg(to_jsonb(c) ORDER BY provider), '[]')::text FROM shop_credentials c WHERE shop_id = $1`, shopID) +
+			f.state(shopID) + f.str(`SELECT count(*)::text FROM jobs WHERE shop_id = $1`, shopID)
+	}
+	before = rows(f.b.ShopID)
+	if code, body := f.call(f.a, "GET", "/api/admin/credentials", nil); code != 200 || body != `{"items":[]}` {
+		t.Errorf("a er credential list: %d %s", code, body)
+	}
+	f.noContent(f.a, "PUT", "/api/admin/credentials/sms", `{"api_key":"a-key"}`)
+	if got := rows(f.b.ShopID); got != before {
+		t.Errorf("a er credential kaje b bodlalo:\n%s\n%s", before, got)
+	}
+	for _, c := range []struct {
+		st   httpx.Staff
+		want string
+	}{{f.a, `{"api_key":"a-key"}`}, {f.b, `{"api_key":"b-key"}`}} {
+		if got, err := Credential(ctx, d, testKey, c.st.ShopID, "sms"); err != nil || string(got) != c.want {
+			t.Errorf("shop %d: %q %v", c.st.ShopID, got, err)
+		}
 	}
 }

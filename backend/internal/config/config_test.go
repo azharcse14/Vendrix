@@ -21,7 +21,7 @@ const totpKey = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
 
 // authEnv: serve er M4 secret (13.5).
 var authEnv = []string{"OTP_SECRET", secret, "TURNSTILE_SECRET", "0x4AAAAAAAreal-turnstile-secret", "TOTP_KEY", totpKey,
-	"RECOVERY_SECRET", secret, "CONFIRM_SECRET", secret, "PRINT_SECRET", secret, "PREVIEW_SECRET", secret,
+	"RECOVERY_SECRET", secret, "CONFIRM_SECRET", secret, "PRINT_SECRET", secret, "PREVIEW_SECRET", secret, "CREDENTIALS_KEY", totpKey,
 	"R2_ACCOUNT_ID", "acc", "R2_BUCKET", "shop-media", "R2_ACCESS_KEY_ID", "KEYID", "R2_SECRET_ACCESS_KEY", "r2-secret"}
 
 func TestLoadServe(t *testing.T) {
@@ -33,7 +33,7 @@ func TestLoadServe(t *testing.T) {
 	if c.Addr != "127.0.0.1:8080" || len(c.AdminOrigins) != 2 || c.AdminOrigins[1] != "https://admin2.tomarshop.com" {
 		t.Errorf("config: %+v", c)
 	}
-	if c.OTPSecret != secret || c.RecoverySecret != secret || c.ConfirmSecret != secret || c.PrintSecret != secret || c.PreviewSecret != secret || len(c.TOTPKey) != 32 || c.TurnstileSecret == "" {
+	if c.OTPSecret != secret || c.RecoverySecret != secret || c.ConfirmSecret != secret || c.PrintSecret != secret || c.PreviewSecret != secret || len(c.TOTPKey) != 32 || len(c.CredentialsKey) != 32 || c.TurnstileSecret == "" {
 		t.Errorf("auth secret: %+v", c)
 	}
 	// local e http://localhost er admin cholbe, ADMIN_ORIGINS chhara-o
@@ -85,6 +85,11 @@ func TestLoadRejects(t *testing.T) {
 		{"PREVIEW_SECRET nai", with("PREVIEW_SECRET", ""), "PREVIEW_SECRET"},
 		{"PREVIEW_SECRET choto", with("PREVIEW_SECRET", "short"), "PREVIEW_SECRET"},
 		{"production e local-only PREVIEW_SECRET", with("PREVIEW_SECRET", "local-only-preview-secret-not-for-prod-01"), "PREVIEW_SECRET env.example"},
+		// v1.54: credential PUT er jonno API server eo (13.5)
+		{"CREDENTIALS_KEY nai", with("CREDENTIALS_KEY", ""), "CREDENTIALS_KEY"},
+		{"CREDENTIALS_KEY base64 na", with("CREDENTIALS_KEY", "pw-secret not base64!"), "CREDENTIALS_KEY"},
+		{"CREDENTIALS_KEY 16 byte", with("CREDENTIALS_KEY", "MDEyMzQ1Njc4OWFiY2RlZg=="), "CREDENTIALS_KEY"},
+		{"production e local-only CREDENTIALS_KEY", with("CREDENTIALS_KEY", "bG9jYWwtb25seS1rZXktbm90LWZvci1wcm9kLTAwMDE="), "CREDENTIALS_KEY env.example"},
 		{"TURNSTILE_SECRET nai", with("TURNSTILE_SECRET", ""), "TURNSTILE_SECRET"},
 		{"TOTP_KEY nai", with("TOTP_KEY", ""), "TOTP_KEY"},
 		{"TOTP_KEY base64 na", with("TOTP_KEY", "pw-secret not base64!"), "TOTP_KEY"},
@@ -211,7 +216,7 @@ func TestRejectExampleSecrets(t *testing.T) {
 		return example(k)
 	}
 	_, err := Load(staging, Serve)
-	for _, k := range []string{"JASPR_INTERNAL_SECRET", "OTP_SECRET", "TOTP_KEY", "RECOVERY_SECRET", "CONFIRM_SECRET", "PRINT_SECRET", "PREVIEW_SECRET", "TURNSTILE_SECRET", "STORAGE"} {
+	for _, k := range []string{"JASPR_INTERNAL_SECRET", "OTP_SECRET", "TOTP_KEY", "RECOVERY_SECRET", "CONFIRM_SECRET", "PRINT_SECRET", "PREVIEW_SECRET", "CREDENTIALS_KEY", "TURNSTILE_SECRET", "STORAGE"} {
 		if err == nil || !strings.Contains(err.Error(), k) {
 			t.Errorf("staging e env.example er %s: %v", k, err)
 		}

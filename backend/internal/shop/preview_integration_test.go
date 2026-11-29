@@ -38,7 +38,7 @@ func TestPreviewTokenIntegration(t *testing.T) {
 		h.AdminRoutes(mux, func(h http.Handler) http.Handler { return h })
 		return httpx.Chain(httpx.JSONErrors(mux), httpx.RequestID, httpx.Log(log, mux), httpx.Recover(log))
 	}
-	srv := serve(NewHandlers(f.d, log, previewSecret))
+	srv := serve(NewHandlers(f.d, log, previewSecret, testKey))
 	do := func(h http.Handler, r *http.Request) *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
@@ -186,12 +186,12 @@ func TestPreviewTokenIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer closed.Close()
-	srv = serve(NewHandlers(closed, log, previewSecret))
+	srv = serve(NewHandlers(closed, log, previewSecret, testKey))
 	logs.Reset()
 	if w := preview("a.com", tokA); w.Code != 500 {
 		t.Errorf("DB bondho: %d %s", w.Code, w.Body)
 	}
-	srv = serve(NewHandlers(f.d, log, previewSecret))
+	srv = serve(NewHandlers(f.d, log, previewSecret, testKey))
 	preview("a.com", tokA)
 	preview("b.com", tokA)
 	got := logs.String()
