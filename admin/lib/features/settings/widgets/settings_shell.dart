@@ -12,6 +12,7 @@ const settingsRoutes = [
   '/settings/theme',
   '/settings/language',
   '/settings/homepage',
+  '/settings/policies',
   '/settings/translations',
   '/settings/credentials',
 ];

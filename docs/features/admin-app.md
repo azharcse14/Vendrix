@@ -53,6 +53,7 @@ Staff browser e admin khole (`admin.<domain>`, local e `https://admin.localhost:
     - Contrast warning toolbar e ek lekha e (shob tab e): load ar `theme` er bodole `contrastWarnings` diye sathe sathe, save er por server er ta (ekoi hishab).
     - **Credential** (`/settings/credentials`, shudhu owner; `SettingsShell` er tab `canOpen` diye): nijer `CredentialsCubit`, write-only ([credentials.md](credentials.md)).
     - **Homepage** (`/settings/homepage`, `HomepagePage`): announcement bn/en; banner (max 10) jog = chobi upload (`SettingsCubit.upload` er `put`), kram, muche fela, alt, link; puro `homepage.banners` list boshe. Featured category/product (protiti max 12, bachai er kram) chip e; product shob page theke.
+    - **Policy** (`/settings/policies`, `PoliciesPage`): paanch policy bn/en plain text; bn khali ba 20,000 rune er beshi hole field er niche bhul (save atkay na, server shima dekhe).
     - **Translation** (`/settings/translations`, `TranslationsPage`): nijer `TranslationsCubit`, draft/publish nai (save korlei live). shared er UI key (`admin.*` bad), `sms.*` (default API er `sms_defaults`) ar override; key ba lekha diye search, bn/en pashapashi (< 600px upor-niche), niche default. Cell proti save (`PUT`) ar override thakle "ডিফল্টে ফেরত" (`DELETE`). UI key er placeholder harale shudhu warning; `sms.*` e server er `400` (`missing_placeholder`, `too_long`) field er niche. Save na kora lekha search e thake, tab bodlale muche jay.
     - Font: `loadThemeFonts` editor khulle `assets/theme_fonts/` theke `FontLoader` diye (ekbar; `pubspec` er `fonts:` e na).
 
@@ -165,6 +166,7 @@ Ei kram e poro:
 | Rong token theke, Bangla lekha shudhu `core/l10n/bn.dart` e (Rule 4, 11.7 item 10) | `buildTheme`, `l10n/` | `scripts/check-rules.sh` |
 | Credential screen owner er, secret pathanor por muche (11.2, 11.8 item 9) | `CredentialsPage`, `SettingsShell` | `admin/test/features/settings/credentials_test.dart` → `submit: object body PUT, lekha muche, list abar`, `credential tab: $role` |
 | Homepage: announcement, banner (chobi chhara hoy na, max 10, kram, na chena key thake), featured max 12 (9.2) | `HomepagePage`, `SettingsCubit.upload` | `admin/test/features/settings/homepage_test.dart` → `announcement, banner er alt ar link save; na chena key thake`, `banner kram ar muche fela: field notun jaygar lekha dekhay`, `banner jog ar chobi bodlano upload diye`, `10 ta banner e jog bondho; server er field error dekha jay`, `featured: shob page er product, bachai er kram, bad dewa`, `12 ta bachai hole baki bondho`, `list load fail: abar cheshta` |
+| Policy: bn lagbe, 20,000 rune, draft e jay, server er bhul field e (9.2, 11.8 item 12) | `PoliciesPage` | `admin/test/features/settings/policies_test.dart` → `paanch policy, bn ar en; draft e jay`, `bn lagbe; en na dileo chole`, `20,000 rune porjonto; UTF-16 unit na, rune gone`, `server er field error` |
 
 ## Data
 
