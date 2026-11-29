@@ -141,3 +141,7 @@ Decision (Claude, advisor agent; user bodlate paren; 10.13 item 3 e puro chhilo 
 4. Quote er bhul e ekoi lekha, focus sore na; quote er uttor shudhu quote field set/clear kore.
 5. Type korle oi field er bhul muche; `role="alert"`, label er baire, dekhano obosthay `aria-describedby`; `#checkout-area-other` id ar `hidden` wrapper div e.
 6. Draft copy (shop owner er review; phone e `error.invalid_phone`): "আপনার নাম লিখুন", "সঠিক ইমেইল লিখুন, অথবা খালি রাখুন", "প্রাপকের নাম লিখুন", "আপনার এলাকার নাম লিখুন", "পুরো ঠিকানা লিখুন (কমপক্ষে {min} অক্ষর)".
+
+### 29 November follow-up 2: order status timeline
+
+Order page e timeline (design v1.61 `f937e1a`, test `7d59cb1`, code `0cbb317`): `GET /api/orders/{token}` e `history [{status, at}]`, `/track` eo; actor, note, fulfillment row na. "Baki (c)" shesh. Jana (design review, medium): delivered/returned order e timeline er shesh dhap "confirmed" thake (16.1, STATUS er proshno). Browser e dekha hoyni.
