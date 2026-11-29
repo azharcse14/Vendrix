@@ -38,6 +38,13 @@ String newIdempotencyKey() {
 /// OTP code 6 ASCII digit (8.2). Khali code e submit hole `otp_code` jay na, Go abar Turnstile chay.
 bool otpCodeOk(String code) => RegExp(r'^[0-9]{6}$').hasMatch(code);
 
+/// `validation_failed` er `fields` key → form er field: quote e `phone`, `district`, `area` (7.5), order e hubohu.
+String checkoutField(String key) =>
+    const {'phone': 'customer.phone', 'district': 'address.district', 'area': 'address.area'}[key] ?? key;
+
+// Quote er body te je field jay; quote er uttor shudhu egulor bhul bosay ba muche.
+const _quoteFields = ['customer.phone', 'address.district', 'address.area', 'coupon_code', 'payment_method'];
+
 /// Ekoi body (hash er field, 8.6 step 1) er retry (network, OTP) e ekoi key; body bodlale notun key.
 class IdempotencyKeys {
   String? _body, _key;
@@ -113,6 +120,11 @@ class _CheckoutFormState extends State<CheckoutForm> {
     });
     final resend = form.querySelector('[data-otp-resend]');
     if (resend != null) web.EventStreamProviders.clickEvent.forTarget(resend).listen((_) => _submit(resend: true));
+    // Customer field bodlate shuru korle tar bhul jay.
+    web.EventStreamProviders.inputEvent.forTarget(form).listen((e) {
+      final name = (e.target as web.Element?)?.getAttribute('name');
+      if (name != null) _clear(name == 'area_other' ? 'address.area' : name);
+    });
     web.EventStreamProviders.submitEvent.forTarget(form).listen((e) {
       e.preventDefault();
       _submit();
@@ -174,12 +186,15 @@ class _CheckoutFormState extends State<CheckoutForm> {
       if (seq != _quoteSeq || q is! Map) return;
       _show(q);
       _problems([for (final p in q['problems'] as List? ?? const []) '$p']);
+      _quoteFields.forEach(_clear);
       _error(null);
     } on ApiError catch (e) {
       if (seq != _quoteSeq) return;
       if (e.status == 401) return web.window.location.assign(loginHref(web.window.location.pathname));
       _problems(const []);
-      _error(e.code);
+      _quoteFields.forEach(_clear);
+      // Quote `change` e ashe, tai focus sorano hoy na.
+      _error(e.code == 'validation_failed' && _invalid(e.fields.keys, focus: false) ? null : e.code);
     }
   }
 
@@ -221,7 +236,7 @@ class _CheckoutFormState extends State<CheckoutForm> {
   Future<void> _submit({bool resend = false}) async {
     if (_busy || _total == null) return;
     _error(null);
-    _invalid(const []);
+    _clear();
     final otpBox = _el('#checkout-otp');
     final otp = otpBox != null && !otpBox.hasAttribute('hidden') && !resend ? _v('otp_code') : null;
     if (otp != null && !otpCodeOk(otp)) {
@@ -265,8 +280,7 @@ class _CheckoutFormState extends State<CheckoutForm> {
           _show(e.details);
           _error(e.code);
         case 'validation_failed':
-          _invalid(e.fields.keys.toList());
-          _error(e.code);
+          if (!_invalid(e.fields.keys)) _error(e.code);
         default:
           _error(e.code);
       }
@@ -276,19 +290,49 @@ class _CheckoutFormState extends State<CheckoutForm> {
     _busy = false;
   }
 
-  // Bhul field e `aria-invalid`, prothom tay focus.
-  void _invalid(List<String> fields) {
-    final old = _form?.querySelectorAll('[aria-invalid]');
-    for (var i = 0; i < (old?.length ?? 0); i++) {
-      (old!.item(i) as web.Element).removeAttribute('aria-invalid');
+  // "Onno area" te asol field `area_other`.
+  web.HTMLElement? _input(String field) {
+    final name = field == 'address.area' && _areaSelect?.value == '' ? 'area_other' : field;
+    return _el('[name="$name"]:not([disabled])') as web.HTMLElement?;
+  }
+
+  // [field] er (null = shob) `aria-invalid` ar bhul er lekha muche.
+  void _clear([String? field]) {
+    final inputs = field == null
+        ? '[aria-invalid]'
+        : '[name="$field"]${field == 'address.area' ? ', [name="area_other"]' : ''}';
+    final marked = _form?.querySelectorAll(inputs);
+    for (var i = 0; i < (marked?.length ?? 0); i++) {
+      (marked!.item(i) as web.Element)
+        ..removeAttribute('aria-invalid')
+        ..removeAttribute('aria-describedby');
     }
-    for (final f in fields.reversed) {
-      if (!RegExp(r'^[a-z_.]+$').hasMatch(f)) continue;
-      final name = f == 'address.area' && _areaSelect?.value == '' ? 'area_other' : f;
-      final el = _el('[name="$name"]:not([disabled])') as web.HTMLElement?;
+    final texts = _form?.querySelectorAll(field == null ? '[data-field-error]' : '[data-field-error="$field"]');
+    for (var i = 0; i < (texts?.length ?? 0); i++) {
+      (texts!.item(i) as web.Element).setAttribute('hidden', '');
+    }
+  }
+
+  // Bhul field e `aria-invalid` ar nijer lekha (10.13 item 3), prothom tay focus. true = protiti field er lekha
+  // dekhano geche, tai general box lage na.
+  bool _invalid(Iterable<String> keys, {bool focus = true}) {
+    var shown = keys.isNotEmpty;
+    for (final key in keys.toList().reversed) {
+      final f = checkoutField(key);
+      final el = RegExp(r'^[a-z_.]+$').hasMatch(f) ? _input(f) : null;
       el?.setAttribute('aria-invalid', 'true');
-      el?.focus();
+      if (focus) el?.focus();
+      // Readonly phone (account er) customer thik korte pare na, tar lekha bibhranti.
+      final text = el == null || el.hasAttribute('readonly') ? null : _el('[data-field-error="$f"]');
+      // Listed area te lekha lukano `#checkout-area-other` er bhetore.
+      if (text == null || text.closest('[hidden]:not([data-field-error])') != null) {
+        shown = false;
+        continue;
+      }
+      text.removeAttribute('hidden');
+      el!.setAttribute('aria-describedby', text.id);
     }
+    return shown;
   }
 
   // Server er render kora lekha; ochena code e `internal`.

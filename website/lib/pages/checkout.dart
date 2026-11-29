@@ -90,20 +90,33 @@ class CheckoutPage extends AsyncStatelessComponent {
 
     // Din server er (8.15); niyom ekhane na.
     String delivery(int? days) => days == null ? '' : site.t('checkout.delivery_time', {'days': site.number(days)});
-    Component field(String text, Component input, {String? id, bool hidden = false}) => label(
+    // [error]: (field, lekha). Lekha lukano, CheckoutForm dekhay (10.13 item 3); label er baire, jate field er naam
+    // (accessible name) na bodlay.
+    Component field(String text, Component input, {(String, String)? error, String? id, bool hidden = false}) => div(
       id: id,
-      classes: 'block space-y-1',
+      classes: 'space-y-1',
       attributes: {if (hidden) 'hidden': ''},
       [
-        span(classes: 'text-sm', [.text(text)]),
-        input,
+        label(classes: 'block space-y-1', [
+          span(classes: 'text-sm', [.text(text)]),
+          input,
+        ]),
+        if (error case (final name, final message))
+          span(
+            id: 'checkout-invalid-${name.replaceAll('.', '-')}',
+            classes: 'block text-sm text-danger',
+            attributes: {'data-field-error': name, 'role': 'alert', 'hidden': ''},
+            [.text(message)],
+          ),
       ],
     );
+    (String, String) badPhone(String name) => (name, site.error('invalid_phone'));
     Component text(
       String name,
       String label, {
       InputType type = InputType.text,
       Map<String, String> attrs = const {},
+      (String, String)? error,
     }) => field(
       label,
       input(
@@ -112,6 +125,7 @@ class CheckoutPage extends AsyncStatelessComponent {
         classes: _input,
         attributes: attrs,
       ),
+      error: error,
     );
     // Numbered section card (plan 5: ek page, step indicator na).
     Component card(int n, String key, List<Component> children, {String? id, bool hidden = false}) => section(
@@ -182,6 +196,7 @@ class CheckoutPage extends AsyncStatelessComponent {
                   classes: _input,
                   attributes: {'autocomplete': 'name', 'maxlength': '100', 'required': ''},
                 ),
+                error: ('customer.name', site.t('checkout.invalid.name')),
               ),
               // Login e account er phone, bodlano jay na (8.19 item 4).
               field(
@@ -193,6 +208,7 @@ class CheckoutPage extends AsyncStatelessComponent {
                   classes: _input,
                   attributes: {...tel, 'required': '', if (me != null) 'readonly': ''},
                 ),
+                error: badPhone('customer.phone'),
               ),
               field(
                 site.t('checkout.email'),
@@ -203,6 +219,7 @@ class CheckoutPage extends AsyncStatelessComponent {
                   classes: _input,
                   attributes: {'autocomplete': 'email', 'maxlength': '254'},
                 ),
+                error: ('customer.email', site.t('checkout.invalid.email')),
               ),
               label(classes: 'flex min-h-11 items-center gap-2', [
                 input(type: InputType.checkbox, name: 'other_recipient', classes: 'size-5'),
@@ -213,8 +230,19 @@ class CheckoutPage extends AsyncStatelessComponent {
                 classes: 'space-y-4',
                 attributes: {'hidden': ''},
                 [
-                  text('recipient.name', site.t('checkout.recipient_name'), attrs: const {'maxlength': '100'}),
-                  text('recipient.phone', site.t('checkout.recipient_phone'), type: InputType.tel, attrs: tel),
+                  text(
+                    'recipient.name',
+                    site.t('checkout.recipient_name'),
+                    attrs: const {'maxlength': '100'},
+                    error: ('recipient.name', site.t('checkout.invalid.recipient_name')),
+                  ),
+                  text(
+                    'recipient.phone',
+                    site.t('checkout.recipient_phone'),
+                    type: InputType.tel,
+                    attrs: tel,
+                    error: badPhone('recipient.phone'),
+                  ),
                 ],
               ),
             ]),
@@ -262,6 +290,7 @@ class CheckoutPage extends AsyncStatelessComponent {
                   classes: _input,
                   attributes: {'maxlength': '100'},
                 ),
+                error: ('address.area', site.t('checkout.invalid.area')),
                 id: 'checkout-area-other',
                 hidden: first == null || first.areas.isNotEmpty,
               ),
@@ -280,6 +309,7 @@ class CheckoutPage extends AsyncStatelessComponent {
                   attributes: {'autocomplete': 'street-address', 'minlength': '5', 'maxlength': '500', 'required': ''},
                   [],
                 ),
+                error: ('address.line', site.t('checkout.invalid.address', {'min': site.number(5)})),
               ),
               field(
                 site.t('checkout.note'),
