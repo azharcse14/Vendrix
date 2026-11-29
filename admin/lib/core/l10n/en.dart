@@ -167,6 +167,7 @@ const messages = {
   'admin.image.up': 'Move up',
   'admin.image.down': 'Move down',
   'admin.image.delete_confirm': 'Delete this photo?',
+  'admin.category.image': 'Category image',
   'admin.category.new': 'New category',
   'admin.category.edit': 'Edit category',
   'admin.category.parent': 'Parent category',

@@ -1,25 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/browser.dart';
 import '../../../core/l10n/locale_cubit.dart';
+import '../../../core/widgets/image_field.dart';
 import '../bloc/categories_cubit.dart';
 
 final _slug = RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$');
 
-/// Category form (7.7): body ba null. Parent list e nije ar nijer child nai (cycle server o atkay). Chobi M8 e.
+/// Category form (7.7): body ba null. Parent list e nije ar nijer child nai (cycle server o atkay).
 Future<Map<String, Object?>?> showCategoryDialog(
   BuildContext context,
   List<AdminCategory> all,
   AdminCategory? cat,
+  Future<String> Function(PickedFile) upload,
 ) => showDialog<Map<String, Object?>>(
   context: context,
-  builder: (_) => _CategoryDialog(all, cat),
+  builder: (_) => _CategoryDialog(all, cat, upload),
 );
 
 class _CategoryDialog extends StatefulWidget {
   final List<AdminCategory> all;
   final AdminCategory? cat;
-  const _CategoryDialog(this.all, this.cat);
+  final Future<String> Function(PickedFile) upload;
+  const _CategoryDialog(this.all, this.cat, this.upload);
 
   @override
   State<_CategoryDialog> createState() => _CategoryDialogState();
@@ -35,6 +40,36 @@ class _CategoryDialogState extends State<_CategoryDialog> {
   );
   late int? _parent = widget.cat?.parentId;
   late var _active = widget.cat?.isActive ?? true;
+  late String? _image = widget.cat?.imageKey;
+  var _uploading = false;
+  ApiError? _imageError;
+
+  Future<void> _upload() async {
+    final f = await context.read<Browser>().pickFile();
+    if (f == null || !mounted) return;
+    setState(() {
+      _uploading = true;
+      _imageError = null;
+    });
+    try {
+      final key = await widget.upload(f);
+      if (mounted) setState(() => _image = key);
+    } on ApiError catch (e) {
+      if (mounted) setState(() => _imageError = e);
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  String? _imageErrorText(BuildContext context) {
+    final e = _imageError;
+    if (e == null) return null;
+    // server `fields.file` e karon dey
+    final reason = e.status == 413 ? 'too_large' : e.fields['file'];
+    return reason == null
+        ? context.errorText(e)
+        : context.t('admin.field.$reason');
+  }
 
   @override
   void dispose() {
@@ -52,6 +87,8 @@ class _CategoryDialogState extends State<_CategoryDialog> {
       'parent_id': _parent,
       'sort_order': parseCount(_sort.text),
       'is_active': _active,
+      // na bodlale pathay na; null = muche fela
+      if (_image != widget.cat?.imageKey) 'image_key': _image,
     });
   }
 
@@ -134,6 +171,18 @@ class _CategoryDialogState extends State<_CategoryDialog> {
                   return n != null && n.abs() <= 2147483647 ? null : badNumber;
                 },
               ),
+              const SizedBox(height: 12),
+              if (_uploading) const LinearProgressIndicator(),
+              ImagePickField(
+                path: 'image_key',
+                label: context.t('admin.category.image'),
+                imageKey: _image,
+                error: _imageErrorText(context),
+                onUpload: _uploading ? null : _upload,
+                onRemove: _uploading
+                    ? null
+                    : () => setState(() => _image = null),
+              ),
               SwitchListTile(
                 key: const Key('category.active'),
                 contentPadding: EdgeInsets.zero,
@@ -152,7 +201,8 @@ class _CategoryDialogState extends State<_CategoryDialog> {
         ),
         FilledButton(
           key: const Key('category.save'),
-          onPressed: _submit,
+          // upload er majhe save korle chobi harato
+          onPressed: _uploading ? null : _submit,
           child: Text(context.t('admin.save')),
         ),
       ],

@@ -185,7 +185,7 @@ GoRouter buildRouter(AuthBloc auth) => GoRouter(
         GoRoute(
           path: '/categories',
           builder: (_, _) => BlocProvider(
-            create: (_) => CategoriesCubit(getIt())..load(),
+            create: (_) => CategoriesCubit(getIt(), getIt())..load(),
             child: const CategoriesPage(),
           ),
         ),

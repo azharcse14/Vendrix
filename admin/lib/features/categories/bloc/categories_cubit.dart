@@ -1,6 +1,7 @@
 import 'package:bloc/bloc.dart';
 import 'package:shared/shared.dart';
 
+import '../../../core/browser.dart';
 import '../../../core/safe_emit.dart';
 
 /// Tree er ek line: category ar gobhirota (root 0).
@@ -64,7 +65,11 @@ final class CategoriesLoaded extends CategoriesState {
 /// `/categories` (11.1, 7.7): tree, notun, edit, delete.
 class CategoriesCubit extends Cubit<CategoriesState> with SafeEmit {
   final AdminCatalogRepository repo;
-  CategoriesCubit(this.repo) : super(CategoriesLoading());
+  final AdminUploadRepository uploads;
+  CategoriesCubit(this.repo, this.uploads) : super(CategoriesLoading());
+
+  /// Dialog er chobi: key; category save na kora porjonto jore na. Bhul dialog dekhay.
+  Future<String> upload(PickedFile f) => uploads.upload(f.bytes, f.name);
 
   Future<void> load() async {
     try {

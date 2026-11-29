@@ -167,6 +167,7 @@ const messages = {
   'admin.image.up': 'উপরে নিন',
   'admin.image.down': 'নিচে নিন',
   'admin.image.delete_confirm': 'ছবিটি মুছবেন?',
+  'admin.category.image': 'ক্যাটাগরির ছবি',
   'admin.category.new': 'নতুন ক্যাটাগরি',
   'admin.category.edit': 'ক্যাটাগরি বদলান',
   'admin.category.parent': 'উপরের ক্যাটাগরি',

@@ -156,9 +156,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('chobi: upload er key body te; muchle null (11.8 item 7)', (
-    tester,
-  ) async {
+  testWidgets('chobi: upload er key body te (11.8 item 7)', (tester) async {
     pickedFile = (bytes: [1, 2, 3], name: 'c.jpg');
     addTearDown(() => pickedFile = null);
     final api = await pump(
@@ -177,13 +175,31 @@ void main() {
       (api.bodies['PATCH /api/admin/categories/1']! as Map)['image_key'],
       'shops/1/uploads/c.jpg',
     );
+  });
+
+  testWidgets('chobi muche fela: image_key null; na dhorle pathay na', (
+    tester,
+  ) async {
+    final withImage = {...cat(1), 'image_key': 'shops/1/uploads/old.jpg'};
+    final api = await pump(
+      tester,
+      extra: {
+        'GET /api/admin/categories': [
+          json(200, [withImage]),
+        ],
+        'PATCH /api/admin/categories/1': [json(200, withImage)],
+      },
+    );
+    Map<dynamic, dynamic> body() =>
+        api.bodies['PATCH /api/admin/categories/1']! as Map;
     await press(tester, 'category.1.edit');
-    await press(tester, 'upload.image_key');
+    await press(tester, 'category.save');
+    expect(body().containsKey('image_key'), isFalse);
+    await press(tester, 'category.1.edit');
     await press(tester, 'upload.image_key.remove');
     await press(tester, 'category.save');
-    final body = api.bodies['PATCH /api/admin/categories/1']! as Map;
-    expect(body.containsKey('image_key'), isTrue);
-    expect(body['image_key'], isNull);
+    expect(body().containsKey('image_key'), isTrue);
+    expect(body()['image_key'], isNull);
   });
 
   testWidgets('chobi upload er bhul dialog e; key bodlay na', (tester) async {

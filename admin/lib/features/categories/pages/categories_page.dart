@@ -18,7 +18,7 @@ class CategoriesPage extends StatelessWidget {
     AdminCategory? cat,
   ) async {
     final c = context.read<CategoriesCubit>();
-    final body = await showCategoryDialog(context, all, cat);
+    final body = await showCategoryDialog(context, all, cat, c.upload);
     if (body != null) await c.save(cat?.id, body);
   }
 
