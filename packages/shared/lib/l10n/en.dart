@@ -43,6 +43,7 @@ const en = {
   'error.vendor_unavailable': 'This seller is not taking orders now',
   'error.coupon_exists': 'A coupon with this code already exists',
   'error.zone_exists': 'This delivery area already exists',
+  'error.settings_conflict': 'Someone else changed the settings, please reload',
   'error.staff_exists': 'A staff member with this email already exists',
   'error.weight_over_limit':
       "Weight is over the limit, add the customer's approval note",

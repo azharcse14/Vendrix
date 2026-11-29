@@ -1,0 +1,110 @@
+package shop
+
+import (
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"net/http"
+
+	"vendrix/backend/internal/audit"
+	"vendrix/backend/internal/httpx"
+)
+
+// AdminRoutes (7.7, 11.8): store settings shudhu owner/admin (11.2); shop shudhu session theke (Rule 3).
+func (h *Handlers) AdminRoutes(mux *http.ServeMux, staff httpx.Middleware) {
+	admin := func(f http.HandlerFunc) http.Handler { return staff(httpx.RequireRole("owner", "admin")(f)) }
+	mux.Handle("GET /api/admin/settings", admin(h.AdminSettings))
+	mux.Handle("PUT /api/admin/settings/draft", admin(h.SaveDraft))
+	mux.Handle("POST /api/admin/settings/publish", admin(h.Publish))
+	mux.Handle("GET /api/admin/settings/history", admin(h.History))
+	mux.Handle("POST /api/admin/settings/rollback", admin(h.Rollback))
+}
+
+// AdminSettings: GET /api/admin/settings.
+func (h *Handlers) AdminSettings(w http.ResponseWriter, r *http.Request) {
+	st, _ := httpx.StaffFrom(r.Context())
+	s, err := readSettings(r.Context(), h.db, st.ShopID)
+	h.reply(w, r, map[string]any{"draft": s.draft, "published": s.published, "version": s.version, "updated_at": stamp(s.updatedAt)}, err)
+}
+
+// SaveDraft: PUT /api/admin/settings/draft {draft, updated_at}.
+func (h *Handlers) SaveDraft(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Draft     json.RawMessage `json:"draft"`
+		UpdatedAt string          `json:"updated_at"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	res, err := saveDraft(r.Context(), h.db, by(r), in.Draft, in.UpdatedAt)
+	h.reply(w, r, res, err)
+}
+
+// Publish: POST /api/admin/settings/publish {updated_at}.
+func (h *Handlers) Publish(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		UpdatedAt string `json:"updated_at"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	res, err := publish(r.Context(), h.db, by(r), in.UpdatedAt)
+	h.reply(w, r, res, err)
+}
+
+// History: GET /api/admin/settings/history.
+func (h *Handlers) History(w http.ResponseWriter, r *http.Request) {
+	st, _ := httpx.StaffFrom(r.Context())
+	items, err := history(r.Context(), h.db, st.ShopID)
+	h.reply(w, r, map[string]any{"items": items}, err)
+}
+
+// Rollback: POST /api/admin/settings/rollback {version, updated_at}.
+func (h *Handlers) Rollback(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Version   int    `json:"version"`
+		UpdatedAt string `json:"updated_at"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	res, err := rollback(r.Context(), h.db, by(r), in.Version, in.UpdatedAt)
+	h.reply(w, r, res, err)
+}
+
+// by: audit er ke (session), kon shop, IP.
+func by(r *http.Request) audit.Entry {
+	st, _ := httpx.StaffFrom(r.Context())
+	return audit.Entry{ShopID: st.ShopID, StaffID: st.ID, IP: httpx.IP(r.Context())}
+}
+
+// decode: body (DisallowUnknownFields); bhul hole 400, boro hole 413 (7.1).
+func decode(w http.ResponseWriter, r *http.Request, v any) bool {
+	err := httpx.DecodeJSON(w, r, v)
+	var tooBig *http.MaxBytesError
+	switch {
+	case errors.As(err, &tooBig):
+		httpx.WriteError(w, r, http.StatusRequestEntityTooLarge, httpx.ErrorBody{Code: "validation_failed"})
+	case err != nil:
+		httpx.WriteError(w, r, http.StatusBadRequest, httpx.ErrorBody{Code: "validation_failed", Fields: map[string]string{"body": "invalid"}})
+	}
+	return err == nil
+}
+
+// reply: admin er response (no-store) ba error.
+func (h *Handlers) reply(w http.ResponseWriter, r *http.Request, v any, err error) {
+	var bad invalidSettings
+	switch {
+	case err == nil:
+		w.Header().Set("Cache-Control", "no-store")
+		httpx.WriteJSON(w, http.StatusOK, v)
+	case errors.Is(err, errConflict):
+		httpx.WriteError(w, r, http.StatusConflict, httpx.ErrorBody{Code: "settings_conflict"})
+	case errors.As(err, &bad):
+		httpx.WriteError(w, r, http.StatusBadRequest, httpx.ErrorBody{Code: "validation_failed", Fields: bad})
+	case errors.Is(err, sql.ErrNoRows):
+		httpx.WriteError(w, r, http.StatusNotFound, httpx.ErrorBody{Code: "not_found"})
+	default:
+		h.fail(w, r, err)
+	}
+}

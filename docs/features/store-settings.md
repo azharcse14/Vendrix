@@ -1,10 +1,10 @@
 # Store settings
 
-Design: 9.2, 9.3, 11.8 · Milestone: M8 · Code: `backend/internal/shop`
+Design: 3.5, 7.7, 9.2, 9.3, 11.8 · Milestone: M8 · Code: `backend/internal/shop`
 
 ## Ki kore
 
-Admin er pathano settings document jachai ar theme er kom contrast er warning (M8 step 1). Ekhono kono route ei duita dake na; draft/publish API step 2 e.
+Owner/admin settings er draft save kore (theme er kom contrast e warning shoho), publish korle website e jay, history dekhe ar purono version e ferot jay (M8 step 1, 2). Admin screen ekhono nai (step 10-12), preview step 4 e.
 
 ## Kivabe kaj kore
 
@@ -13,12 +13,27 @@ Admin er pathano settings document jachai ar theme er kom contrast er warning (M
 3. Thik hole struct abar marshal kora JSON (raw body na); na hole `nil` ar `fields` (dotted path → `required`, `invalid`, `too_long`, `too_many`, `out_of_range`, `invalid_phone`). Decode er bhul e type error er field, na hole `draft`.
 4. `ContrastWarnings(colors)` (`contrast.go`): 5 rong theke `surface`, `on-primary`, `on-accent`; 6 jora 4.5 er niche hole `theme.low_contrast`. Save atkay na.
 
+Admin API (7.7; `admin.go` → `service.go` → `store.go`). Session → `RequireRole("owner","admin")`; shop shudhu session theke. Response `no-store`.
+
+| Request | Kaj |
+|---|---|
+| `GET /api/admin/settings` | `{draft, published, version, updated_at}`; `updated_at` opaque string |
+| `PUT /api/admin/settings/draft {draft, updated_at}` | `saveDraft`: validate, normalize kora draft save, `{draft, updated_at, warnings}`; `published` ar `version` bodlay na |
+| `POST /api/admin/settings/publish {updated_at}` | `publish` → `goLive` (source = draft) → `{version, updated_at}` |
+| `GET /api/admin/settings/history` | `{items: [{version, created_at, staff_name}]}`, notun age, shesh 50 |
+| `POST /api/admin/settings/rollback {version, updated_at}` | `rollback` → `goLive` (source = oi history row er data) |
+
+Protiti write `writeTx`: ek tx e `shop_settings` row `FOR UPDATE` → `updated_at` string milano (na mille `409`) → kaj → audit. `goLive`: source abar validate → ager `published` (tar version shoho) `settings_history` te → `published` = `draft` = data, `version + 1` → `shops.name` = `branding.name`. Website `GET /api/settings/version` e notun version dekhe notun settings ane ([website.md](website.md)).
+
 ## Code er map
 
 Ei kram e poro:
 
 | File → function | Ki kore |
 |---|---|
+| `backend/internal/shop/admin.go` → `AdminRoutes`, `AdminSettings`, `SaveDraft`, `Publish`, `History`, `Rollback`, `reply` | Route, role, JSON, error code |
+| `backend/internal/shop/service.go` → `writeTx`, `saveDraft`, `publish`, `rollback`, `goLive`, `stamp` | Lock, conflict, publish/rollback er niyom, audit |
+| `backend/internal/shop/store.go` → `lockSettings`, `updateDraft`, `updatePublished`, `insertHistory`, `historyData`, `history`, `changedBlocks` | SQL |
 | `backend/internal/shop/validate.go` → `ValidateSettings`, `document`, `validator` | 9.2 er niyom ar normalize |
 | `backend/internal/shop/contrast.go` → `ContrastWarnings`, `contrastRatio`, `mixColor` | 9.3 er contrast (shared Dart er sathe ek, [theme.md](theme.md)) |
 
@@ -29,19 +44,30 @@ Ei kram e poro:
 | Strict decode; block, enum, range, dairgho, control character, image key `shops/{ei shop}/`, phone normalize, `""` → bad, na thaka optional block banano hoy na; 3 preset er default ar `policies` chhara purono shape pass; `order.Settings` e porano jay (9.2 v1.54) | `ValidateSettings` | `TestSettingsValidate` |
 | Banner link `/...` ba `https://`, social shudhu `https://`; `//`, `\`, control character, `javascript:` na (9.2 v1.5, 14.2 test 37) | `validator.link` | `TestSettingsLinkValidation` |
 | 6 jora, ratio ar mix shared Dart er sathe ek (9.3) | `ContrastWarnings` | `TestContrastWarnings` |
+| Draft: normalize kore save, warning, `published`/`version` bodlay na; purono ba na dewa `updated_at` `409`; bhul draft, link, onno shop er image key `400` ar kichu bodlay na; ek shathe 8 save e ekta (7.7, 11.8 item 1, 14.2 test 37) | `saveDraft`, `writeTx` | `TestSettingsDraftIntegration` |
+| Publish: `version + 1`, ager published history te, `shops.name`, na bodlano draft o; bhul draft `400`; ek shathe duita te ekta (3.5, 11.8 item 2) | `publish`, `goLive` | `TestSettingsPublishIntegration` |
+| Rollback: history data `published` ar `draft` e; `409`, ochena ba onno shop er version `404`, ajker validator e fail `400`; history shesh 50, `staff_name` null hote pare (7.7, 11.8 item 2) | `rollback`, `history` | `TestSettingsRollbackIntegration` |
+| Audit: shudhu `version` ar bodlano block, document na (11.8 item 2, v1.55) | `writeTx`, `changedBlocks` | `TestSettingsDraftIntegration`, `TestSettingsPublishIntegration`, `TestSettingsRollbackIntegration` |
+| Admin sudhu session er shop er draft, history, version dekhe ar bodlay (Rule 3) | `AdminRoutes` | `TestSettingsIsolationIntegration` |
+| Shudhu owner/admin (11.2) | `AdminRoutes` | `TestAdminRouteRoles` |
 
 ## Data
 
-`shop_settings.draft`, `published` (9.2); ei step e kono SQL nai.
+`shop_settings` (`draft`, `published`, `version`, `updated_by`, `updated_at`); `settings_history` (`version` = bodle jaoa published er, `data`, `created_by`/`created_at` = ke ar kokhon bodlalo; `shop_app` UPDATE korte pare na); `shops.name`; `audit_logs` (`settings.draft|publish|rollback`, `entity_type` `settings`, `entity_id` shop id, `after.changed`); `001_init.sql`.
 
 ## Bhul hole ki hoy
 
+- `409 settings_conflict`: onno keu majhe save, publish ba rollback koreche (ba `updated_at` pathano hoyni); abar `GET`.
+- `404 not_found`: history te oi version nai (ekhon er version o history te thake na).
+- Body 1 MB er beshi `413`; JSON bhul ba ochena body field `400 fields.body`.
 - Ekadhik bhul field ek shathe ferot; ek path e prothom code.
 - `checkout.payment_methods` e `sslcommerz` M10 porjonto `invalid` (9.2 er udahoron e thakleo).
 - `shop create` naam er dairgho dekhe na; 100 er beshi hole admin ke draft save e naam choto korte hobe.
 
 ## Bodlanor age mone rakho
 
+- `shop_settings` e notun write (translation `version`, M8 step 5) hole `updated_at` bodlabe kina bhabo: translation save `version` barae, `updated_at` na (11.8 item 1).
+- `updated_at` `clock_timestamp()`; `now()` dile lock e opekkha kora tx purono man likhte pare.
 - Notun setting: `document` e field na dile save `400`; M10 (`sslcommerz`), M11 (`faq`) validator barabe. Purono history jeno pass kore, na hole rollback bhange.
 - `checkout`, `inventory` er key er type `order.Settings`, `smsCap`, dashboard pore.
 - Contrast formula bodlale `tokens.dart` ar duita test er vector eksathe. Font list 9.6, feature key 5.3.
@@ -49,3 +75,5 @@ Ei kram e poro:
 ## Proshno-uttor
 
 - **Raw body keno save hoy na?** Go key er case dhore na (`OTP_Mode`), DB er `->>` dhore.
+- **Rollback er por `null` key nai keno?** Rollback ar publish o normalize kora JSON likhe; na thaka key ar `null` ek.
+- **Audit e document nai keno?** Boro (policy); purono published history te ache, draft er majher man rakha hoy na.

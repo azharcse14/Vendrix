@@ -82,6 +82,7 @@ func newHandler(cfg config.Config, log *slog.Logger, d *sql.DB, health pinger) (
 	mux.Handle("POST /api/admin/auth/logout", staff(http.HandlerFunc(adm.Logout)))
 	mux.Handle("GET /api/admin/me", staff(httpx.RequireStaff(http.HandlerFunc(adm.Me))))
 	auth.NewStaffAdmin(d, log).AdminRoutes(mux, staff)
+	sh.AdminRoutes(mux, staff)
 	audit.NewHandlers(d, log).AdminRoutes(mux, staff)
 
 	catalog.NewHandlers(d, log, newStore(cfg)).Routes(mux, public, staff)

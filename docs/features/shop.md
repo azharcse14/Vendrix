@@ -36,7 +36,7 @@ Ei kram e poro:
 | `backend/internal/shop/handler.go` → `NewHandlers`, `Settings`, `SettingsVersion`, `Translations`, `Policy` | Public settings route |
 | `backend/internal/shop/policy.go` → `PolicyKinds`, `PolicyText` | Policy er lekha (v1.13) |
 | `backend/internal/shop/settings.go` → `PublicSettings`, `publicKeys` | Whitelist (7.2) |
-| `backend/internal/shop/store.go` → `publishedSettings`, `translations` | SQL |
+| `backend/internal/shop/store.go` → `publishedSettings`, `translations` | SQL (admin settings er SQL [store-settings.md](store-settings.md)) |
 | `backend/cmd/api/main.go` → `runShopCreate` | CLI |
 
 ## Niyom ar tar test
@@ -63,6 +63,7 @@ Ei kram e poro:
 - Shop `suspended`: `423 shop_suspended` (website "dokan bondho" page); `closed`: `404`.
 - Database error: `500 internal`, log e `shop resolve`.
 - Status bodlale 60 second porjonto purono status (cache).
+- `shops.name` admin er publish/rollback e bodlay ([store-settings.md](store-settings.md)); resolver er cache e naam nai.
 - `shop create` e duplicate slug ba domain, bhul prefix (`^[A-Z]{2,5}$`): database er error, kono row thake na.
 
 ## Bodlanor age mone rakho

@@ -43,6 +43,7 @@ const bn = {
   'error.vendor_unavailable': 'বিক্রেতা এখন অর্ডার নিচ্ছেন না',
   'error.coupon_exists': 'এই কোডের কুপন আগেই আছে',
   'error.zone_exists': 'এই এলাকা আগেই আছে',
+  'error.settings_conflict': 'সেটিংস অন্য কেউ বদলেছেন, আবার লোড করুন',
   'error.staff_exists': 'এই ইমেইলের স্টাফ আগেই আছে',
   'error.weight_over_limit': 'ওজন সীমার বেশি, গ্রাহকের সম্মতির নোট দিন',
   'theme.low_contrast': 'এই রঙে লেখা পড়তে কঠিন হবে',

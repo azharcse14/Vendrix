@@ -3,6 +3,8 @@ package shop
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"time"
 )
 
 // publishedSettings: shop er published settings ar version.
@@ -26,6 +28,90 @@ func translations(ctx context.Context, d *sql.DB, shopID int64, locale string) (
 			return nil, err
 		}
 		out[k] = v
+	}
+	return out, rows.Err()
+}
+
+type settingsRow struct {
+	draft, published json.RawMessage
+	version          int
+	updatedAt        time.Time
+}
+
+func readSettings(ctx context.Context, d *sql.DB, shopID int64) (s settingsRow, err error) {
+	err = d.QueryRowContext(ctx, `SELECT draft, published, version, updated_at FROM shop_settings WHERE shop_id = $1`, shopID).
+		Scan(&s.draft, &s.published, &s.version, &s.updatedAt)
+	return s, err
+}
+
+// lockSettings: admin er protiti write ei row lock diye shuru (11.8 item 1).
+func lockSettings(ctx context.Context, tx *sql.Tx, shopID int64) (s settingsRow, err error) {
+	err = tx.QueryRowContext(ctx, `SELECT draft, published, version, updated_at FROM shop_settings WHERE shop_id = $1 FOR UPDATE`, shopID).
+		Scan(&s.draft, &s.published, &s.version, &s.updatedAt)
+	return s, err
+}
+
+// updated_at e clock_timestamp: now() tx er shuru, lock e opekkha kora tx purono shomoy likhto.
+func updateDraft(ctx context.Context, tx *sql.Tx, shopID, staffID int64, draft []byte) (updatedAt time.Time, err error) {
+	err = tx.QueryRowContext(ctx, `UPDATE shop_settings SET draft = $3, updated_by = $2, updated_at = clock_timestamp()
+		WHERE shop_id = $1 RETURNING updated_at`, shopID, staffID, string(draft)).Scan(&updatedAt)
+	return updatedAt, err
+}
+
+// updatePublished: data published ar draft duitate, version + 1; shops.name o (SMS er {shop}, 11.8 item 2).
+func updatePublished(ctx context.Context, tx *sql.Tx, shopID, staffID int64, data []byte) (version int, updatedAt time.Time, err error) {
+	err = tx.QueryRowContext(ctx, `UPDATE shop_settings SET draft = $3, published = $3, version = version + 1, updated_by = $2,
+		updated_at = clock_timestamp() WHERE shop_id = $1 RETURNING version, updated_at`, shopID, staffID, string(data)).Scan(&version, &updatedAt)
+	if err != nil {
+		return 0, updatedAt, err
+	}
+	_, err = tx.ExecContext(ctx, `UPDATE shops SET name = $2::jsonb -> 'branding' -> 'name' WHERE id = $1`, shopID, string(data))
+	return version, updatedAt, err
+}
+
+// changedBlocks: je top-level block alada, naam sajano; null key ar na thaka key ek (11.8 item 2).
+func changedBlocks(ctx context.Context, tx *sql.Tx, before, after []byte) (names json.RawMessage, err error) {
+	err = tx.QueryRowContext(ctx, `SELECT coalesce(jsonb_agg(k ORDER BY k), '[]') FROM jsonb_object_keys($1::jsonb || $2::jsonb) k
+		WHERE jsonb_strip_nulls($1::jsonb) -> k IS DISTINCT FROM jsonb_strip_nulls($2::jsonb) -> k`,
+		string(before), string(after)).Scan(&names)
+	return names, err
+}
+
+// insertHistory: bodle jaoa published, tar version shoho; created_by/created_at = ke ar kokhon bodlalo.
+func insertHistory(ctx context.Context, tx *sql.Tx, shopID, staffID int64, version int, data []byte) error {
+	_, err := tx.ExecContext(ctx, `INSERT INTO settings_history (shop_id, version, data, created_by) VALUES ($1, $2, $3, $4)`,
+		shopID, version, string(data), staffID)
+	return err
+}
+
+// $2::bigint: int4 er beshi version o "nai" (404), encode error na.
+func historyData(ctx context.Context, tx *sql.Tx, shopID int64, version int) (data []byte, err error) {
+	err = tx.QueryRowContext(ctx, `SELECT data FROM settings_history WHERE shop_id = $1 AND version = $2::bigint`, shopID, version).Scan(&data)
+	return data, err
+}
+
+type historyItem struct {
+	Version   int       `json:"version"`
+	CreatedAt time.Time `json:"created_at"`
+	StaffName *string   `json:"staff_name"`
+}
+
+// history: shesh 50, notun age (7.7).
+func history(ctx context.Context, d *sql.DB, shopID int64) ([]historyItem, error) {
+	rows, err := d.QueryContext(ctx, `SELECT h.version, h.created_at, s.name FROM settings_history h
+		LEFT JOIN staff s ON s.shop_id = h.shop_id AND s.id = h.created_by
+		WHERE h.shop_id = $1 ORDER BY h.version DESC LIMIT 50`, shopID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []historyItem{}
+	for rows.Next() {
+		var it historyItem
+		if err := rows.Scan(&it.Version, &it.CreatedAt, &it.StaffName); err != nil {
+			return nil, err
+		}
+		out = append(out, it)
 	}
 	return out, rows.Err()
 }
