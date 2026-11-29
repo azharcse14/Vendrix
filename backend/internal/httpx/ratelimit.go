@@ -80,6 +80,9 @@ func NewLimit(limit int, window time.Duration) *Limit { return &Limit{newRateLim
 
 func (l *Limit) Middleware(next http.Handler) http.Handler { return l.l.middleware(next) }
 
+// SetClock: FailLimit.SetClock er moto, shudhu test er jonno.
+func (l *Limit) SetClock(now func() time.Time) { l.l.now = now }
+
 // Take: ctx er shop ar client IP er slot; na pele false ar koto second por.
 func (l *Limit) Take(ctx context.Context) (bool, int) {
 	s, _ := ShopFrom(ctx)

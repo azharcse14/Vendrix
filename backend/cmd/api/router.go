@@ -26,6 +26,9 @@ import (
 // siteverifyURL: Turnstile (test e fake server).
 var siteverifyURL = auth.SiteverifyURL
 
+// limitClock: OTP ar MFA er IP limit er ghori; fixed window, tai test e fake na hole window er shimay flake.
+var limitClock = time.Now
+
 // lookupStaffSession: __Host-asid → staff (test e fake, TestAdminRouteRoles DB chhara role dey).
 var lookupStaffSession = auth.LookupStaffSession
 
@@ -60,6 +63,7 @@ func newHandler(cfg config.Config, log *slog.Logger, d *sql.DB, health pinger) (
 	ts := auth.Turnstile{URL: siteverifyURL, Secret: cfg.TurnstileSecret}
 	ah := auth.NewHandlers(d, log, cfg.OTPSecret, ts, cartMerge)
 	otpIP := httpx.NewLimit(10, time.Hour)
+	otpIP.SetClock(limitClock)
 	mux.Handle("POST /api/auth/otp/send", public(otpIP.Middleware(http.HandlerFunc(ah.SendOTP))))
 	mux.Handle("POST /api/auth/otp/verify", public(http.HandlerFunc(ah.VerifyOTP)))
 	// customer route: oi shop er customer session (3.2, Rule 16)
@@ -72,9 +76,10 @@ func newHandler(cfg config.Config, log *slog.Logger, d *sql.DB, health pinger) (
 	adm := auth.NewAdminHandlers(d, log, cfg.TOTPKey, cfg.RecoverySecret)
 	mux.HandleFunc("POST /api/admin/auth/login", adm.Login)
 	// totp/recovery: client IP te minute e 120, duita route mile (7.8 v1.24; shop nai, key 0:ip)
-	mfaIP := httpx.RateLimit(120, time.Minute)
-	mux.Handle("POST /api/admin/auth/totp", mfaIP(http.HandlerFunc(adm.TOTP)))
-	mux.Handle("POST /api/admin/auth/recovery", mfaIP(http.HandlerFunc(adm.Recovery)))
+	mfaIP := httpx.NewLimit(120, time.Minute)
+	mfaIP.SetClock(limitClock)
+	mux.Handle("POST /api/admin/auth/totp", mfaIP.Middleware(http.HandlerFunc(adm.TOTP)))
+	mux.Handle("POST /api/admin/auth/recovery", mfaIP.Middleware(http.HandlerFunc(adm.Recovery)))
 	// admin session (3.2 Niyom 3, 11.3): __Host-asid → staff; setup route setup_pending eo, baki RequireStaff (active)
 	staff := httpx.AdminSession(log, lookupStaffSession(d))
 	mux.Handle("POST /api/admin/auth/password", staff(http.HandlerFunc(adm.Password)))
