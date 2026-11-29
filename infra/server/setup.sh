@@ -94,6 +94,8 @@ fi
 for f in shop-wal-g:wal-g shop-backup:backup shop-restore:restore; do
   install -m 755 "$here/backup/${f#*:}.sh" "/usr/local/sbin/${f%:*}"
 done
+# root script gulo shudhu ei setup bosay: deploy er artifact eta bodlate pare na
+install -m 755 "$here/server/deploy.sh" /usr/local/sbin/shop-deploy
 install -m 644 "$here"/systemd/shop-*.service "$here"/systemd/shop-*.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable shop-api shop-web >/dev/null 2>&1
