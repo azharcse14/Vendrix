@@ -46,6 +46,7 @@ Ei kram e poro:
 | `X-Shop-Host` (lowercase, port chhara) → shop (`Shop.Domain` e ei host, Turnstile er hostname 10.11); nai, ochena ba `closed` → `404 shop_not_found`; `suspended` → `423` (3.2, v1.10) | `ShopFromHost`, `hostname` | `TestShopFromHost` |
 | Domain → shop, 60 second cache, ochena domain cache na (3.2) | `Resolver.Resolve` | `TestResolverIntegration` |
 | Preset er 5 rong, font, radius; 9.2 er shob block; payment shudhu `cod`; `seo.noindex` true (9.4, 14.4) | `DefaultSettings` | `TestDefaultSettings` |
+| Settings er `features` ar `locales.enabled` e duplicate `invalid` (public `/api/settings` payload boro kora jay na; 9.2 v1.60, [store-settings](store-settings.md)) | `validator.document` | `TestSettingsValidate` |
 | Ek transaction e shop, primary domain, house vendor, settings, counter, owner (`must_change_password`, email trim ar lowercase); bhul slug, `www` domain, naam, email, preset ba duplicate e kono row na (3.8, v1.10) | `Create` | `TestCreateShopIntegration` |
 | `shop create` er flag check | `runShopCreate` | `TestRun` |
 | Public settings shudhu whitelist; risk, OTP, SMS cap, inventory, commission ar notun block jay na (7.2, 9.2, v1.10) | `PublicSettings` | `TestPublicSettings` |

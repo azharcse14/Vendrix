@@ -11,7 +11,7 @@ Admin (owner, admin, vendor_owner nijer product e) product e JPEG/PNG chobi tole
 1. `image.go` → `UploadImage` (`POST /api/admin/products/{id}/images`, multipart `file`, `alt_bn`, `alt_en`): `longUpload` (`http.ResponseController` diye read ar write deadline 2 minute, server er 15s/30s er bodle, 2.2).
 2. `imageRoom` (`lockProduct` autocommit e): product shop/vendor scope e na thakle `404`, 10 ta chobi thakle `400 images=max`, body porar age.
 3. `withImage` (duita upload route er): `h.sem` (cap 2) e jayga (request cancel e chhere dey; `defer` e ferot, panic holeo), tarpor `http.MaxBytesReader` 10 MB ar `readImageForm`: `r.MultipartReader()` stream (temp file na); shudhu ekta `file`, product route e `alt_bn`, `alt_en` o (trim, ≤ 200 rune).
-4. `reencodeImage` (`reencode`): `image.DecodeConfig` e format (shudhu `jpeg`/`png`) ar maap (≤ 4000×4000) pixel decode er age; `image.Decode` → JPEG quality 85 ba PNG encode.
+4. `reencodeImage` (`reencode`): `image.DecodeConfig` e format (shudhu `jpeg`/`png`) ar maap (≤ 4000×4000) pixel decode er age; JPEG hole puro file e SOS marker (`FF DA`) `maxScans` (100) er beshi thakle `400 file=unsupported` (decode er age); `image.Decode` → JPEG quality 85 ba PNG encode.
 5. `putImage` (duitar): key `{dir}/{rand.Text()}.{jpg|png}` → `store.Put` → `audited` tx → `201` e tx er `after`. Tx fail hole `store.Delete` (request cancel holeo), log. Product er `dir` `shops/{shop_id}/products/{product_id}`.
 6. Product er tx: `imageRoom` abar (product `FOR UPDATE`, race e 11 ta na), `insertImage` (`sort_order` = max + 1), audit `image.create`.
 7. `OrderImages` (`PATCH /products/{id}/images/order {ids}`): product lock, `ids` = product er shob chobi (duplicate/baki/onno na), `sort_order` = index; audit `product.images_order`; `200 {ids}`.
@@ -42,6 +42,7 @@ Ei kram e poro:
 | Niyom (design section) | Code e kothay | Test |
 |---|---|---|
 | JPEG/PNG decode + re-encode, EXIF nai; SVG/WebP/PDF/bhanga `400 file=unsupported`; 4000 px er beshi `400 file=too_large`; 10 MB er beshi `413` (MaxBytesReader, multipart er age); file nai/duita/ochena part/alt lomba `400` (2.2, 12.2 item 8) | `readImageForm`, `reencode` | `TestImageUploadIntegration` |
+| JPEG e SOS marker 100 er beshi `400 file=unsupported`, decode er age; progressive ar EXIF thumbnail wala JPEG chole (2.2 v1.60) | `reencode`, `maxScans` | `TestReencodeScans`, `TestImageUploadIntegration`, `TestUploadIntegration` |
 | Max 10 (`400 images=max`), onno vendor/shop er product ba chobi `404`, DB fail e object muche, key er akar, order PATCH er id set, DELETE row age tarpor object, audit (11.7 item 9, Rule 13) | `imageRoom`, `orderImages`, `deleteImage` | `TestImageUploadIntegration` |
 | Body pora, decode/re-encode, Put ekshathe max 2, duita route mile (slot body porar age; panic e o ferot) (11.7 item 9, 11.8 item 7) | `Handlers.sem`, `withImage` | `TestImageUploadSemaphore`, `TestUploadSemaphore` |
 | Server timeout er beshi shomoy newa upload er-o response, duita route e (14.2 test 29) | `longUpload` | `TestImageUploadDeadline`, `TestUploadDeadline` |
@@ -67,6 +68,7 @@ Ei kram e poro:
 
 ## Bodlanor age mone rakho
 
+- `image.Decode` request er context ba deadline mane na: decode shomoy bandhe shudhu maap (4000 px) ar `maxScans`. Slot global 2 ta, dhire pathano body o dhore rakhe (16.1).
 - Key er prefix `shops/{shop_id}/` (6.7 comment); bodlale website er `IMAGE_BASE_URL` ar Caddy (`img.localhost`) dekho.
 - Notun format (WebP) chaile stdlib e decoder nai (2.2); design age.
 - `uploadDeadline` server er `WriteTimeout` er beshi rakhte hobe; Caddy er timeout o (13.3).
@@ -77,6 +79,7 @@ Ei kram e poro:
 
 ## Proshno-uttor
 
+- **100 scan keno?** Sadharon progressive JPEG e prai 10 ta, thumbnail shoho-o onek niche. Hazar choto scan er file (security review, M8) protiti scan e shob block ghure CPU ar upload slot onekkhon dhore rakhto.
 - **`/uploads` handler `catalog` e keno, `shop` e na?** Semaphore, re-encode ar store ekhanei; `catalog` er test `shop` import kore, tai `shop` `catalog` import korle cycle.
 - **Chobi resize hoy?** Na; Cloudflare image resizing URL diye (2.2).
 - **EXIF keno muche?** Phone er chobi te GPS thake (krishok/dokan er thikana); re-encode e metadata jay.

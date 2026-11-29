@@ -142,26 +142,32 @@ func TotalText(locale string, override map[string]string, shop, number string, t
 	return orderText("sms.total_changed", locale, override, "{shop}", shop, "{number}", number, "{total}", taka(total, locale))
 }
 
-// ShippedText (8.16, 11.7 item 5): sms.shipped; tracking thakle " (code)". Tracking diye bn 134 ba en 160 unit er
-// beshi hole tracking chhara (SMS 2 part er beshi na; link e order page).
+// ShippedText (8.16, 11.7 item 5): sms.shipped; tracking thakle " (code)". Tracking diye fitsSMS er shima chhariye
+// gele tracking chhara (SMS 2 part er beshi na; link e order page).
 func ShippedText(locale string, override map[string]string, shop, number, link, tracking string) string {
 	if tracking != "" {
 		t := orderText("sms.shipped", locale, override, "{shop}", shop, "{number}", number, "{link}", link, "{tracking}", " ("+tracking+")")
-		if n := len(utf16.Encode([]rune(t))); n <= 134 || (n <= 160 && gsm(t)) {
+		if fitsSMS(t) {
 			return t
 		}
 	}
 	return orderText("sms.shipped", locale, override, "{shop}", shop, "{number}", number, "{link}", link, "{tracking}", "")
 }
 
-// gsm: shudhu printable ASCII (GSM-7 e ek SMS 160).
-func gsm(t string) bool {
+// fitsSMS (8.16): puro printable ASCII (backtick chhara) hole GSM-7 e ≤ 160 unit, jekhane extension character 2
+// unit; na hole UCS-2, ≤ 134 UTF-16 unit. ponytail: GSM-7 er non-ASCII (é, £) ar newline UCS-2 dhora (kora dike).
+func fitsSMS(t string) bool {
+	n := 0
 	for _, r := range t {
-		if r < 0x20 || r > 0x7e {
-			return false
+		if r < 0x20 || r > 0x7e || r == '`' {
+			return len(utf16.Encode([]rune(t))) <= 134
+		}
+		n++
+		if strings.ContainsRune(`[]\^|~{}`, r) {
+			n++
 		}
 	}
-	return true
+	return n <= 160
 }
 
 // orderText: kv = placeholder, value jora ({shop} prothom); {shop} chhara khali na emon protiti placeholder lekha te lagbe.
@@ -204,7 +210,7 @@ func SMSDefaults(locale string) map[string]string {
 
 // CheckSMS (8.16 v1.54): sms.* override er bhul ("missing_placeholder", "invalid", "too_long"), thik hole "".
 // key SMSDefaults er, shop = locale e shop er naam. Namuna man (13 number, 60 link, " (12)" tracking, lakh total)
-// boshiye UTF-16 unit: otp ≤ 70, baki ≤ 134 ba printable ASCII hole ≤ 160, karon beshi hole SMS er khoroch bare.
+// boshiye: otp ≤ 70 UTF-16 unit, baki fitsSMS, karon beshi hole SMS er khoroch bare.
 func CheckSMS(key, locale, value, shop string) string {
 	required := smsRequired[key]
 	for _, p := range required {
@@ -220,8 +226,7 @@ func CheckSMS(key, locale, value, shop string) string {
 	t := strings.NewReplacer("{shop}", shop, "{code}", "123456", "{number}", "SBORG-1000001",
 		"{link}", "https://"+strings.Repeat("x", 52), "{tracking}", " (123456789012)",
 		"{total}", taka(12345650, locale)).Replace(value)
-	n := len(utf16.Encode([]rune(t)))
-	if key == "sms.otp" && n > 70 || n > 134 && (n > 160 || !gsm(t)) {
+	if key == "sms.otp" && len(utf16.Encode([]rune(t))) > 70 || !fitsSMS(t) {
 		return "too_long"
 	}
 	return ""

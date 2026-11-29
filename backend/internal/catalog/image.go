@@ -24,6 +24,7 @@ const (
 	maxUpload      = 10 << 20 // 2.2
 	maxSide        = 4000     // decompression bomb (2.2)
 	maxImages      = 10       // product e (11.7 item 9)
+	maxScans       = 100      // JPEG SOS marker; sadharon progressive ~10 (2.2)
 	uploadDeadline = 2 * time.Minute
 )
 
@@ -199,7 +200,8 @@ func bodyErr(err error) error {
 var reencodeImage = reencode
 
 // reencode (2.2): DecodeConfig e format ar maap (pixel decode er age), tarpor decode + encode; EXIF/GPS
-// metadata notun file e jay na. SVG/WebP/PDF/onno → unsupported.
+// metadata notun file e jay na. SVG/WebP/PDF/onno → unsupported. maxScans decode er age, karon image.Decode
+// context mane na; bytes gona asol SOS er cheye beshi hote pare (APP segment), kom na.
 func reencode(b []byte) (out []byte, ext string, w, h int, err error) {
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(b))
 	if err != nil || (format != "jpeg" && format != "png") || cfg.Width < 1 || cfg.Height < 1 {
@@ -207,6 +209,9 @@ func reencode(b []byte) (out []byte, ext string, w, h int, err error) {
 	}
 	if cfg.Width > maxSide || cfg.Height > maxSide {
 		return nil, "", 0, 0, badField("file", "too_large")
+	}
+	if format == "jpeg" && bytes.Count(b, []byte{0xFF, 0xDA}) > maxScans {
+		return nil, "", 0, 0, badField("file", "unsupported")
 	}
 	img, _, err := image.Decode(bytes.NewReader(b))
 	if err != nil {

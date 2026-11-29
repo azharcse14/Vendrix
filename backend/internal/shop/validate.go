@@ -220,13 +220,14 @@ func (v *validator) document(d *document) {
 	switch {
 	case l.Enabled == nil:
 		v.add("locales.enabled", "required")
-	case !slices.Contains(l.Enabled, "bn") || slices.ContainsFunc(l.Enabled, func(s string) bool { return s != "bn" && s != "en" }):
+	case !slices.Contains(l.Enabled, "bn") || slices.ContainsFunc(l.Enabled, func(s string) bool { return s != "bn" && s != "en" }) ||
+		len(slices.Compact(slices.Sorted(slices.Values(l.Enabled)))) != len(l.Enabled): // duplicate
 		v.add("locales.enabled", "invalid")
 	}
 	v.enum("locales.default", l.Default, slices.Contains(l.Enabled, l.Default))
 
 	for i, f := range d.Features {
-		if !slices.Contains(featureKeys, f) {
+		if !slices.Contains(featureKeys, f) || slices.Contains(d.Features[:i], f) {
 			v.add("features."+strconv.Itoa(i), "invalid")
 		}
 	}
