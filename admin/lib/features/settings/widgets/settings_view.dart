@@ -5,6 +5,7 @@ import '../../../core/l10n/locale_cubit.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/error_retry.dart';
 import '../bloc/settings_cubit.dart';
+import 'history_dialog.dart';
 
 /// Draft form er page: upore save, preview, publish ar obostha; niche [fields].
 class SettingsView extends StatelessWidget {
@@ -88,6 +89,11 @@ class _Toolbar extends StatelessWidget {
                 key: const Key('settings.publish'),
                 onPressed: s.canGoLive ? () => _publish(context) : null,
                 child: Text(context.t('admin.settings.publish')),
+              ),
+              TextButton(
+                key: const Key('settings.history'),
+                onPressed: s.canEdit ? () => showHistory(context) : null,
+                child: Text(context.t('admin.settings.history')),
               ),
             ],
           ),

@@ -106,7 +106,7 @@ class SettingsCubit extends Cubit<SettingsState> with SafeEmit {
     : super(SettingsLoading());
 
   /// Server er draft; save na kora lekha muche jay (page age jiggesh kore).
-  Future<void> load() async {
+  Future<void> load({String? notice}) async {
     if (state case SettingsReady(busy: true)) return;
     emit(SettingsLoading());
     try {
@@ -120,6 +120,7 @@ class SettingsCubit extends Cubit<SettingsState> with SafeEmit {
           revision: ++_revision,
           colors: colors,
           warnings: _contrast(colors),
+          notice: notice,
         ),
       );
     } on ApiError catch (e) {
@@ -212,6 +213,13 @@ class SettingsCubit extends Cubit<SettingsState> with SafeEmit {
       );
     });
   }
+
+  /// History er [version] live ar draft duitate (11.8 item 2); save na kora lekha o jay.
+  Future<void> rollback(int version) => _run((s) async {
+    await repo.rollback(version, s.updatedAt);
+    emit(_now._with()); // busy thakte load hoy na
+    await load(notice: 'admin.settings.rolled_back');
+  });
 
   /// Logo, banner ityadi upload kore key [path] e; save na kora porjonto draft e jay na.
   /// List er bhetore (banner) [put] diye boshao; [path] tokhon shudhu bhul er jonno.

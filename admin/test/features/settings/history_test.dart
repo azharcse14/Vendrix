@@ -1,11 +1,13 @@
+import 'package:admin/core/l10n/bn.dart';
 import 'package:admin/features/settings/pages/checkout_page.dart';
 import 'package:admin/features/settings/pages/features_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared/shared.dart' show Translator;
 
 import '../../helpers.dart';
 import 'settings_fixture.dart';
-import 'settings_test.dart' show bn, byKey, pump, sent, tap, text, type;
+import 'settings_test.dart' show byKey, pump, sent, tap, text, type;
 
 const _get = 'GET /api/admin/settings';
 const _put = 'PUT /api/admin/settings/draft';
@@ -18,6 +20,9 @@ final _items = {
     {'version': 1, 'created_at': '2026-11-27T10:00:00Z', 'staff_name': null},
   ],
 };
+
+// admin.* lekha admin er map e, shared e na
+final bn = Translator('bn', defaults: {'bn': messages, 'en': messages});
 
 Map<String, dynamic> _draft() => settingsDraft()
   ..['features'] = ['unit_pricing', 'certification']
@@ -63,7 +68,10 @@ void main() {
       extra: {
         _get: [
           json(200, settingsJson()),
-          json(200, settingsJson(draft: old, updatedAt: 'u2')),
+          json(200, {
+            ...settingsJson(draft: old, updatedAt: 'u2'),
+            'version': 4,
+          }),
         ],
         _history: [json(200, _items)],
         _rollback: [

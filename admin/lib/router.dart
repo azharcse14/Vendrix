@@ -47,7 +47,9 @@ import 'features/settings/bloc/credentials_cubit.dart';
 import 'features/settings/bloc/settings_cubit.dart';
 import 'features/settings/bloc/translations_cubit.dart';
 import 'features/settings/pages/branding_page.dart';
+import 'features/settings/pages/checkout_page.dart';
 import 'features/settings/pages/credentials_page.dart';
+import 'features/settings/pages/features_page.dart';
 import 'features/settings/pages/homepage_page.dart';
 import 'features/settings/pages/policies_page.dart';
 import 'features/settings/pages/language_page.dart';
@@ -277,6 +279,14 @@ GoRouter buildRouter(AuthBloc auth) => GoRouter(
             GoRoute(
               path: '/settings/language',
               builder: (_, _) => const LanguagePage(),
+            ),
+            GoRoute(
+              path: '/settings/checkout',
+              builder: (_, _) => const CheckoutPage(),
+            ),
+            GoRoute(
+              path: '/settings/features',
+              builder: (_, _) => const FeaturesPage(),
             ),
             GoRoute(
               path: '/settings/homepage',
