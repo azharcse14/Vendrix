@@ -85,6 +85,43 @@ type orderView struct {
 	} `json:"items"`
 }
 
+// publicHistory (v1.61, 8.19 item 6): body er history er status gulo; protiti row e shudhu status ar at.
+func publicHistory(t *testing.T, name string, body []byte) []string {
+	t.Helper()
+	var b struct {
+		History []map[string]any `json:"history"`
+	}
+	if err := json.Unmarshal(body, &b); err != nil {
+		t.Fatalf("%s: %v: %s", name, err, body)
+	}
+	var out []string
+	for _, h := range b.History {
+		at, _ := h["at"].(string)
+		if _, err := time.Parse(time.RFC3339, at); err != nil || len(h) != 2 {
+			t.Errorf("%s: history row %v (shudhu status ar at)", name, h)
+		}
+		out = append(out, fmt.Sprint(h["status"]))
+	}
+	return out
+}
+
+// staffTrail: staff er confirm (note shoho), edit note (from = to), fulfillment row ar order note; egulor lekha, naam
+// customer er kache jabe na.
+func (f *checkoutFx) staffTrail(number string) (secrets []string) {
+	f.t.Helper()
+	staff := f.id(`INSERT INTO staff (shop_id, email, name, password_hash, role)
+		VALUES ($1, 'secret-staff@a.com', 'Secret Staff', 'x', 'staff') RETURNING id`, f.shop)
+	oid := f.id(`SELECT id FROM orders WHERE order_number = $1`, number)
+	f.exec(`INSERT INTO order_status_history (shop_id, order_id, from_status, to_status, actor_type, actor_id, note)
+		VALUES ($1, $2, 'pending', 'confirmed', 'staff', $3, 'secret confirm note'),
+		       ($1, $2, 'confirmed', 'confirmed', 'staff', $3, 'secret edit note')`, f.shop, oid, staff)
+	f.exec(`INSERT INTO order_status_history (shop_id, order_id, fulfillment_id, from_status, to_status, actor_type, actor_id, note)
+		SELECT shop_id, order_id, id, 'open', 'packed', 'staff', $2, 'secret pack note' FROM order_fulfillments WHERE order_id = $1`, oid, staff)
+	f.exec(`INSERT INTO order_notes (shop_id, order_id, staff_id, note) VALUES ($1, $2, $3, 'secret call note')`, f.shop, oid, staff)
+	return []string{"Secret Staff", "secret-staff", "secret confirm note", "secret edit note", "secret pack note", "secret call note",
+		"actor", `"note"`, `"packed"`}
+}
+
 // TestOrderViewIntegration (7.5, 8.19 item 6, Rule 11, 12.2 Data 5): GET /api/orders/{token} shudhu public_token
 // diye; order number, confirm token ba ochena token 404; phone mask, thikana shudhu district + area, token/thikana
 // line nai; can_cancel cancel er por false; no-store.
@@ -124,6 +161,32 @@ func TestOrderViewIntegration(t *testing.T) {
 	v = orderView{}
 	if json.Unmarshal(rec.Body.Bytes(), &v) != nil || v.DisplayStatus != "cancelled" || v.CanCancel {
 		t.Errorf("cancel er por view: %s", rec.Body.String())
+	}
+	if h := publicHistory(t, "cancel er por", rec.Body.Bytes()); !slices.Equal(h, []string{"pending", "cancelled"}) {
+		t.Errorf("cancel er por history %v", h)
+	}
+}
+
+// TestOrderViewHistoryIntegration (v1.61, 8.19 item 6): view ar track er history ekoi: shudhu order level er status
+// bodol, kram e; staff er naam, actor, note, edit ar fulfillment row nai.
+func TestOrderViewHistoryIntegration(t *testing.T) {
+	f := newCheckout(t)
+	f.exec(`UPDATE shop_settings SET published = jsonb_set(published, '{checkout,cod_confirmation}', '"all"') WHERE shop_id = $1`, f.shop)
+	cp := phoneN(1)
+	p := f.guestOrder(f.variant("rice", 50000, 10), cp, "")
+	secrets := f.staffTrail(p.OrderNumber)
+
+	for name, rec := range map[string]*httptest.ResponseRecorder{
+		"view":  f.do("GET", "a.com", "/api/orders/"+p.PublicToken, "", nil),
+		"track": f.do("POST", "a.com", "/api/orders/track", "", map[string]string{"number": p.OrderNumber, "phone": cp}),
+	} {
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s: %d %s", name, rec.Code, rec.Body.String())
+		}
+		if h := publicHistory(t, name, rec.Body.Bytes()); !slices.Equal(h, []string{"pending", "confirmed"}) {
+			t.Errorf("%s: history %v", name, h)
+		}
+		noSecret(t, name, rec.Body.String(), secrets...)
 	}
 }
 

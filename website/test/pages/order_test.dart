@@ -68,6 +68,10 @@ void main() {
         'delivery_charge': 6000,
         'delivery_deadline': '2026-11-21T04:00:00Z',
         'can_cancel': canCancel,
+        'history': [
+          {'status': 'pending', 'at': '2026-11-16T04:00:00Z'},
+          {'status': 'confirmed', 'at': '2026-11-16T05:00:00Z'},
+        ],
       },
       '/api/confirm/$tok' => summary(status),
       '/api/me' => {'phone': '01712345678', 'name': null, 'email': null, 'locale': 'bn'},
@@ -165,13 +169,24 @@ void main() {
 
     test('heading order h1 → h2, status badge lekha, cancel reason <details> e (10.5 v1.38)', () async {
       final (_, _, doc) = await page('/order/$tok');
-      expect(headings(doc), ['h1', 'h2']);
+      expect(headings(doc), ['h1', 'h2', 'h2']); // itihash, item
       expect(ownText(doc.querySelector('main')!, t.t('order.status.pending')), isTrue);
       final cancel = doc.querySelector('form[action="/_/orders/$tok/cancel"]')!;
       expect(cancel.querySelector('details summary')!.text.trim(), t.t('order.cancel_reason'));
       expect(cancel.querySelector('details input[name="reason"]'), isNotNull);
       // Submit details er baire: reason na khulei cancel hoy.
       expect(cancel.querySelector('details button'), isNull);
+    });
+
+    test('status timeline: history er protiti ghotona ol e, tarikh shoho, shesh step current (v1.61)', () async {
+      final (_, _, doc) = await page('/order/$tok');
+      expect(doc.querySelectorAll('main h2').first.text.trim(), t.t('track.history'));
+      final steps = doc.querySelectorAll('main ol > li');
+      expect(steps, hasLength(2));
+      expect(steps[0].text, contains(t.t('order.status.pending')));
+      expect(steps[1].text, contains(t.t('order.status.confirmed')));
+      expect(steps[1].text, contains('১৬')); // tarikh shop er digit e
+      expect(steps.map((e) => e.attributes['aria-current']), [null, 'step']);
     });
 
     test('English: /en/order e cancel form ?lang=en (no-referrer e Referer nai, 10.13 item 7)', () async {
