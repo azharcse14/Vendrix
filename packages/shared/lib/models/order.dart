@@ -159,7 +159,7 @@ class ConfirmSummary {
       items = objects(j, 'items', OrderItem.fromJson);
 }
 
-/// `GET /api/orders/{token}` (7.5, 8.19 item 6): [ConfirmSummary] + recipient ar taka.
+/// `GET /api/orders/{token}` (7.5, 8.19 item 6): [ConfirmSummary] + recipient, taka ar itihash.
 class Order extends ConfirmSummary {
   /// Recipient er naam, phone mask.
   final String recipientName, recipientPhoneMasked;
@@ -173,6 +173,9 @@ class Order extends ConfirmSummary {
   /// Customer ekhon cancel korte pare.
   final bool canCancel;
 
+  /// Order level er status bodol, purono age.
+  final List<OrderEvent> history;
+
   /// JSON theke.
   Order.fromJson(super.j)
     : recipientName = field(j, 'recipient_name'),
@@ -182,6 +185,7 @@ class Order extends ConfirmSummary {
       deliveryCharge = field(j, 'delivery_charge'),
       deliveryDeadline = timeOrNull(j, 'delivery_deadline'),
       canCancel = field(j, 'can_cancel'),
+      history = objects(j, 'history', OrderEvent.fromJson),
       super.fromJson();
 }
 

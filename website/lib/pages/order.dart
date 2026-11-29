@@ -70,6 +70,24 @@ Component statusBadge(Site site, String status) => span(
   [.text(site.t('order.status.$status'))],
 );
 
+/// Status itihash (order page, `/track`). CSS only: dot `before:`, line `after:` ek dot theke porer dot porjonto
+/// (shesh step e na, tai line shesh dot er niche jay na); shesh step `aria-current` e primary (rong chhara-o lekha ache).
+Component timeline(Site site, List<OrderEvent> history) => ol(classes: 'ml-1.5', [
+  for (final (i, h) in history.indexed)
+    li(
+      classes:
+          'relative pb-3 pl-5 text-sm text-muted last:pb-0 before:absolute before:-left-1.5 '
+          'before:top-1.5 before:size-3 before:rounded-full before:bg-line after:absolute after:-left-px '
+          'after:top-[18px] after:h-[calc(100%-12px)] after:w-0.5 after:bg-line last:after:hidden '
+          'aria-[current=step]:text-ink aria-[current=step]:before:bg-primary',
+      attributes: {if (i == history.length - 1) 'aria-current': 'step'},
+      [
+        span(classes: 'block', [.text(site.t('order.status.${h.status}'))]),
+        span(classes: 'block text-muted', [.text(site.date(h.at))]),
+      ],
+    ),
+]);
+
 /// `/order/{token}` ar `/order/{token}/done` (10.1, 10.6, 10.13 item 4): `GET /api/orders/{token}` er mask kora data
 /// (8.19 item 6). Order page e `can_cancel` hole JS chhara cancel form (`/_/orders/{token}/cancel`); done page e
 /// number, SMS er kotha (confirm button na, 8.10). Header (`no-referrer`, `noindex`, `private, no-store`) middleware e.
@@ -147,6 +165,11 @@ class OrderPage extends AsyncStatelessComponent {
             .text(site.t('order.deadline', {'date': site.date(deadline)})),
           ]),
       ]),
+      if (o.history.isNotEmpty)
+        section(classes: 'card', [
+          h2(classes: 'mb-3 text-xl', [.text(site.t('track.history'))]),
+          timeline(site, o.history),
+        ]),
       dl(classes: 'card', [
         row(site.t('order.payment'), site.t('order.payment.${o.paymentMethod}')),
         row(site.t('order.customer'), '${o.customerName}, ${o.phoneMasked}'),

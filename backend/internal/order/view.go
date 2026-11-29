@@ -18,6 +18,7 @@ type View struct {
 	DeliveryCharge       int64      `json:"delivery_charge"`
 	DeliveryDeadline     *time.Time `json:"delivery_deadline"`
 	CanCancel            bool       `json:"can_cancel"`
+	History              []Event    `json:"history"`
 }
 
 // ViewByToken: public_token diye; na mille ErrNotFound.
@@ -37,6 +38,9 @@ func ViewByToken(ctx context.Context, d *sql.DB, shopID int64, token string) (Vi
 	}
 	v.RecipientPhoneMasked = maskPhone(rp)
 	if v.ConfirmSummary, err = summary(ctx, d, shopID, id); err != nil {
+		return v, err
+	}
+	if v.History, err = statusHistory(ctx, d, shopID, id); err != nil {
 		return v, err
 	}
 	rows, err := d.QueryContext(ctx, `SELECT status FROM order_fulfillments WHERE shop_id = $1 AND order_id = $2 ORDER BY id`,
@@ -73,7 +77,7 @@ type Event struct {
 }
 
 // Track: number + phone (customer ba recipient, normalize kora) ekshathe mille; na hole ErrNotFound (kon ta bhul
-// bola na). History shudhu order level er (fulfillment er ghotona courier er sathe M7 e).
+// bola na).
 func Track(ctx context.Context, d *sql.DB, shopID int64, number, phone string) (Tracked, error) {
 	var t Tracked
 	var id int64
@@ -86,21 +90,29 @@ func Track(ctx context.Context, d *sql.DB, shopID int64, number, phone string) (
 	if err != nil {
 		return t, err
 	}
+	t.History, err = statusHistory(ctx, d, shopID, id)
+	return t, err
+}
+
+// statusHistory (8.19 item 6): customer er jonno order er itihash. Link ar number + phone onno hate jete pare, tai
+// shudhu order level er status ar shomoy: actor, note ar fulfillment row select-i kora hoy na.
+func statusHistory(ctx context.Context, d *sql.DB, shopID, orderID int64) ([]Event, error) {
 	rows, err := d.QueryContext(ctx, `SELECT to_status, created_at FROM order_status_history
-		WHERE shop_id = $1 AND order_id = $2 AND fulfillment_id IS NULL AND from_status IS DISTINCT FROM to_status ORDER BY id`, shopID, id)
+		WHERE shop_id = $1 AND order_id = $2 AND fulfillment_id IS NULL AND from_status IS DISTINCT FROM to_status ORDER BY id`,
+		shopID, orderID)
 	if err != nil {
-		return t, err
+		return nil, err
 	}
 	defer rows.Close()
-	t.History = []Event{}
+	out := []Event{}
 	for rows.Next() {
 		var e Event
 		if err := rows.Scan(&e.Status, &e.At); err != nil {
-			return t, err
+			return nil, err
 		}
-		t.History = append(t.History, e)
+		out = append(out, e)
 	}
-	return t, rows.Err()
+	return out, rows.Err()
 }
 
 // Card (8.19 item 12 x): /api/me/orders er ek order.
