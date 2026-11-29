@@ -1,8 +1,10 @@
 import 'package:http/http.dart' as http;
 
 import '../models/admin.dart';
+import '../models/admin_settings.dart';
 import '../models/json.dart';
 import '../models/page.dart';
+import '../theme/tokens.dart';
 import 'api_client.dart';
 
 // Admin API (7.7, 11.7): staff session `__Host-asid` cookie e (11.3), tai client e token nai; admin `BrowserClient`
@@ -638,4 +640,174 @@ class DashboardRepository {
   /// `GET /api/admin/dashboard`.
   Future<Dashboard> dashboard() async =>
       Dashboard.fromJson(await _json(api, 'GET', '/api/admin/dashboard'));
+}
+
+/// Publish ar rollback er uttor.
+typedef PublishResult = ({int version, String updatedAt});
+
+/// History er ek row: bodle jaoa published er version; `staffName` na-o thakte pare.
+typedef SettingsVersion = ({
+  int version,
+  DateTime createdAt,
+  String? staffName,
+});
+
+/// Store settings (owner/admin; 7.7, 11.8 item 1–3). `updatedAt` na mille `409 settings_conflict`; bhul document
+/// `400 validation_failed`, `fields` dotted path.
+class AdminSettingsRepository {
+  /// Client.
+  final ApiClient api;
+
+  /// AdminSettingsRepository.
+  const AdminSettingsRepository(this.api);
+
+  /// `GET /api/admin/settings`.
+  Future<AdminSettings> settings() async =>
+      AdminSettings.fromJson(await _json(api, 'GET', '/api/admin/settings'));
+
+  /// `PUT /api/admin/settings/draft`: puro document; ferot ta server er normalize kora draft, [ContrastWarning]
+  /// thakleo save hoy (9.3).
+  Future<
+    ({SettingsDocument draft, String updatedAt, List<ContrastWarning> warnings})
+  >
+  saveDraft(SettingsDocument draft, String updatedAt) async {
+    final j = await _json(api, 'PUT', '/api/admin/settings/draft', {
+      'draft': draft.raw,
+      'updated_at': updatedAt,
+    });
+    return (
+      draft: SettingsDocument(field(j, 'draft')),
+      updatedAt: field<String>(j, 'updated_at'),
+      warnings: objects(
+        j,
+        'warnings',
+        (w) => ContrastWarning(
+          field(w, 'foreground'),
+          field(w, 'background'),
+          number(w, 'ratio'),
+        ),
+      ),
+    );
+  }
+
+  Future<PublishResult> _goLive(String path, Object body) async {
+    final j = await _json(api, 'POST', path, body);
+    return (
+      version: field<int>(j, 'version'),
+      updatedAt: field<String>(j, 'updated_at'),
+    );
+  }
+
+  /// `POST /api/admin/settings/publish`.
+  Future<PublishResult> publish(String updatedAt) =>
+      _goLive('/api/admin/settings/publish', {'updated_at': updatedAt});
+
+  /// `POST /api/admin/settings/rollback`: oi version live ar draft duitate (draft muche jay).
+  Future<PublishResult> rollback(int version, String updatedAt) => _goLive(
+    '/api/admin/settings/rollback',
+    {'version': version, 'updated_at': updatedAt},
+  );
+
+  /// `GET /api/admin/settings/history` (notun age, max 50).
+  Future<List<SettingsVersion>> history() async => objects(
+    await _json(api, 'GET', '/api/admin/settings/history'),
+    'items',
+    (v) => (
+      version: field<int>(v, 'version'),
+      createdAt: time(v, 'created_at'),
+      staffName: field<String?>(v, 'staff_name'),
+    ),
+  );
+
+  /// `POST /api/admin/settings/preview-token` → draft preview er link (30 minute).
+  Future<({String url, DateTime expiresAt})> previewToken() async {
+    final j = await _json(api, 'POST', '/api/admin/settings/preview-token');
+    return (url: field<String>(j, 'url'), expiresAt: time(j, 'expires_at'));
+  }
+}
+
+/// UI ar SMS er lekhar override (owner/admin; 7.7, 11.8 item 8). Bodol sathe sathe live, publish lage na.
+class AdminTranslationRepository {
+  /// Client.
+  final ApiClient api;
+
+  /// AdminTranslationRepository.
+  const AdminTranslationRepository(this.api);
+
+  String _path(String locale, String key) =>
+      '/api/admin/translations/${Uri.encodeComponent(locale)}/${Uri.encodeComponent(key)}';
+
+  Map<String, String> _texts(Map<String, dynamic> j, String key) {
+    final m = field<Map<String, dynamic>>(j, key);
+    return {for (final k in m.keys) k: field(m, k)};
+  }
+
+  /// `GET /api/admin/translations?locale=`; `smsDefaults` Go er default (UI key er default [Translator] e).
+  Future<({Map<String, String> overrides, Map<String, String> smsDefaults})>
+  translations(String locale) async {
+    final j =
+        await api.get('/api/admin/translations', query: {'locale': locale})
+            as Map<String, dynamic>;
+    return (
+      overrides: _texts(j, 'overrides'),
+      smsDefaults: _texts(j, 'sms_defaults'),
+    );
+  }
+
+  /// `PUT` → `204`; `400 fields.value` (`missing_placeholder`, `too_long` ...).
+  Future<void> setTranslation(String locale, String key, String value) =>
+      api.send('PUT', _path(locale, key), body: {'value': value});
+
+  /// `DELETE` → `204`, default e ferot.
+  Future<void> deleteTranslation(String locale, String key) =>
+      api.send('DELETE', _path(locale, key));
+}
+
+/// SMS, payment, courier er secret (shudhu owner; 7.7, 11.8 item 9). Secret server theke kokhono ferot ashe na.
+class AdminCredentialRepository {
+  /// Client.
+  final ApiClient api;
+
+  /// AdminCredentialRepository.
+  const AdminCredentialRepository(this.api);
+
+  /// `GET /api/admin/credentials`: shudhu set kora provider.
+  Future<List<({String provider, DateTime updatedAt})>> credentials() async =>
+      objects(
+        await _json(api, 'GET', '/api/admin/credentials'),
+        'items',
+        (c) => (
+          provider: field<String>(c, 'provider'),
+          updatedAt: time(c, 'updated_at'),
+        ),
+      );
+
+  /// `PUT /api/admin/credentials/{provider}`: body-i secret JSON object (khali na, 64 KB) → `204`.
+  Future<void> setCredential(String provider, Map<String, Object?> secret) =>
+      api.send(
+        'PUT',
+        '/api/admin/credentials/${Uri.encodeComponent(provider)}',
+        body: secret,
+      );
+}
+
+/// Logo, favicon, banner, OG, category er chobi (owner/admin; 7.7, 11.8 item 7).
+class AdminUploadRepository {
+  /// Client.
+  final ApiClient api;
+
+  /// AdminUploadRepository.
+  const AdminUploadRepository(this.api);
+
+  /// `POST /api/admin/uploads` (JPEG/PNG ≤ 10 MB) → `storage_key`; URL = `IMAGE_BASE_URL` + key.
+  Future<String> upload(List<int> bytes, String filename) async => field(
+    await api.multipart(
+          '/api/admin/uploads',
+          files: [
+            http.MultipartFile.fromBytes('file', bytes, filename: filename),
+          ],
+        )
+        as Map<String, dynamic>,
+    'storage_key',
+  );
 }

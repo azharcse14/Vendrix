@@ -14,6 +14,50 @@ const organicColors = {
   'background': '#FBFBF6',
 };
 
+/// Allowed font (9.6); Go er `fontNames` er sathe ek.
+const themeFonts = [
+  'Hind Siliguri',
+  'Baloo Da 2',
+  'Tiro Bangla',
+  'Noto Sans Bengali',
+  'Noto Serif Bengali',
+  'Anek Bangla',
+];
+
+/// Preset (9.4): bachle settings er `theme` e 5 rong, font ar radius bhore. Go er `presets` er sathe ek.
+const themePresets = {
+  'organic': (
+    colors: organicColors,
+    headingFont: 'Baloo Da 2',
+    bodyFont: 'Hind Siliguri',
+    radius: 14,
+  ),
+  'fashion': (
+    colors: {
+      'primary': '#2A3480',
+      'accent': '#B83A5E',
+      'tint': '#ECEDF7',
+      'text': '#1C1E33',
+      'background': '#FFFFFF',
+    },
+    headingFont: 'Noto Serif Bengali',
+    bodyFont: 'Hind Siliguri',
+    radius: 2,
+  ),
+  'electronics': (
+    colors: {
+      'primary': '#0A5BB5',
+      'accent': '#0B7F65',
+      'tint': '#E4EEFA',
+      'text': '#14202E',
+      'background': '#F4F7FB',
+    },
+    headingFont: 'Anek Bangla',
+    bodyFont: 'Hind Siliguri',
+    radius: 10,
+  ),
+};
+
 List<int> _rgb(String hex) {
   if (!_hex.hasMatch(hex)) throw ArgumentError.value(hex, 'hex');
   return [

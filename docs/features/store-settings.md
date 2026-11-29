@@ -4,7 +4,7 @@ Design: 3.5, 7.2, 7.7, 8.16, 9.2, 9.3, 9.8, 11.8, 13.5 · Milestone: M8 · Code:
 
 ## Ki kore
 
-Owner/admin settings er draft save kore (theme er kom contrast e warning shoho), publish korle website e jay, history dekhe, purono version e ferot jay, publish er age draft er preview link banay, ar UI ar SMS er lekha override kore (M8 step 1-5). Logo, banner, OG er chobi `POST /api/admin/uploads` diye tole (step 6, [media.md](media.md)), draft e `storage_key` boshay. Owner er SMS, payment, courier secret er API (step 7) alada doc e: [credentials.md](credentials.md). Admin screen ekhono nai (step 10-15), website er preview page step 8 e.
+Owner/admin settings er draft save kore (theme er kom contrast e warning shoho), publish korle website e jay, history dekhe, purono version e ferot jay, publish er age draft er preview link banay, ar UI ar SMS er lekha override kore (M8 step 1-5). Logo, banner, OG er chobi `POST /api/admin/uploads` diye tole (step 6, [media.md](media.md)), draft e `storage_key` boshay. Owner er SMS, payment, courier secret er API (step 7) alada doc e: [credentials.md](credentials.md). Admin screen ekhono nai (step 10-15), website er preview page step 8 e. Admin er Dart model ar repository `packages/shared` e ([api-client.md](api-client.md)).
 
 ## Kivabe kaj kore
 

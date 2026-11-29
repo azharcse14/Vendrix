@@ -9,6 +9,7 @@ export 'format/date.dart';
 export 'format/money.dart';
 export 'l10n/translator.dart';
 export 'models/admin.dart';
+export 'models/admin_settings.dart';
 export 'models/cart.dart';
 export 'models/catalog.dart';
 export 'models/localized_text.dart';
