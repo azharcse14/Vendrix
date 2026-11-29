@@ -23,7 +23,7 @@ Ei kram e poro:
 | File → function | Ki kore |
 |---|---|
 | `backend/internal/jobs/jobs.go` → `Enqueue`, `NewWorker`, `Run`, `RunOnce`, `release`, `finish`, `sweep`, `cleanup`, `backoff` | Queue ar worker |
-| `backend/internal/notify/notify.go` → `NewSMS`, `SendSMSJob`, `OTP`, `OTPSource`, `OTPText`, `otpDefault`, `OrderText`, `TotalText`, `ShippedText`, `gsm`, `taka`, `orderDefault`, `SecurityAlertJob` | SMS sender, `sms.send` handler (OTP payload shoho), `alert.security` |
+| `backend/internal/notify/notify.go` → `NewSMS`, `SendSMSJob`, `OTP`, `OTPSource`, `OTPText`, `otpDefault`, `OrderText`, `TotalText`, `ShippedText`, `gsm`, `taka`, `orderDefault`, `smsRequired`, `SMSDefaults`, `CheckSMS`, `SecurityAlertJob` | SMS sender, `sms.send` handler (OTP payload shoho), `alert.security` |
 | `backend/cmd/api/main.go` → `runServe` | Worker chalu (handler register) ar shutdown |
 | `backend/internal/order/jobs.go` → `JobHandlers` | Order er job ([checkout](checkout.md)) |
 | `backend/internal/inventory/jobs.go` → `ScheduleExpire`, `ExpireJob` | `inventory.expire` ([inventory](inventory.md)) |
@@ -51,6 +51,7 @@ Ei kram e poro:
 | SMS shudhu local e log, production e log mode na (8.2 step 4); log e phone mask (12.2) | `NewSMS` | `TestNewSMS` |
 | `sms.total_changed` bn ≤ 134 unit, en ≤ 160 GSM-7, `{total}` format, override er kram (8.16 v1.42) | `TotalText`, `taka` | `TestTotalChangedSMSLength` |
 | `sms.shipped` bn ≤ 134 unit, en ≤ 160 GSM-7, tracking `" (code)"`, lomba tracking hole bad, `{number}`/`{link}` chhara override bad (8.16, 11.7 item 5) | `ShippedText` | `TestShippedSMSLength` |
+| Admin override er editable key, placeholder ar unit shima (8.16 v1.54, [store-settings](store-settings.md)) | `SMSDefaults`, `CheckSMS` | `TestCheckSMS` |
 | `sms.send` payload e phone ar text lage; OTP payload (`{otp_id, nonce, ct}`) e `OTPSource` theke phone ar code (8.2 step 4) | `SendSMSJob` | `TestSendSMSJob` |
 | OTP `sms.send`: `max_attempts` 2 (1 minute por ekbar), done hole payload `{}` (8.17 v1.19) | `auth.sendOTP`, `finish` | `TestOTPJobPayload` |
 
@@ -72,7 +73,7 @@ Ei kram e poro:
 - Notun recurring job: `schedule` e slot er `dedupe_key` (din ba ghonta, shop shoho). `dedupe_key` puro table e UNIQUE, tai shop er job er key e shop_id rakho, na hole ek shop er job onno shop er ta atkay.
 - `last_error` ar alert log e handler er error puro jay: provider er error e body, URL, phone ba OTP rakhbe na, shudhu status ar provider er code (12.2).
 - OTP er `sms.send` `max_attempts` 2: `backoff(1)` = 1 minute, tai alada retry niyom nai; backoff bodlale OTP o bodlay.
-- `otpDefault` bodlale `TestOTPTemplateLength` (bn 70 unit) dekho: juktakkhor ar kar-fola alada unit (8.16). Shop er override er length check nai (admin UI M7 e).
+- `otpDefault` bodlale `TestOTPTemplateLength` (bn 70 unit) dekho: juktakkhor ar kar-fola alada unit (8.16). Shop er override er length save er shomoy `CheckSMS` e (admin translation API).
 - `jobs.cleanup` er por purono `dedupe_key` abar khali; recurring key e tarikh thake bole purono slot abar ashe na.
 - `alert.security` ekhon shudhu `level=WARN` log `security alert`, `alert.new_order` `level=INFO` log `new order`; email/webhook M12 e.
 - `orderDefault` bodlale `TestOrderSMSTemplateLength` (bn 134 unit, lomba shop/domain diye) dekho.

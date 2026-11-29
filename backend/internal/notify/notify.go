@@ -1,7 +1,7 @@
 // Package notify: customer ke SMS (8.17 er sms.send job). APP_ENV=local e SMS na pathiye log e (8.2 step 4);
 // onno env e log mode hoy-i na, tai production e OTP log e jay na. Provider (shop_credentials) M12 er age (16.1).
 //
-// Feature doc: docs/features/jobs.md
+// Feature doc: docs/features/jobs.md (admin override er niyom: docs/features/store-settings.md)
 package notify
 
 import (
@@ -10,6 +10,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf16"
@@ -176,6 +178,53 @@ func orderText(key, locale string, override map[string]string, kv ...string) str
 		}
 	}
 	return r.Replace(def["bn"])
+}
+
+// smsRequired (8.16 v1.54): admin je sms.* key override korte pare ar tar lagbei placeholder. {shop} otp chhara
+// ichchha; onno {...} chole na. Notun key (orderDefault) ekhaneo jog koro.
+var smsRequired = map[string][]string{
+	"sms.otp":           {"{code}"},
+	"sms.order_placed":  {"{number}", "{link}"},
+	"sms.order_confirm": {"{number}", "{link}"},
+	"sms.cancelled":     {"{number}"},
+	"sms.shipped":       {"{number}", "{link}", "{tracking}"},
+	"sms.total_changed": {"{number}", "{total}"},
+}
+
+var placeholderRE = regexp.MustCompile(`\{[^{}]*\}`)
+
+// SMSDefaults: editable sms.* key → Go default (locale "bn" ba "en").
+func SMSDefaults(locale string) map[string]string {
+	out := map[string]string{"sms.otp": otpDefault[locale]}
+	for key, t := range orderDefault {
+		out[key] = t[locale]
+	}
+	return out
+}
+
+// CheckSMS (8.16 v1.54): sms.* override er bhul ("missing_placeholder", "invalid", "too_long"), thik hole "".
+// key SMSDefaults er, shop = locale e shop er naam. Namuna man (13 number, 60 link, " (12)" tracking, lakh total)
+// boshiye UTF-16 unit: otp ≤ 70, baki ≤ 134 ba printable ASCII hole ≤ 160, karon beshi hole SMS er khoroch bare.
+func CheckSMS(key, locale, value, shop string) string {
+	required := smsRequired[key]
+	for _, p := range required {
+		if !strings.Contains(value, p) {
+			return "missing_placeholder"
+		}
+	}
+	for _, p := range placeholderRE.FindAllString(value, -1) {
+		if !slices.Contains(required, p) && (p != "{shop}" || key == "sms.otp") {
+			return "invalid"
+		}
+	}
+	t := strings.NewReplacer("{shop}", shop, "{code}", "123456", "{number}", "SBORG-1000001",
+		"{link}", "https://"+strings.Repeat("x", 52), "{tracking}", " (123456789012)",
+		"{total}", taka(12345650, locale)).Replace(value)
+	n := len(utf16.Encode([]rune(t)))
+	if key == "sms.otp" && n > 70 || n > 134 && (n > 160 || !gsm(t)) {
+		return "too_long"
+	}
+	return ""
 }
 
 // taka (8.16 v1.42): poisha → "৳1,23,456.50" (en e "Tk ", GSM-7 e ৳ nai); lakh-style comma, poisha 0 hole doshomik na.

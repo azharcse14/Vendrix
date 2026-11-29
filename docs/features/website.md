@@ -111,7 +111,7 @@ Nai (website database dhore na; shob Go API theke).
 ## Proshno-uttor
 
 - **Admin publish korle website e kokhon?** Max ~30 second + ek request: TTL er por prothom request purono dey ar refresh shuru kore, porer request notun pay (3.5: 1 minute er moddhe).
-- **Translation override save (M8) e version bare na hole?** Purono lekha porer publish porjonto; tai M8 e override save e `version` barabe (3.5 item 6).
+- **Translation override save (M8) e version bare na hole?** Purono lekha porer publish porjonto; tai admin override save ar delete `version` barae (3.5 item 6, [store-settings](store-settings.md)).
 - **Browser er bhasha keno dekhi na?** Ekoi URL e alada HTML hole Cloudflare cache bhul bhashar page dite pare (10.3); bhasha bodlano shudhu link diye.
 - **Badge keno `GET /api/cart/count`, `GET /api/cart` na?** `GET /api/cart` normalize kore notice ekbar dey (8.4); product page er badge dakle `item_removed` oikhane harato. Tai badge halka count, notice shudhu `/cart` e.
 - **Session expire hole?** Go `401` e website `/login?next=<page>` e pathay ar `__Host-sid` muche (`toLogin`, BFF, `loginHref`); na hole expire cookie protiti page e `401` khay. Badge shudhu lukay (protiti page redirect bhalo na) (10.12 item 7).

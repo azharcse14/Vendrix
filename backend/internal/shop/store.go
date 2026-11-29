@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"time"
 )
 
@@ -30,6 +31,44 @@ func translations(ctx context.Context, d *sql.DB, shopID int64, locale string) (
 		out[k] = v
 	}
 	return out, rows.Err()
+}
+
+// translation: ekta override; na thakle nil.
+func translation(ctx context.Context, tx *sql.Tx, shopID int64, locale, key string) (*string, error) {
+	var v string
+	err := tx.QueryRowContext(ctx, `SELECT value FROM translations WHERE shop_id = $1 AND locale = $2 AND key = $3`,
+		shopID, locale, key).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &v, nil
+}
+
+func upsertTranslation(ctx context.Context, tx *sql.Tx, shopID int64, locale, key, value string) error {
+	_, err := tx.ExecContext(ctx, `INSERT INTO translations (shop_id, locale, key, value) VALUES ($1, $2, $3, $4)
+		ON CONFLICT (shop_id, locale, key) DO UPDATE SET value = EXCLUDED.value`, shopID, locale, key, value)
+	return err
+}
+
+func removeTranslation(ctx context.Context, tx *sql.Tx, shopID int64, locale, key string) error {
+	_, err := tx.ExecContext(ctx, `DELETE FROM translations WHERE shop_id = $1 AND locale = $2 AND key = $3`, shopID, locale, key)
+	return err
+}
+
+// bumpVersion: shudhu version; updated_at draft er conflict er jonno, translation e bodlay na.
+func bumpVersion(ctx context.Context, tx *sql.Tx, shopID int64) error {
+	_, err := tx.ExecContext(ctx, `UPDATE shop_settings SET version = version + 1 WHERE shop_id = $1`, shopID)
+	return err
+}
+
+// shopName: SMS er {shop} (locale e, khali hole bn).
+func shopName(ctx context.Context, tx *sql.Tx, shopID int64, locale string) (name string, err error) {
+	err = tx.QueryRowContext(ctx, `SELECT coalesce(nullif(name ->> $2, ''), name ->> 'bn') FROM shops WHERE id = $1`,
+		shopID, locale).Scan(&name)
+	return name, err
 }
 
 func primaryDomain(ctx context.Context, d *sql.DB, shopID int64) (domain string, err error) {

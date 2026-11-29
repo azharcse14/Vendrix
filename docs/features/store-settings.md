@@ -1,10 +1,10 @@
 # Store settings
 
-Design: 3.5, 7.2, 7.7, 9.2, 9.3, 11.8, 13.5 · Milestone: M8 · Code: `backend/internal/shop`
+Design: 3.5, 7.2, 7.7, 8.16, 9.2, 9.3, 9.8, 11.8, 13.5 · Milestone: M8 · Code: `backend/internal/shop`
 
 ## Ki kore
 
-Owner/admin settings er draft save kore (theme er kom contrast e warning shoho), publish korle website e jay, history dekhe, purono version e ferot jay ar publish er age draft er preview link banay (M8 step 1-4). Admin screen ekhono nai (step 10-12), website er preview page step 8 e.
+Owner/admin settings er draft save kore (theme er kom contrast e warning shoho), publish korle website e jay, history dekhe, purono version e ferot jay, publish er age draft er preview link banay, ar UI ar SMS er lekha override kore (M8 step 1-5). Admin screen ekhono nai (step 10-12), website er preview page step 8 e.
 
 ## Kivabe kaj kore
 
@@ -26,7 +26,17 @@ Admin API (7.7; `admin.go` → `service.go` → `store.go`). Session → `Requir
 
 Preview (`preview.go`). Token `base64url({shop_id, staff_id, exp}) . base64url(HMAC-SHA256(PREVIEW_SECRET, "preview:" + payload))`; DB te rakha hoy na. Public `GET /api/settings/preview?token=` (`ShopFromHost` → rate limit → `Preview`): `verifyPreview` (signature, `exp`) → token er shop = host er shop → `draftForStaff` (staff ekhono active owner/admin) → draft er `PublicSettings` (`GET /api/settings` er whitelist), `no-store`.
 
-Protiti write `writeTx`: ek tx e `shop_settings` row `FOR UPDATE` → `updated_at` string milano (na mille `409`) → kaj → audit. `goLive`: source abar validate → ager `published` (tar version shoho) `settings_history` te → `published` = `draft` = data, `version + 1` → `shops.name` = `branding.name` → `batch_expiry` off theke on hole `inventory.Reconcile` ([inventory.md](inventory.md)), komano poriman audit er `after.batch_reduced` e. Website `GET /api/settings/version` e notun version dekhe notun settings ane ([website.md](website.md)).
+Translation (`GET /api/translations` er admin dik; owner/admin, `no-store`):
+
+| Request | Kaj |
+|---|---|
+| `GET /api/admin/translations?locale=bn\|en` | `{overrides, sms_defaults}`; `sms_defaults` = editable `sms.*` er Go default (`notify.SMSDefaults`) |
+| `PUT /api/admin/translations/{locale}/{key} {value}` | `setTranslation` → `204` |
+| `DELETE /api/admin/translations/{locale}/{key}` | `deleteTranslation`, default e ferot → `204` |
+
+`translationTarget`: locale bn/en; key `bhag.jinish` (`translationKeyRE`, max 100), `admin.*` na, `sms.*` shudhu Go er jana chhoyta; baki UI key Go jachai kore na (9.8). Value trim, 1–1000 rune, newline chhara control character na. `writeTranslation`: ek tx e `shop_settings` row `FOR UPDATE` → `sms.*` hole `notify.CheckSMS` (shop er naam ar namuna man boshiye) → upsert ba delete → `version + 1` (`updated_at` na) → audit. Website notun `version` dekhe lekha ane; publish lage na.
+
+Settings er protiti write `writeTx`: ek tx e `shop_settings` row `FOR UPDATE` → `updated_at` string milano (na mille `409`) → kaj → audit. `goLive`: source abar validate → ager `published` (tar version shoho) `settings_history` te → `published` = `draft` = data, `version + 1` → `shops.name` = `branding.name` → `batch_expiry` off theke on hole `inventory.Reconcile` ([inventory.md](inventory.md)), komano poriman audit er `after.batch_reduced` e. Website `GET /api/settings/version` e notun version dekhe notun settings ane ([website.md](website.md)).
 
 ## Code er map
 
@@ -34,8 +44,10 @@ Ei kram e poro:
 
 | File → function | Ki kore |
 |---|---|
-| `backend/internal/shop/admin.go` → `AdminRoutes`, `AdminSettings`, `SaveDraft`, `Publish`, `History`, `Rollback`, `reply` | Route, role, JSON, error code |
+| `backend/internal/shop/admin.go` → `AdminRoutes`, `AdminSettings`, `SaveDraft`, `Publish`, `History`, `Rollback`, `AdminTranslations`, `SetTranslation`, `DeleteTranslation`, `reply`, `noContent` | Route, role, JSON, error code |
 | `backend/internal/shop/service.go` → `writeTx`, `saveDraft`, `publish`, `rollback`, `goLive`, `stamp` | Lock, conflict, publish/rollback er niyom, audit |
+| `backend/internal/shop/service.go` → `translationTarget`, `setTranslation`, `deleteTranslation`, `writeTranslation` | Translation er niyom, version, audit; SQL `store.go` er `translation`, `upsertTranslation`, `removeTranslation`, `bumpVersion`, `shopName` |
+| `backend/internal/notify/notify.go` → `SMSDefaults`, `CheckSMS`, `smsRequired` | `sms.*` er editable key, default, placeholder ar dairgho |
 | `backend/internal/shop/store.go` → `lockSettings`, `updateDraft`, `updatePublished`, `insertHistory`, `historyData`, `history`, `changedBlocks` | SQL |
 | `backend/internal/shop/validate.go` → `ValidateSettings`, `document`, `validator` | 9.2 er niyom ar normalize |
 | `backend/internal/shop/contrast.go` → `ContrastWarnings`, `contrastRatio`, `mixColor` | 9.3 er contrast (shared Dart er sathe ek, [theme.md](theme.md)) |
@@ -53,20 +65,24 @@ Ei kram e poro:
 | Rollback: history data `published` ar `draft` e; `409`, ochena ba onno shop er version `404`, ajker validator e fail `400`; history shesh 50, `staff_name` null hote pare (7.7, 11.8 item 2) | `rollback`, `history` | `TestSettingsRollbackIntegration` |
 | `batch_expiry` off → on: oi tx e batch reconcile, audit `batch_reduced` (11.8 item 5) | `goLive` | `TestSettingsBatchReconcileIntegration`, `TestSettingsReconcilePackRaceIntegration` |
 | Audit: shudhu `version` ar bodlano block, document na (11.8 item 2, v1.55) | `writeTx`, `changedBlocks` | `TestSettingsDraftIntegration`, `TestSettingsPublishIntegration`, `TestSettingsRollbackIntegration` |
-| Admin sudhu session er shop er draft, history, version dekhe ar bodlay (Rule 3) | `AdminRoutes` | `TestSettingsIsolationIntegration` |
+| Admin sudhu session er shop er draft, history, version, translation dekhe ar bodlay (Rule 3) | `AdminRoutes` | `TestSettingsIsolationIntegration` |
 | Shudhu owner/admin (11.2) | `AdminRoutes` | `TestAdminRouteRoles` |
+| Translation list, set, delete: value trim; protiti bodle `version + 1`, `updated_at` na (publish e conflict na); na thaka row delete e kichu na; bhul locale, key (`admin.*`, ochena `sms.*`), value `400` ar kichu bodlay na (7.7, 11.8 item 1, 8) | `setTranslation`, `deleteTranslation`, `writeTranslation` | `TestAdminTranslationIntegration` |
+| `sms.*` override: required placeholder (`missing_placeholder`), onno `{...}` `invalid`, namuna man boshiye `otp` ≤ 70, baki ≤ 134 ba printable ASCII ≤ 160 unit; Go er default pass kore (8.16 v1.54) | `notify.CheckSMS` | `TestCheckSMS`, `TestAdminTranslationIntegration` |
+| Translation audit: `entity_type` `translation`, `entity_id` NULL, `before`/`after` `{locale, key, value}` (11.8 item 8, v1.57) | `writeTranslation` | `TestAdminTranslationIntegration` |
 | Preview link: primary domain, 30 minute, `no-store`, audit `settings.preview` data chhara (7.7, 11.8 item 3) | `issuePreview` | `TestPreviewTokenIntegration` |
 | Preview: shudhu public whitelist, `no-store`; signature, expiry, token er shop != host er shop, staff inactive ba owner/admin na: ekoi `404`; token log e na (7.2, 11.8 item 3, 12.2) | `previewSettings`, `Preview` | `TestPreviewTokenIntegration` |
 | `PREVIEW_SECRET` lagbe (32+), `local` chhara `local-only` value na (13.5) | `config.Load` ([server.md](server.md)) | `TestLoadRejects`, `TestRejectExampleSecrets` |
 
 ## Data
 
-`shop_settings` (`draft`, `published`, `version`, `updated_by`, `updated_at`); `settings_history` (`version` = bodle jaoa published er, `data`, `created_by`/`created_at` = ke ar kokhon bodlalo; `shop_app` UPDATE korte pare na); `shops.name`; `audit_logs` (`settings.draft|publish|rollback`, `entity_type` `settings`, `entity_id` shop id, `after.changed`, `after.batch_reduced` `[{variant_id, qty}]` shudhu komle; `settings.preview` e `before`/`after` nai); `shop_domains` (primary), `staff` (`is_active`, `role`); `inventory_batches.quantity_remaining` (reconcile); `001_init.sql`.
+`shop_settings` (`draft`, `published`, `version`, `updated_by`, `updated_at`); `settings_history` (`version` = bodle jaoa published er, `data`, `created_by`/`created_at` = ke ar kokhon bodlalo; `shop_app` UPDATE korte pare na); `shops.name`; `audit_logs` (`settings.draft|publish|rollback`, `entity_type` `settings`, `entity_id` shop id, `after.changed`, `after.batch_reduced` `[{variant_id, qty}]` shudhu komle; `settings.preview` e `before`/`after` nai; `translation.set|delete`, upore); `translations` (`shop_id`, `locale`, `key`, `value`); `shop_domains` (primary), `staff` (`is_active`, `role`); `inventory_batches.quantity_remaining` (reconcile); `001_init.sql`.
 
 ## Bhul hole ki hoy
 
 - `409 settings_conflict`: onno keu majhe save, publish ba rollback koreche (ba `updated_at` pathano hoyni); abar `GET`.
 - `404 not_found`: history te oi version nai (ekhon er version o history te thake na). Preview e je kono fail o eta, karon bola hoy na: link purono (30 minute), onno shop er domain, staff deactivate ba role bodol, ba `PREVIEW_SECRET` bodlano. Admin notun link nebe.
+- Translation e `400 fields.locale|key|value`; `value`: `required`, `too_long`, `invalid`, `missing_placeholder`.
 - Body 1 MB er beshi `413`; JSON bhul ba ochena body field `400 fields.body`.
 - Ekadhik bhul field ek shathe ferot; ek path e prothom code.
 - `checkout.payment_methods` e `sslcommerz` M10 porjonto `invalid` (9.2 er udahoron e thakleo).
@@ -74,7 +90,10 @@ Ei kram e poro:
 
 ## Bodlanor age mone rakho
 
-- `shop_settings` e notun write (translation `version`, M8 step 5) hole `updated_at` bodlabe kina bhabo: translation save `version` barae, `updated_at` na (11.8 item 1).
+- `shop_settings` e notun write hole `updated_at` bodlabe kina bhabo: translation save `version` barae, `updated_at` na (11.8 item 1). Tai history er `version` e faak thake.
+- Notun `sms.*` template: `notify` er `orderDefault` ar `smsRequired` duitay (`TestCheckSMS` key list dhore). Namuna man (`CheckSMS`) choto korle asol SMS shimar beshi hote pare.
+- SMS er dairgho shudhu save er shomoy dekha hoy: pore shop er naam boro hole purono override beshi part er SMS hote pare.
+- UI key er placeholder server dekhe na; admin screen warning dibe (step 14).
 - `updated_at` `clock_timestamp()`; `now()` dile lock e opekkha kora tx purono man likhte pare.
 - Notun setting: `document` e field na dile save `400`; M10 (`sslcommerz`), M11 (`faq`) validator barabe. Purono history jeno pass kore, na hole rollback bhange.
 - `batch_expiry` on korar notun path `goLive` diye-i; `published` sorasori likhle reconcile bad pore.
@@ -88,5 +107,6 @@ Ei kram e poro:
 - **`batch_expiry` on korle batch er sonkha komlo keno?** Off thaka obosthay bikri batch komayni; na komale expire job asol stock theke bad dito. Koto komlo audit log e.
 - **Logout korle preview link cholbe?** Haan, meyad porjonto; token session e bandha na, shudhu staff active owner/admin kina dekha hoy (11.8 item 3).
 - **Raw body keno save hoy na?** Go key er case dhore na (`OTP_Mode`), DB er `->>` dhore.
+- **Rollback korle translation o ferot jay?** Na; translation live, history te nai. Purono lekha audit log e.
 - **Rollback er por `null` key nai keno?** Rollback ar publish o normalize kora JSON likhe; na thaka key ar `null` ek.
 - **Audit e document nai keno?** Boro (policy); purono published history te ache, draft er majher man rakha hoy na.

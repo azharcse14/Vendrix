@@ -8,9 +8,10 @@ import (
 
 	"vendrix/backend/internal/audit"
 	"vendrix/backend/internal/httpx"
+	"vendrix/backend/internal/notify"
 )
 
-// AdminRoutes (7.7, 11.8): store settings shudhu owner/admin (11.2); shop shudhu session theke (Rule 3).
+// AdminRoutes (7.7, 11.8): store settings ar translation shudhu owner/admin (11.2); shop shudhu session theke (Rule 3).
 func (h *Handlers) AdminRoutes(mux *http.ServeMux, staff httpx.Middleware) {
 	admin := func(f http.HandlerFunc) http.Handler { return staff(httpx.RequireRole("owner", "admin")(f)) }
 	mux.Handle("GET /api/admin/settings", admin(h.AdminSettings))
@@ -19,6 +20,9 @@ func (h *Handlers) AdminRoutes(mux *http.ServeMux, staff httpx.Middleware) {
 	mux.Handle("GET /api/admin/settings/history", admin(h.History))
 	mux.Handle("POST /api/admin/settings/rollback", admin(h.Rollback))
 	mux.Handle("POST /api/admin/settings/preview-token", admin(h.PreviewToken))
+	mux.Handle("GET /api/admin/translations", admin(h.AdminTranslations))
+	mux.Handle("PUT /api/admin/translations/{locale}/{key}", admin(h.SetTranslation))
+	mux.Handle("DELETE /api/admin/translations/{locale}/{key}", admin(h.DeleteTranslation))
 }
 
 // AdminSettings: GET /api/admin/settings.
@@ -71,6 +75,42 @@ func (h *Handlers) Rollback(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := rollback(r.Context(), h.db, by(r), in.Version, in.UpdatedAt)
 	h.reply(w, r, res, err)
+}
+
+// AdminTranslations: GET /api/admin/translations?locale= → override ar sms.* er Go default.
+func (h *Handlers) AdminTranslations(w http.ResponseWriter, r *http.Request) {
+	st, _ := httpx.StaffFrom(r.Context())
+	locale := r.URL.Query().Get("locale")
+	if !knownLocale(locale) {
+		h.reply(w, r, nil, invalidSettings{"locale": "invalid"})
+		return
+	}
+	t, err := translations(r.Context(), h.db, st.ShopID, locale)
+	h.reply(w, r, map[string]any{"overrides": t, "sms_defaults": notify.SMSDefaults(locale)}, err)
+}
+
+// SetTranslation: PUT /api/admin/translations/{locale}/{key} {value}.
+func (h *Handlers) SetTranslation(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Value string `json:"value"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	h.noContent(w, r, setTranslation(r.Context(), h.db, by(r), r.PathValue("locale"), r.PathValue("key"), in.Value))
+}
+
+// DeleteTranslation: DELETE /api/admin/translations/{locale}/{key}, default e ferot.
+func (h *Handlers) DeleteTranslation(w http.ResponseWriter, r *http.Request) {
+	h.noContent(w, r, deleteTranslation(r.Context(), h.db, by(r), r.PathValue("locale"), r.PathValue("key")))
+}
+
+func (h *Handlers) noContent(w http.ResponseWriter, r *http.Request, err error) {
+	if err != nil {
+		h.reply(w, r, nil, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // by: audit er ke (session), kon shop, IP.

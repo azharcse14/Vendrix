@@ -5,20 +5,25 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"regexp"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"vendrix/backend/internal/audit"
 	"vendrix/backend/internal/db"
 	"vendrix/backend/internal/inventory"
+	"vendrix/backend/internal/notify"
 )
 
-// Admin er settings er niyom (7.7, 11.8 item 1, 2). by e ShopID, StaffID (session theke) ar IP; baki field
+// Admin er settings ar translation er niyom (7.7, 11.8 item 1, 2, 8). by e ShopID, StaffID (session theke) ar IP; baki field
 // ekhane bhora hoy.
 
 // errConflict: client er updated_at row er sathe mile na (onno keu bodleche).
 var errConflict = errors.New("settings_conflict")
 
-// invalidSettings: ValidateSettings er fields.
+// invalidSettings: 400 er fields (ValidateSettings, translation).
 type invalidSettings map[string]string
 
 func (invalidSettings) Error() string { return "validation_failed" }
@@ -156,4 +161,97 @@ func goLive(ctx context.Context, d *sql.DB, by audit.Entry, updatedAt string, ex
 		return map[string]any{"version": cur.version}, after, nil
 	})
 	return res, err
+}
+
+// translationKeyRE (11.8 item 8): "bhag.jinish"; UI key shared e, Go jachai kore na (9.8).
+var translationKeyRE = regexp.MustCompile(`^[a-z0-9_]+(\.[a-z0-9_]+)+$`)
+
+// translationTarget: path er locale ar key; admin.* admin app er nijer lekha, sms.* shudhu Go er jana key.
+func translationTarget(locale, key string) error {
+	_, sms := notify.SMSDefaults("bn")[key]
+	switch {
+	case !knownLocale(locale):
+		return invalidSettings{"locale": "invalid"}
+	case len(key) > 100 || !translationKeyRE.MatchString(key) || strings.HasPrefix(key, "admin.") ||
+		strings.HasPrefix(key, "sms.") && !sms:
+		return invalidSettings{"key": "invalid"}
+	}
+	return nil
+}
+
+// setTranslation: trim, 1–1000 rune, newline chhara control character na; sms.* e 8.16 er niyom o.
+func setTranslation(ctx context.Context, d *sql.DB, by audit.Entry, locale, key, value string) error {
+	if err := translationTarget(locale, key); err != nil {
+		return err
+	}
+	value = strings.TrimSpace(value)
+	switch {
+	case value == "":
+		return invalidSettings{"value": "required"}
+	case utf8.RuneCountInString(value) > 1000:
+		return invalidSettings{"value": "too_long"}
+	case strings.ContainsFunc(value, func(r rune) bool { return r != '\n' && unicode.IsControl(r) }):
+		return invalidSettings{"value": "invalid"}
+	}
+	by.Action = "translation.set"
+	return writeTranslation(ctx, d, by, locale, key, &value)
+}
+
+func deleteTranslation(ctx context.Context, d *sql.DB, by audit.Entry, locale, key string) error {
+	if err := translationTarget(locale, key); err != nil {
+		return err
+	}
+	by.Action = "translation.delete"
+	return writeTranslation(ctx, d, by, locale, key, nil)
+}
+
+// writeTranslation: ek tx e settings row lock → upsert ba delete (value nil) → version + 1 (website er cache, 3.5
+// item 6; updated_at na, 11.8 item 1) → audit (v1.57). Na thaka row delete e kichu na.
+func writeTranslation(ctx context.Context, d *sql.DB, by audit.Entry, locale, key string, value *string) error {
+	return db.InTx(ctx, d, func(tx *sql.Tx) error {
+		// lock age: purono lekha ar audit er majhe onno write dhukbe na
+		if _, err := lockSettings(ctx, tx, by.ShopID); err != nil {
+			return err
+		}
+		if value != nil && strings.HasPrefix(key, "sms.") {
+			shop, err := shopName(ctx, tx, by.ShopID, locale)
+			if err != nil {
+				return err
+			}
+			if code := notify.CheckSMS(key, locale, *value, shop); code != "" {
+				return invalidSettings{"value": code}
+			}
+		}
+		old, err := translation(ctx, tx, by.ShopID, locale, key)
+		if err != nil || old == nil && value == nil {
+			return err
+		}
+		if value == nil {
+			err = removeTranslation(ctx, tx, by.ShopID, locale, key)
+		} else {
+			err = upsertTranslation(ctx, tx, by.ShopID, locale, key, *value)
+		}
+		if err != nil {
+			return err
+		}
+		if err := bumpVersion(ctx, tx, by.ShopID); err != nil {
+			return err
+		}
+		by.EntityType, by.NoEntity = "translation", true
+		if by.Before, err = translationJSON(locale, key, old); err != nil {
+			return err
+		}
+		if by.After, err = translationJSON(locale, key, value); err != nil {
+			return err
+		}
+		return audit.Log(ctx, tx, by)
+	})
+}
+
+// translationJSON: audit er before/after; lekha na thakle NULL.
+func translationJSON(locale, key string, value *string) (json.RawMessage, error) {
+	if value == nil {
+		return nil, nil
+	}
+	return json.Marshal(map[string]string{"locale": locale, "key": key, "value": *value})
 }

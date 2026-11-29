@@ -79,10 +79,12 @@ func (h *Handlers) Policy(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]string{"kind": kind, "body": body})
 }
 
+func knownLocale(l string) bool { return l == "bn" || l == "en" }
+
 // Translations: GET /api/translations?locale=bn|en, default file er upore shop er override (7.2, 9.8).
 func (h *Handlers) Translations(w http.ResponseWriter, r *http.Request) {
 	locale := r.URL.Query().Get("locale")
-	if locale != "bn" && locale != "en" {
+	if !knownLocale(locale) {
 		httpx.WriteError(w, r, http.StatusBadRequest, httpx.ErrorBody{Code: "validation_failed", Fields: map[string]string{"locale": "invalid"}})
 		return
 	}
