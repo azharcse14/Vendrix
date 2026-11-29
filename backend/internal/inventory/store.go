@@ -107,14 +107,19 @@ type Part struct {
 // NULLS LAST, received_at kram e qty porjonto komay; expire batch (expiry < shop er aj) bad. rest = batch e na pawa
 // ongsho (caller thik kore: adjust e purono stock, pack e out_of_stock).
 func Allocate(ctx context.Context, tx *sql.Tx, shopID, variantID int64, qty int) (parts []Part, rest int, err error) {
+	return fifo(ctx, tx, shopID, variantID, qty, false)
+}
+
+// fifo: Allocate; expired = true hole expire batch o, FIFO kram e tai age (Reconcile).
+func fifo(ctx context.Context, tx *sql.Tx, shopID, variantID int64, qty int, expired bool) (parts []Part, rest int, err error) {
 	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM inventory_batches WHERE shop_id = $1 AND variant_id = $2
 		AND quantity_remaining > 0 ORDER BY id FOR UPDATE`, shopID, variantID); err != nil {
 		return nil, 0, err
 	}
 	rows, err := tx.QueryContext(ctx, `SELECT id, quantity_remaining FROM inventory_batches
 		WHERE shop_id = $1 AND variant_id = $2 AND quantity_remaining > 0
-		  AND (expiry_date IS NULL OR expiry_date >= (SELECT (now() AT TIME ZONE timezone)::date FROM shops WHERE id = $1))
-		ORDER BY expiry_date NULLS LAST, received_at, id`, shopID, variantID)
+		  AND ($3 OR expiry_date IS NULL OR expiry_date >= (SELECT (now() AT TIME ZONE timezone)::date FROM shops WHERE id = $1))
+		ORDER BY expiry_date NULLS LAST, received_at, id`, shopID, variantID, expired)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -139,6 +144,52 @@ func Allocate(ctx context.Context, tx *sql.Tx, shopID, variantID int64, qty int)
 		}
 	}
 	return parts, rest, nil
+}
+
+// Reduced: Reconcile e ek variant er batch theke koto komlo.
+type Reduced struct {
+	VariantID int64 `json:"variant_id"`
+	Qty       int   `json:"qty"`
+}
+
+// Reconcile (11.8 item 5): batch_expiry off thaka obosthay batch komeni; on korar tx e protiti variant er
+// sum(batch remaining) stock + open fulfillment er qty porjonto FIFO kram e komay. stock ar movement bodlay na.
+// Lock: shob variant (id kram) age, tarpor variant er batch (11.7 item 2).
+func Reconcile(ctx context.Context, tx *sql.Tx, shopID int64) ([]Reduced, error) {
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM product_variants WHERE shop_id = $1 AND id IN (SELECT variant_id
+		FROM inventory_batches WHERE shop_id = $1 AND quantity_remaining > 0) ORDER BY id FOR UPDATE`, shopID); err != nil {
+		return nil, err
+	}
+	// lock er por alada statement: majhe commit hoya pack, cancel, edit dekha jay
+	rows, err := tx.QueryContext(ctx, `SELECT v.id, b.rem - v.stock - COALESCE(o.q, 0)
+		FROM (SELECT variant_id, sum(quantity_remaining) rem FROM inventory_batches
+			WHERE shop_id = $1 AND quantity_remaining > 0 GROUP BY variant_id) b
+		JOIN product_variants v ON v.shop_id = $1 AND v.id = b.variant_id
+		LEFT JOIN (SELECT i.variant_id, sum(i.quantity) q FROM order_fulfillments f
+			JOIN order_items i ON i.shop_id = f.shop_id AND i.fulfillment_id = f.id AND i.status = 'active'
+			WHERE f.shop_id = $1 AND f.status = 'open' GROUP BY i.variant_id) o ON o.variant_id = v.id
+		WHERE b.rem > v.stock + COALESCE(o.q, 0) ORDER BY v.id`, shopID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Reduced
+	for rows.Next() {
+		var r Reduced
+		if err := rows.Scan(&r.VariantID, &r.Qty); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for _, r := range out {
+		if _, _, err := fifo(ctx, tx, shopID, r.VariantID, r.Qty, true); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 // VariantRow: /inventory variant list er row (11.7 item 1); dam, draft, SEO nai.

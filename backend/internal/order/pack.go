@@ -126,7 +126,7 @@ type packLine struct {
 }
 
 // pack (8.8 "open → packed", 8.11 item 2): order ar fulfillment lock er por. Body te thik active ojon-variable
-// item gulo (partial pack na); batch_expiry on hole variant (id kram) lock, tarpor protiti item FIFO Allocate
+// item gulo (partial pack na); variant (id kram) lock, batch_expiry on hole protiti item FIFO Allocate
 // (variant, item id kram e: batch lock o id kram e), order_item_batches. Batch kom hole BatchShortError, caller
 // rollback kore. Ojon thakle age reprice (ojon save, taka, +10% check).
 func pack(ctx context.Context, tx *sql.Tx, shopID int64, o *locked, fid int64, weights map[int64]int, customerOK bool) error {
@@ -172,12 +172,13 @@ func pack(ctx context.Context, tx *sql.Tx, shopID int64, o *locked, fid int64, w
 		}
 	}
 
-	on, err := inventory.BatchExpiry(ctx, tx, shopID)
-	if err != nil || !on {
-		return err
-	}
+	// off holeo age lock: publish er batch reconcile pack er majhe batch_expiry on korte pare na (11.8 item 5)
 	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM product_variants WHERE shop_id = $1 AND id IN (SELECT variant_id
 		FROM order_items WHERE shop_id = $1 AND fulfillment_id = $2 AND status = 'active') ORDER BY id FOR UPDATE`, shopID, fid); err != nil {
+		return err
+	}
+	on, err := inventory.BatchExpiry(ctx, tx, shopID)
+	if err != nil || !on {
 		return err
 	}
 	for _, l := range lines {

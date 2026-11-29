@@ -23,7 +23,7 @@ Admin API (7.7; `admin.go` → `service.go` → `store.go`). Session → `Requir
 | `GET /api/admin/settings/history` | `{items: [{version, created_at, staff_name}]}`, notun age, shesh 50 |
 | `POST /api/admin/settings/rollback {version, updated_at}` | `rollback` → `goLive` (source = oi history row er data) |
 
-Protiti write `writeTx`: ek tx e `shop_settings` row `FOR UPDATE` → `updated_at` string milano (na mille `409`) → kaj → audit. `goLive`: source abar validate → ager `published` (tar version shoho) `settings_history` te → `published` = `draft` = data, `version + 1` → `shops.name` = `branding.name`. Website `GET /api/settings/version` e notun version dekhe notun settings ane ([website.md](website.md)).
+Protiti write `writeTx`: ek tx e `shop_settings` row `FOR UPDATE` → `updated_at` string milano (na mille `409`) → kaj → audit. `goLive`: source abar validate → ager `published` (tar version shoho) `settings_history` te → `published` = `draft` = data, `version + 1` → `shops.name` = `branding.name` → `batch_expiry` off theke on hole `inventory.Reconcile` ([inventory.md](inventory.md)), komano poriman audit er `after.batch_reduced` e. Website `GET /api/settings/version` e notun version dekhe notun settings ane ([website.md](website.md)).
 
 ## Code er map
 
@@ -47,13 +47,14 @@ Ei kram e poro:
 | Draft: normalize kore save, warning, `published`/`version` bodlay na; purono ba na dewa `updated_at` `409`; bhul draft, link, onno shop er image key `400` ar kichu bodlay na; ek shathe 8 save e ekta (7.7, 11.8 item 1, 14.2 test 37) | `saveDraft`, `writeTx` | `TestSettingsDraftIntegration` |
 | Publish: `version + 1`, ager published history te, `shops.name`, na bodlano draft o; bhul draft `400`; ek shathe duita te ekta (3.5, 11.8 item 2) | `publish`, `goLive` | `TestSettingsPublishIntegration` |
 | Rollback: history data `published` ar `draft` e; `409`, ochena ba onno shop er version `404`, ajker validator e fail `400`; history shesh 50, `staff_name` null hote pare (7.7, 11.8 item 2) | `rollback`, `history` | `TestSettingsRollbackIntegration` |
+| `batch_expiry` off → on: oi tx e batch reconcile, audit `batch_reduced` (11.8 item 5) | `goLive` | `TestSettingsBatchReconcileIntegration`, `TestSettingsReconcilePackRaceIntegration` |
 | Audit: shudhu `version` ar bodlano block, document na (11.8 item 2, v1.55) | `writeTx`, `changedBlocks` | `TestSettingsDraftIntegration`, `TestSettingsPublishIntegration`, `TestSettingsRollbackIntegration` |
 | Admin sudhu session er shop er draft, history, version dekhe ar bodlay (Rule 3) | `AdminRoutes` | `TestSettingsIsolationIntegration` |
 | Shudhu owner/admin (11.2) | `AdminRoutes` | `TestAdminRouteRoles` |
 
 ## Data
 
-`shop_settings` (`draft`, `published`, `version`, `updated_by`, `updated_at`); `settings_history` (`version` = bodle jaoa published er, `data`, `created_by`/`created_at` = ke ar kokhon bodlalo; `shop_app` UPDATE korte pare na); `shops.name`; `audit_logs` (`settings.draft|publish|rollback`, `entity_type` `settings`, `entity_id` shop id, `after.changed`); `001_init.sql`.
+`shop_settings` (`draft`, `published`, `version`, `updated_by`, `updated_at`); `settings_history` (`version` = bodle jaoa published er, `data`, `created_by`/`created_at` = ke ar kokhon bodlalo; `shop_app` UPDATE korte pare na); `shops.name`; `audit_logs` (`settings.draft|publish|rollback`, `entity_type` `settings`, `entity_id` shop id, `after.changed`, `after.batch_reduced` `[{variant_id, qty}]` shudhu komle); `inventory_batches.quantity_remaining` (reconcile); `001_init.sql`.
 
 ## Bhul hole ki hoy
 
@@ -69,11 +70,13 @@ Ei kram e poro:
 - `shop_settings` e notun write (translation `version`, M8 step 5) hole `updated_at` bodlabe kina bhabo: translation save `version` barae, `updated_at` na (11.8 item 1).
 - `updated_at` `clock_timestamp()`; `now()` dile lock e opekkha kora tx purono man likhte pare.
 - Notun setting: `document` e field na dile save `400`; M10 (`sslcommerz`), M11 (`faq`) validator barabe. Purono history jeno pass kore, na hole rollback bhange.
+- `batch_expiry` on korar notun path `goLive` diye-i; `published` sorasori likhle reconcile bad pore.
 - `checkout`, `inventory` er key er type `order.Settings`, `smsCap`, dashboard pore.
 - Contrast formula bodlale `tokens.dart` ar duita test er vector eksathe. Font list 9.6, feature key 5.3.
 
 ## Proshno-uttor
 
+- **`batch_expiry` on korle batch er sonkha komlo keno?** Off thaka obosthay bikri batch komayni; na komale expire job asol stock theke bad dito. Koto komlo audit log e.
 - **Raw body keno save hoy na?** Go key er case dhore na (`OTP_Mode`), DB er `->>` dhore.
 - **Rollback er por `null` key nai keno?** Rollback ar publish o normalize kora JSON likhe; na thaka key ar `null` ek.
 - **Audit e document nai keno?** Boro (policy); purono published history te ache, draft er majher man rakha hoy na.

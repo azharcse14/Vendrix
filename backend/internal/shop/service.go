@@ -9,6 +9,7 @@ import (
 
 	"vendrix/backend/internal/audit"
 	"vendrix/backend/internal/db"
+	"vendrix/backend/internal/inventory"
 )
 
 // Admin er settings er niyom (7.7, 11.8 item 1, 2). by e ShopID, StaffID (session theke) ar IP; baki field
@@ -105,7 +106,8 @@ func rollback(ctx context.Context, d *sql.DB, by audit.Entry, version int, updat
 		func(tx *sql.Tx, _ settingsRow) ([]byte, error) { return historyData(ctx, tx, by.ShopID, version) })
 }
 
-// goLive: publish ar rollback er ek-i kaj: source er data abar validate, ager published history te, version + 1.
+// goLive: publish ar rollback er ek-i kaj: source er data abar validate, ager published history te, version + 1;
+// batch_expiry off theke on hole oi tx e batch reconcile (11.8 item 5).
 func goLive(ctx context.Context, d *sql.DB, by audit.Entry, updatedAt string, extra map[string]any,
 	source func(*sql.Tx, settingsRow) ([]byte, error)) (publishResult, error) {
 	var res publishResult
@@ -125,7 +127,15 @@ func goLive(ctx context.Context, d *sql.DB, by audit.Entry, updatedAt string, ex
 		if err := insertHistory(ctx, tx, by.ShopID, by.StaffID, cur.version, cur.published); err != nil {
 			return nil, nil, err
 		}
+		wasOn, err := inventory.BatchExpiry(ctx, tx, by.ShopID)
+		if err != nil {
+			return nil, nil, err
+		}
 		version, at, err := updatePublished(ctx, tx, by.ShopID, by.StaffID, data)
+		if err != nil {
+			return nil, nil, err
+		}
+		isOn, err := inventory.BatchExpiry(ctx, tx, by.ShopID)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -133,6 +143,15 @@ func goLive(ctx context.Context, d *sql.DB, by audit.Entry, updatedAt string, ex
 		after := map[string]any{"version": version, "changed": changed}
 		for k, v := range extra {
 			after[k] = v
+		}
+		if !wasOn && isOn {
+			reduced, err := inventory.Reconcile(ctx, tx, by.ShopID)
+			if err != nil {
+				return nil, nil, err
+			}
+			if len(reduced) > 0 {
+				after["batch_reduced"] = reduced
+			}
 		}
 		return map[string]any{"version": cur.version}, after, nil
 	})
