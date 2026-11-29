@@ -11,6 +11,17 @@ class _NoAssets extends CachingAssetBundle {
   Future<ByteData> load(String key) async => throw FlutterError('$key nai');
 }
 
+double _width(String family) {
+  final p = TextPainter(
+    text: TextSpan(
+      text: 'Hello',
+      style: TextStyle(fontFamily: family, fontSize: 40),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  return p.width;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -60,6 +71,13 @@ void main() {
       throwsA(isA<FlutterError>()),
     );
     await loadThemeFonts();
+    // engine e register na hole ochena family r moto test font er prostho
+    final missing = _width('nai');
+    for (final f in themeFonts.map(fontFamilyOf)) {
+      // pubspec er `fonts:` er ta, test e load hoy na
+      if (f == 'NotoSansBengali') continue;
+      expect(_width(f), isNot(missing), reason: f);
+    }
   });
 
   test('font asset pubspec er fonts: e na, OFL shoho (11.8 item 10)', () {
