@@ -113,4 +113,35 @@ func TestSettingsIsolationIntegration(t *testing.T) {
 	if rec.Code != 404 {
 		t.Errorf("faq: %d", rec.Code)
 	}
+
+	// Admin (7.7, Rule 3): shop session er; a er owner b er draft, history ba row dekhe na, bodlay na.
+	ids := map[string]httpx.Staff{}
+	for _, slug := range []string{"a", "b"} {
+		st := httpx.Staff{Role: "owner"}
+		if err := d.QueryRow(`SELECT shop_id, id FROM staff WHERE email = $1`, "o@"+slug+".com").Scan(&st.ShopID, &st.ID); err != nil {
+			t.Fatal(err)
+		}
+		ids[slug] = st
+	}
+	adm := http.NewServeMux()
+	h.AdminRoutes(adm, func(h http.Handler) http.Handler { return h })
+	f := &adminFx{t: t, d: d, srv: adm, a: ids["a"], b: ids["b"]}
+	f.publish(f.b)
+	before := f.state(f.b.ShopID)
+	if cur := f.get(f.a); cur.Version != 1 || field(cur.Draft, "branding", "name", "bn") != "দোকান এ" {
+		t.Errorf("admin a: %+v", cur)
+	}
+	if versions, _, _ := f.history(f.a); len(versions) != 0 {
+		t.Errorf("a er history te: %v", versions)
+	}
+	cur := f.get(f.a)
+	f.fail("b er version", f.a, "POST", "/api/admin/settings/rollback", map[string]any{"version": 7, "updated_at": cur.UpdatedAt}, 404)
+	f.save(f.a, map[string]any{"branding.tagline": map[string]any{"bn": "এ"}})
+	f.publish(f.a)
+	set(cur.Draft, "branding.logo_key", "shops/"+itoa(f.b.ShopID)+"/logo.png")
+	f.fail("b er chobi", f.a, "PUT", "/api/admin/settings/draft",
+		map[string]any{"draft": cur.Draft, "updated_at": f.get(f.a).UpdatedAt}, 400, `"branding.logo_key":"invalid"`)
+	if got := f.state(f.b.ShopID); got != before {
+		t.Errorf("a er kaje b bodlalo:\n%s\n%s", before, got)
+	}
 }
