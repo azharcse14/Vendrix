@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Production Caddyfile er local proman (13.3, 14.2 test 18, 14.3 item 13): self-signed cert, echo upstream
-# (arekta Caddy), shudhu loopback. Chalu Caddy (make https, 8443, admin 2019) ar nijer config folder e hat dey na.
-# Lage: caddy, openssl, curl. Port busy hole CADDY_TEST_PORT_BASE bodlao (porpor 4 ta port).
+# (arekta Caddy), shudhu loopback. Sheshe Caddyfile.local er log filter o. Chalu Caddy (make https, 8443, admin
+# 2019) ar nijer config folder e hat dey na.
+# Lage: caddy, openssl, curl. Port busy hole CADDY_TEST_PORT_BASE bodlao (porpor 5 ta port).
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 src="$root/infra/caddy/Caddyfile"
+src_local="$root/infra/caddy/Caddyfile.local"
 tmp=$(mktemp -d)
 pids=()
 cleanup() {
@@ -15,7 +17,7 @@ cleanup() {
 trap cleanup EXIT
 
 base=${CADDY_TEST_PORT_BASE:-18440}
-https=$base http=$((base + 1)) web=$((base + 2)) api=$((base + 3))
+https=$base http=$((base + 1)) web=$((base + 2)) api=$((base + 3)) lhttps=$((base + 4))
 shop=shop.test apid=api.shop.test admin=admin.shop.test img=img.shop.test
 fail=0
 ok() { printf 'ok   %s\n' "$1"; }
@@ -67,6 +69,7 @@ http://:$web {
   bind 127.0.0.1
   header X-Content-Type-Options nosniff
   header Cache-Control "private, no-store"
+  header /_/preview Set-Cookie "preview=SECRETTOKEN; HttpOnly; Secure"
   respond "web real={header.X-Real-IP} client={header.X-Client-IP} auth={header.X-Internal-Auth};"
 }
 http://:$api {
@@ -75,10 +78,10 @@ http://:$api {
 }
 EOF
 
-req() { # $1 = host, $2 = path, baki curl er arg; header + body
-  local host=$1 path=$2; shift 2
+req() { # $1 = host, $2 = path, baki curl er arg; header + body; $port e proxy (default $https)
+  local host=$1 path=$2 p=${port:-$https}; shift 2
   curl -sS -i --noproxy '*' --max-time 10 --cacert "$tmp/cert.pem" \
-    --resolve "$host:$https:127.0.0.1" "$@" "https://$host:$https$path" 2>&1 | tr -d '\r'
+    --resolve "$host:$p:127.0.0.1" "$@" "https://$host:$p$path" 2>&1 | tr -d '\r'
 }
 start() { # $1 = log file, $2 = config; pid $last e
   caddy run --config "$2" --adapter caddyfile >"$1" 2>&1 &
@@ -151,10 +154,16 @@ secret=SECRETTOKEN phone=01712345678
 q="token=$secret&q=$phone&keep=KEPT"
 req "$shop" "/print/invoice?$q" >/dev/null
 req "$shop" "/api/print?$q" >/dev/null
+# preview token: query te, tarpor cookie ar Set-Cookie te (11.8 item 3); API domain e o
+cookie=(-H "Cookie: preview=$secret")
+has "shop: preview er Set-Cookie browser pay" "$(req "$shop" "/_/preview?$q" "${cookie[@]}")" "preview=$secret"
+req "$apid" "/api/settings/preview?$q" "${cookie[@]}" >/dev/null
 # upstream bondho: error log o uri dey
 kill "$upstream"; wait "$upstream" 2>/dev/null || true
 has "shop: upstream down e 502" "$(req "$shop" "/down-shop?$q")" " 502"
 has "api: upstream down e 502" "$(req "$apid" "/down-api?$q")" " 502"
+has "api: preview upstream down e 502" "$(req "$apid" "/api/settings/preview?$q" "${cookie[@]}")" " 502"
+has "shop: preview upstream down e 502" "$(req "$shop" "/_/preview?$q" "${cookie[@]}")" " 502"
 kill "$proxy"; wait "$proxy" 2>/dev/null || true # log flush
 
 log=$(cat "$tmp/proxy.log")
@@ -163,19 +172,43 @@ errors=$(grep -F '"logger":"http.log.error' <<<"$log" || true)
 has "access log: print request ache (baki query thake)" "$access" '/print/invoice?keep=KEPT'
 has "error log: shop er 502 ache" "$errors" '/down-shop?keep=KEPT'
 has "error log: api er 502 ache" "$errors" '/down-api?keep=KEPT'
+has "access log: preview request ache" "$access" '/_/preview?keep=KEPT'
+has "error log: preview er 502 ache" "$errors" '/api/settings/preview?keep=KEPT'
 if leak=$(grep -E "$secret|$phone" <<<"$log"); then bad "log e token/q nai" "$(head -n 3 <<<"$leak" | cut -c1-300)"; else ok "log e token/q nai"; fi
 
 # --- run 2: loopback = Cloudflare; HSTS env na dile choto (staging) ---
 unset HSTS_MAX_AGE
 export CF_IP_RANGES="192.0.2.0/24 127.0.0.1/32"
 start "$tmp/upstream.log" "$tmp/upstream"
-wait_up "$last" "$tmp/upstream.log" "http://127.0.0.1:$api/"
+upstream=$last
+wait_up "$upstream" "$tmp/upstream.log" "http://127.0.0.1:$api/"
 start_proxy "$tmp/proxy2.log"
 spoof[7]='CF-Connecting-IP: 203.0.113.9'
 s=$(req "$shop" / "${spoof[@]}")
 has "shop: Cloudflare theke CF-Connecting-IP" "$s" "web real=203.0.113.9 client= auth=;"
 has "api: Cloudflare theke CF-Connecting-IP" "$(req "$apid" / "${spoof[@]}")" "api real=203.0.113.9 client= auth=;"
 header_is "HSTS default choto" "$s" strict-transport-security "max-age=300"
+kill "$proxy"; wait "$proxy" 2>/dev/null || true
+
+# --- run 3: Caddyfile.local (make https) er log e o token/q na ---
+export LOCAL_SHOP_HOSTS=$shop LOCAL_API="127.0.0.1:$api"
+for want in 127.0.0.1:8081 'https_port 8443'; do
+  grep -qF "$want" "$src_local" || bad "Caddyfile.local e $want nai (test er sed milbe na)"
+done
+awk '!done && $0 == "{" { print; print "  admin off"; done = 1; next } { print }' "$src_local" |
+  sed -e "s#127\.0\.0\.1:8081#127.0.0.1:$web#g" -e "s#https_port 8443#https_port $lhttps#" >"$tmp/Caddyfile.local"
+start "$tmp/local.log" "$tmp/Caddyfile.local"
+proxy=$last
+wait_up "$proxy" "$tmp/local.log" -k --resolve "$shop:$lhttps:127.0.0.1" "https://$shop:$lhttps/"
+port=$lhttps # Caddy er nijer CA, tai -k
+has "local: shop er preview request Jaspr e jay" "$(req "$shop" "/_/preview?$q" -k "${cookie[@]}")" "web real=127.0.0.1"
+kill "$upstream"; wait "$upstream" 2>/dev/null || true
+has "local: upstream down e 502" "$(req "$shop" "/_/preview?$q" -k "${cookie[@]}")" " 502"
+kill "$proxy"; wait "$proxy" 2>/dev/null || true # log flush
+log=$(cat "$tmp/local.log")
+has "local access log: preview request ache" "$(grep -F '"logger":"http.log.access' <<<"$log" || true)" '/_/preview?keep=KEPT'
+has "local error log: 502 ache" "$(grep -F '"logger":"http.log.error' <<<"$log" || true)" '/_/preview?keep=KEPT'
+if leak=$(grep -E "$secret|$phone" <<<"$log"); then bad "local log e token/q nai" "$(head -n 3 <<<"$leak" | cut -c1-300)"; else ok "local log e token/q nai"; fi
 
 [ $fail -eq 0 ] && echo "caddy test: ok"
 exit $fail
