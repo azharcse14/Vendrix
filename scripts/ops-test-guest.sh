@@ -70,6 +70,11 @@ wait_http() { # $1 = url, baki = curl arg; 30 second
 }
 
 phase_server() {
+  # OrbStack er generator shob service e NoNewPrivileges, PrivateTmp ... bondho kore rakhe; oi drop-in mask na korle
+  # hardening er proman phaka
+  mkdir -p /etc/systemd/system/service.d
+  : >/etc/systemd/system/service.d/zzz-lxc-service.conf
+  systemctl daemon-reload
   # 1. config chhara prothom bar: shob bosay, kintu Caddy ar WAL archive chalu kore na
   yes_ "setup: notun server e (env khali)" setup
   [ -d /etc/shop ] || die "setup hoyni, baki check bad"
@@ -130,11 +135,13 @@ shop_owner|t|f" "$(psql_ -c "SELECT rolname, rolcanlogin, rolsuper OR rolcreated
   yes_ "healthz 200 (hardened service)" wait_http http://127.0.0.1:8080/healthz
   yes_ "healthz Caddy diye (api domain)" wait_http "https://$api/healthz" -k --resolve "$api:443:127.0.0.1"
   sleep 3
-  local u prop
+  local u
   for u in shop-api shop-web; do
     yes_ "$u: active" systemctl is-active "$u"
     is "$u: restart hoyni (crash loop na)" 0 "$(systemctl show -p NRestarts --value $u)"
     is "$u: user shop" shop "$(ps -o user= -p "$(systemctl show -p MainPID --value $u)" | tr -d ' ')"
+    is "$u: hardening sotti-i lagu" "yes yes strict yes" "$(for prop in NoNewPrivileges PrivateTmp ProtectSystem ProtectHome; do
+      systemctl show -p $prop --value $u; done | paste -sd' ' -)"
     is "$u: enabled" enabled "$(systemctl is-enabled $u)"
     local score
     score=$(systemd-analyze security "$u.service" --no-pager 2>/dev/null | sed -n 's/.*Overall exposure level for .*: \([0-9.]*\) .*/\1/p')
@@ -145,6 +152,8 @@ shop_owner|t|f" "$(psql_ -c "SELECT rolname, rolcanlogin, rolsuper OR rolcreated
   code=$(curl -s -m 10 -o /dev/null -w '%{http_code}' -H "Host: $shop" http://127.0.0.1:8081/)
   if [ "$code" -ge 200 ] && [ "$code" -lt 500 ]; then ok "website: uttor dey ($code)"; else bad "website: uttor dey" "$code
 $(journalctl -u shop-web -n 8 --no-pager)"; fi
+  f=$(cd /srv/web/web && find . -type f | head -n 1)
+  yes_ "website: web/ folder er file dey (${f#./})" curl -fs -m 10 -o /dev/null -H "Host: $shop" "http://127.0.0.1:8081/${f#./}"
   is "shop-api: MemoryMax 1G" 1073741824 "$(systemctl show -p MemoryMax --value shop-api)"
   is "shop-web: MemoryMax 768M" 805306368 "$(systemctl show -p MemoryMax --value shop-web)"
   yes_ "shop-api: GOMEMLIMIT" bash -c "tr '\0' '\n' </proc/$(systemctl show -p MainPID --value shop-api)/environ | grep -qx GOMEMLIMIT=800MiB"
