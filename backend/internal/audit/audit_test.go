@@ -1,4 +1,4 @@
-package audit
+package audit_test
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"errors"
 	"testing"
 
+	"vendrix/backend/internal/audit"
 	"vendrix/backend/internal/db"
 	"vendrix/backend/internal/dbtest"
 	"vendrix/backend/internal/shop"
@@ -28,7 +29,7 @@ func TestAuditIntegration(t *testing.T) {
 		}
 	}
 	err := db.InTx(ctx, d, func(tx *sql.Tx) error {
-		return Log(ctx, tx, Entry{ShopID: shops[0], StaffID: staff[0], Action: "category.update", EntityType: "category",
+		return audit.Log(ctx, tx, audit.Entry{ShopID: shops[0], StaffID: staff[0], Action: "category.update", EntityType: "category",
 			EntityID: 7, Before: []byte(`{"slug":"a"}`), After: []byte(`{"slug":"b"}`), IP: "203.0.113.1"})
 	})
 	if err != nil {
@@ -40,7 +41,7 @@ func TestAuditIntegration(t *testing.T) {
 		t.Errorf("row: %d %v", n, err)
 	}
 	err = db.InTx(ctx, d, func(tx *sql.Tx) error {
-		return Log(ctx, tx, Entry{ShopID: shops[0], StaffID: staff[1], Action: "x", EntityType: "x"})
+		return audit.Log(ctx, tx, audit.Entry{ShopID: shops[0], StaffID: staff[1], Action: "x", EntityType: "x"})
 	})
 	var pg interface{ SQLState() string }
 	if !errors.As(err, &pg) || pg.SQLState() != "23503" {

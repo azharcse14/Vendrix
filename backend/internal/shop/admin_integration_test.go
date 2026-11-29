@@ -242,7 +242,7 @@ func TestSettingsDraftIntegration(t *testing.T) {
 		`"branding.social.facebook":"invalid"`)
 	f.fail("onno shop er chobi", f.a, "PUT", path, body(map[string]any{"branding.logo_key": "shops/" + itoa(f.b.ShopID) + "/logo.png"}), 400,
 		`"branding.logo_key":"invalid"`)
-	f.fail("ochena key", f.a, "PUT", path, body(map[string]any{"checkout.OTP_Mode": "never"}), 400, `"draft":"invalid"`)
+	f.fail("ochena key", f.a, "PUT", path, body(map[string]any{"checkout.otp_modes": "never"}), 400, `"draft":"invalid"`)
 	f.fail("draft nai", f.a, "PUT", path, map[string]any{"updated_at": after.UpdatedAt}, 400, `"draft":"invalid"`)
 	f.fail("ochena body field", f.a, "PUT", path, `{"published":{}}`, 400, `"body":"invalid"`)
 	f.fail("JSON na", f.a, "PUT", path, `x`, 400, `"body":"invalid"`)
@@ -372,6 +372,7 @@ func TestSettingsRollbackIntegration(t *testing.T) {
 	f.fail("ochena version", f.a, "POST", path, req(99, draft.UpdatedAt), 404, `"code":"not_found"`)
 	f.fail("onno shop er version", f.a, "POST", path, req(5, draft.UpdatedAt), 404, `"code":"not_found"`)
 	f.fail("version nai", f.a, "POST", path, map[string]any{"updated_at": draft.UpdatedAt}, 404)
+	f.fail("int4 er beshi version", f.a, "POST", path, req(1<<40, draft.UpdatedAt), 404)
 	f.fail("ochena field", f.a, "POST", path, `{"data":{}}`, 400)
 	if got := f.state(f.a.ShopID); got != before {
 		t.Errorf("bhul rollback e bodol:\n%s\n%s", before, got)
@@ -380,7 +381,7 @@ func TestSettingsRollbackIntegration(t *testing.T) {
 	res := f.ok(f.a, "POST", path, req(1, draft.UpdatedAt))
 	now := f.get(f.a)
 	if res.Version != 4 || now.Version != 4 || res.UpdatedAt == draft.UpdatedAt || now.UpdatedAt != res.UpdatedAt ||
-		!reflect.DeepEqual(now.Published, v1) || !reflect.DeepEqual(now.Draft, v1) {
+		!reflect.DeepEqual(now.Published, noNulls(v1)) || !reflect.DeepEqual(now.Draft, noNulls(v1)) { // save normalize kore (9.2)
 		t.Errorf("rollback: %+v %+v", res, now)
 	}
 	if versions, _, _ := f.history(f.a); !slices.Equal(versions, []int{3, 2, 1}) {
