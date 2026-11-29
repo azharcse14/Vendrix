@@ -4,14 +4,17 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
+	"slices"
 
 	"vendrix/backend/internal/audit"
 	"vendrix/backend/internal/httpx"
 	"vendrix/backend/internal/notify"
 )
 
-// AdminRoutes (7.7, 11.8): store settings ar translation shudhu owner/admin (11.2); shop shudhu session theke (Rule 3).
+// AdminRoutes (7.7, 11.8): store settings ar translation owner/admin, credential shudhu owner (11.2); shop shudhu
+// session theke (Rule 3).
 func (h *Handlers) AdminRoutes(mux *http.ServeMux, staff httpx.Middleware) {
 	admin := func(f http.HandlerFunc) http.Handler { return staff(httpx.RequireRole("owner", "admin")(f)) }
 	mux.Handle("GET /api/admin/settings", admin(h.AdminSettings))
@@ -23,6 +26,36 @@ func (h *Handlers) AdminRoutes(mux *http.ServeMux, staff httpx.Middleware) {
 	mux.Handle("GET /api/admin/translations", admin(h.AdminTranslations))
 	mux.Handle("PUT /api/admin/translations/{locale}/{key}", admin(h.SetTranslation))
 	mux.Handle("DELETE /api/admin/translations/{locale}/{key}", admin(h.DeleteTranslation))
+	owner := func(f http.HandlerFunc) http.Handler { return staff(httpx.RequireRole("owner")(f)) }
+	mux.Handle("GET /api/admin/credentials", owner(h.Credentials))
+	mux.Handle("PUT /api/admin/credentials/{provider}", owner(h.PutCredential))
+}
+
+// Credentials: GET /api/admin/credentials, shudhu kon gulo set ache.
+func (h *Handlers) Credentials(w http.ResponseWriter, r *http.Request) {
+	st, _ := httpx.StaffFrom(r.Context())
+	items, err := credentialList(r.Context(), h.db, st.ShopID)
+	h.reply(w, r, map[string]any{"items": items}, err)
+}
+
+// PutCredential: PUT /api/admin/credentials/{provider}, body-i secret JSON object; write-only. Body, ba parse er
+// error (tate body er ongsho thake), log ba response e jay na.
+func (h *Handlers) PutCredential(w http.ResponseWriter, r *http.Request) {
+	provider := r.PathValue("provider")
+	if !slices.Contains(providers, provider) {
+		h.reply(w, r, nil, sql.ErrNoRows)
+		return
+	}
+	secret, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxSecret))
+	if !bodyOK(w, r, err) {
+		return
+	}
+	// {} o bad: kajer secret er upore faka bosh-to
+	if len(secretObject(secret)) == 0 {
+		h.reply(w, r, nil, invalidSettings{"secret": "invalid"})
+		return
+	}
+	h.noContent(w, r, setCredential(r.Context(), h.db, h.credKey, by(r), provider, secret))
 }
 
 // AdminSettings: GET /api/admin/settings.
@@ -121,7 +154,11 @@ func by(r *http.Request) audit.Entry {
 
 // decode: body (DisallowUnknownFields); bhul hole 400, boro hole 413 (7.1).
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
-	err := httpx.DecodeJSON(w, r, v)
+	return bodyOK(w, r, httpx.DecodeJSON(w, r, v))
+}
+
+// bodyOK: body porar error er response; err nil hole true.
+func bodyOK(w http.ResponseWriter, r *http.Request, err error) bool {
 	var tooBig *http.MaxBytesError
 	switch {
 	case errors.As(err, &tooBig):

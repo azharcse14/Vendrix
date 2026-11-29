@@ -14,10 +14,11 @@ type Handlers struct {
 	db            *sql.DB
 	log           *slog.Logger
 	previewSecret string // PREVIEW_SECRET (13.5)
+	credKey       []byte // CREDENTIALS_KEY (13.5)
 }
 
-func NewHandlers(d *sql.DB, log *slog.Logger, previewSecret string) *Handlers {
-	return &Handlers{db: d, log: log, previewSecret: previewSecret}
+func NewHandlers(d *sql.DB, log *slog.Logger, previewSecret string, credKey []byte) *Handlers {
+	return &Handlers{db: d, log: log, previewSecret: previewSecret, credKey: credKey}
 }
 
 // Settings: GET /api/settings, published er public ongsho (v1.10 whitelist).

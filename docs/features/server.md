@@ -36,7 +36,7 @@ Ei kram e poro:
 | `ADMIN_ORIGINS` https; local e `http://localhost` (13.5) | `config.origin` | `TestLoadServe`, `TestLoadRejects` |
 | Migrate e shudhu `MIGRATE_DATABASE_URL` (6.1) | `config.Load` | `TestLoadMigrate` |
 | env.example er `local-only` secret local chhara na (13.5) | `config.Load` | `TestRejectExampleSecrets` |
-| `serve` e secret lagbe: `OTP_SECRET`, `RECOVERY_SECRET`, `CONFIRM_SECRET` (COD confirm link, 8.10), `PRINT_SECRET` (print link, 11.7 item 8), `PREVIEW_SECRET` (settings preview link, 11.8 item 3) (32+ okkhor), `TURNSTILE_SECRET`, `TOTP_KEY` (base64 32 byte); error e secret na (13.5) | `config.Load`, `base64Key` | `TestLoadServe`, `TestLoadRejects` |
+| `serve` e secret lagbe: `OTP_SECRET`, `RECOVERY_SECRET`, `CONFIRM_SECRET` (COD confirm link, 8.10), `PRINT_SECRET` (print link, 11.7 item 8), `PREVIEW_SECRET` (settings preview link, 11.8 item 3) (32+ okkhor), `TURNSTILE_SECRET`, `TOTP_KEY` ar `CREDENTIALS_KEY` (admin credential `PUT`, [credentials.md](credentials.md); base64 32 byte); error e secret na (13.5) | `config.Load`, `base64Key` | `TestLoadServe`, `TestLoadRejects` |
 | Turnstile er Cloudflare test secret (`1x`/`2x`/`3x...AA`) local chhara na (13.5 v1.20) | `config.Load` (`turnstileTestSecrets`) | `TestLoadRejects`, `TestRejectExampleSecrets` |
 | Router build e panic na (12.2 Server 7); admin route staff chhara `401`, public route shop chhara `404` (v1.10) | `newHandler` | `TestRouterBuild` |
 | `STORAGE` default `r2` (`R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` lagbe), `local` shudhu `APP_ENV=local` e (`UPLOAD_DIR` default `.data/uploads`, process `backend/` e) (13.5, 11.7 item 9) | `config.Load`, `newStore` | `TestLoadStorage` |
@@ -51,7 +51,7 @@ Nai (`healthz` shudhu ping kore).
 
 ## Bhul hole ki hoy
 
-- Purono `backend/.env` e M4 er secret (`OTP_SECRET`, `TURNSTILE_SECRET`, `TOTP_KEY`, `RECOVERY_SECRET`) ba `CONFIRM_SECRET`/`PRINT_SECRET`/`PREVIEW_SECRET` nai, ba `STORAGE=local` nai (default r2 e `R2_*` lage): `make run` start hoy na; `backend/env.example` theke line gulo copy koro.
+- Purono `backend/.env` e M4 er secret (`OTP_SECRET`, `TURNSTILE_SECRET`, `TOTP_KEY`, `RECOVERY_SECRET`) ba `CONFIRM_SECRET`/`PRINT_SECRET`/`PREVIEW_SECRET`/`CREDENTIALS_KEY` nai, ba `STORAGE=local` nai (default r2 e `R2_*` lage): `make run` start hoy na; `backend/env.example` theke line gulo copy koro.
 - Env bhul: shob bhul ek error e, process exit 1; systemd `Restart=always` abar cheshta kore, karon log e.
 - Database nai: `serve` start-i hoy na (`database e jete parchi na`); chalu obosthay database gele `/healthz` 503, uptime monitor alert dey (13.8).
 - pgx driver register hoyni (`driver.go` er import nai): `db.ErrNoDriver`.

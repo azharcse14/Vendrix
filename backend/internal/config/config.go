@@ -162,14 +162,15 @@ func Load(lookup func(string) (string, bool), cmd Command) (Config, error) {
 		if err := postgresURL(c.DatabaseURL); err != nil {
 			bad("DATABASE_URL: %v", err)
 		}
-		if cmd == Credentials {
-			c.CredentialsKey = base64Key(get("CREDENTIALS_KEY"))
-			if c.CredentialsKey == nil {
-				bad("CREDENTIALS_KEY base64 e 32 byte dao (openssl rand -base64 32)")
-			}
-		}
 	default:
 		bad("ochena command %q", cmd)
+	}
+	// serve: admin credential PUT (13.5 v1.54)
+	if cmd == Serve || cmd == Credentials {
+		c.CredentialsKey = base64Key(get("CREDENTIALS_KEY"))
+		if c.CredentialsKey == nil {
+			bad("CREDENTIALS_KEY base64 e 32 byte dao (openssl rand -base64 32)")
+		}
 	}
 	// env.example er secret e "local-only" ache; copy kore deploy korle repo-r public secret byabohar hoto
 	for name, v := range map[string]string{"JASPR_INTERNAL_SECRET": c.JasprInternalSecret, "CREDENTIALS_KEY": string(c.CredentialsKey),

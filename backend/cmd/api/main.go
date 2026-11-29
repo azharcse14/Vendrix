@@ -127,9 +127,6 @@ func runMigrate(ctx context.Context, lookup func(string) (string, bool), log *sl
 	return nil
 }
 
-// maxSecret: stdin er secret JSON er shima.
-const maxSecret = 64 << 10
-
 // runCredentials (3.8): `credentials set --shop <slug> --provider <p>`, secret JSON stdin theke (shell history
 // ba process list e jay na).
 func runCredentials(ctx context.Context, args []string, lookup func(string) (string, bool), in io.Reader, log *slog.Logger) error {
@@ -149,12 +146,12 @@ func runCredentials(ctx context.Context, args []string, lookup func(string) (str
 	if err != nil {
 		return err
 	}
-	secret, err := io.ReadAll(io.LimitReader(in, maxSecret+1))
+	secret, err := io.ReadAll(io.LimitReader(in, shop.MaxSecret+1))
 	if err != nil {
 		return err
 	}
-	if len(secret) > maxSecret {
-		return fmt.Errorf("secret %d KB er beshi", maxSecret>>10)
+	if len(secret) > shop.MaxSecret {
+		return fmt.Errorf("secret %d KB er beshi", shop.MaxSecret>>10)
 	}
 	database, err := db.Open(ctx, cfg.DatabaseURL)
 	if err != nil {

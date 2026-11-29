@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"time"
+
+	"vendrix/backend/internal/jobs"
 )
 
 // publishedSettings: shop er published settings ar version.
@@ -162,6 +164,51 @@ func history(ctx context.Context, d *sql.DB, shopID int64) ([]historyItem, error
 		if err := rows.Scan(&it.Version, &it.CreatedAt, &it.StaffName); err != nil {
 			return nil, err
 		}
+		out = append(out, it)
+	}
+	return out, rows.Err()
+}
+
+func shopIDBySlug(ctx context.Context, d *sql.DB, slug string) (id int64, err error) {
+	err = d.QueryRowContext(ctx, `SELECT id FROM shops WHERE slug = $1`, slug).Scan(&id)
+	return id, err
+}
+
+func upsertCredential(ctx context.Context, e jobs.Execer, shopID int64, provider string, ct, nonce []byte, version int) error {
+	_, err := e.ExecContext(ctx, `INSERT INTO shop_credentials (shop_id, provider, secret_enc, nonce, key_version)
+		VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT (shop_id, provider) DO UPDATE
+		SET secret_enc = EXCLUDED.secret_enc, nonce = EXCLUDED.nonce, key_version = EXCLUDED.key_version, updated_at = now()`,
+		shopID, provider, ct, nonce, version)
+	return err
+}
+
+func credentialRow(ctx context.Context, d *sql.DB, shopID int64, provider string) (ct, nonce []byte, version int, err error) {
+	err = d.QueryRowContext(ctx, `SELECT secret_enc, nonce, key_version FROM shop_credentials WHERE shop_id = $1 AND provider = $2`,
+		shopID, provider).Scan(&ct, &nonce, &version)
+	return ct, nonce, version, err
+}
+
+type credentialItem struct {
+	Provider  string `json:"provider"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+// credentialList: secret column pora-i hoy na.
+func credentialList(ctx context.Context, d *sql.DB, shopID int64) ([]credentialItem, error) {
+	rows, err := d.QueryContext(ctx, `SELECT provider, updated_at FROM shop_credentials WHERE shop_id = $1 ORDER BY provider`, shopID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []credentialItem{}
+	for rows.Next() {
+		var it credentialItem
+		var at time.Time
+		if err := rows.Scan(&it.Provider, &at); err != nil {
+			return nil, err
+		}
+		it.UpdatedAt = stamp(at)
 		out = append(out, it)
 	}
 	return out, rows.Err()

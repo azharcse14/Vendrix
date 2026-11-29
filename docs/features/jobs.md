@@ -76,6 +76,7 @@ Ei kram e poro:
 - `otpDefault` bodlale `TestOTPTemplateLength` (bn 70 unit) dekho: juktakkhor ar kar-fola alada unit (8.16). Shop er override er length save er shomoy `CheckSMS` e (admin translation API).
 - `jobs.cleanup` er por purono `dedupe_key` abar khali; recurring key e tarikh thake bole purono slot abar ashe na.
 - `alert.security` ekhon shudhu `level=WARN` log `security alert`, `alert.new_order` `level=INFO` log `new order`; email/webhook M12 e.
+- `alert.security` er payload event onujayi: login ar OTP lock e `event` shoho `dedupe_key` (din e ekbar); credential bodole ([credentials.md](credentials.md)) shudhu `{provider, staff_id}`, `dedupe_key` nai (11.8 item 9, v1.59).
 - `orderDefault` bodlale `TestOrderSMSTemplateLength` (bn 134 unit, lomba shop/domain diye) dekho.
 
 ## Proshno-uttor

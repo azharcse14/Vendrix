@@ -33,7 +33,7 @@ Ei kram e poro:
 | `backend/internal/shop/resolve.go` → `NewResolver`, `Resolve` | Domain → shop, cache |
 | `backend/internal/shop/settings.go` → `DefaultSettings`, `presets` | Notun shop er settings (9.2, 9.4) |
 | `backend/internal/shop/create.go` → `Create`, `Params` | Shop khola (3.8) |
-| `backend/internal/shop/handler.go` → `NewHandlers`, `Settings`, `SettingsVersion`, `Translations`, `Policy` | Public settings route; `NewHandlers` e `PREVIEW_SECRET` o |
+| `backend/internal/shop/handler.go` → `NewHandlers`, `Settings`, `SettingsVersion`, `Translations`, `Policy` | Public settings route; `NewHandlers` e `PREVIEW_SECRET` ar `CREDENTIALS_KEY` o |
 | `backend/internal/shop/policy.go` → `PolicyKinds`, `PolicyText` | Policy er lekha (v1.13) |
 | `backend/internal/shop/settings.go` → `PublicSettings`, `publicKeys` | Whitelist (7.2) |
 | `backend/internal/shop/store.go` → `publishedSettings`, `translations` | SQL (admin settings er SQL [store-settings.md](store-settings.md)) |
