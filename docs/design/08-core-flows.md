@@ -156,6 +156,8 @@ v1.32 (M6, user 15 November 2026): `sms.order_placed` job confirm lagle notun ke
 
 v1.54 (M8, 7.7): admin `sms.*` override (default lekha Go te, API `sms_defaults` e dey) shudhu Go er jana key e (`otp`, `order_placed`, `order_confirm`, `cancelled`, `shipped`, `total_changed`; notun key er milestone list barae). Lagbei: `otp` e `{code}`; `order_placed`, `order_confirm` e `{number}`, `{link}`; `cancelled` e `{number}`; `shipped` e `{number}`, `{link}`, `{tracking}`; `total_changed` e `{number}`, `{total}`; na thakle `missing_placeholder`. `{shop}` ichchha (`otp` e na); onno `{...}` `invalid`. Dairgho: namuna man (`shops.name[locale]`, khali hole `bn`; 13 okkhor er number; 60 er link; 6 digit code; `" (12 okkhor)"` tracking; lakh er total) boshiye UTF-16 unit `otp` e ≤ 70, baki te ≤ 134, ba puro printable ASCII hole ≤ 160; beshi hole `too_long`. Go er default 18 unit er shop naam e ei niyom pass kore (test).
 
+v1.60: "≤ 160" GSM-7 unit e: `[ ] \ ^ | ~ { }` protiti 2 unit; backtick GSM-7 e nai, tai thakle puro lekha UCS-2 (≤ 134). Ekoi gona `sms.shipped` er tracking rakha-bad dewar niyome o (11.7 item 5).
+
 ### 8.17 Background job
 
 | Job | Kokhon chole | Ki kore |

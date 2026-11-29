@@ -49,7 +49,7 @@ Standard library jekhane jothesto na, shekhane ei shomadhan:
 | Shomossha | Shomadhan |
 |---|---|
 | WebP banano/resize | Cloudflare image resizing (URL diye size, `format=auto`). Stdlib e resize nai (`image/jpeg` shudhu decode/encode), tai server e resize korbo na |
-| Chobi upload | API te 10 MB, oi route e `http.ResponseController` diye read **ar write** deadline 2 minute. Server er `WriteTimeout` (30 second) request header porar shomoy-i boshe, tai shudhu read barale lomba upload er response kete jay. `image.DecodeConfig` diye 4000×4000 er beshi hole reject (decompression bomb), JPEG/PNG decode kore abar encode (EXIF/GPS mucche jay). SVG ar WebP na (SVG e script/XSS; stdlib e WebP decoder nai) |
+| Chobi upload | API te 10 MB, oi route e `http.ResponseController` diye read **ar write** deadline 2 minute. Server er `WriteTimeout` (30 second) request header porar shomoy-i boshe, tai shudhu read barale lomba upload er response kete jay. `image.DecodeConfig` diye 4000×4000 er beshi hole reject (decompression bomb), JPEG/PNG decode kore abar encode (EXIF/GPS mucche jay). SVG ar WebP na (SVG e script/XSS; stdlib e WebP decoder nai). v1.60: JPEG e SOS marker (`FF DA`, puro file e) 100 er beshi hole decode er age `400 fields.file: unsupported` (hazar choto progressive scan er decode onekkhon CPU ar upload slot dhore rakhe, context thamay na; sadharon progressive JPEG e prai 10 ta) |
 | PDF invoice | Jaspr e printable HTML invoice page (`/invoice/{token}`), browser e "Save as PDF" |
 | JWT | Use korbo na. Opaque token + database session (logout/revoke shohoj) |
 
