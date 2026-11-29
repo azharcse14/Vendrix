@@ -52,6 +52,7 @@ Staff browser e admin khole (`admin.<domain>`, local e `https://admin.localhost:
     - **Theme** (`/settings/theme`, `ThemePage`; 11.4, [theme.md](theme.md)): preset chip → `SettingsCubit.applyPreset` (preset, 5 rong, font, radius; `revision` barhe tai field notun man dekhay; bachai kora ta abar tap = reset). 5 rong er hex field ar swatch; bhul ba adhkhechra lekha draft e jay (server `400` dey), field e `#RRGGBB` er lekha, kintu namuna ar warning `SettingsReady.colors` (ager thik rong) theke. Heading ar body font dropdown (protita nijer font e Bangla sample), radius slider 0–24. Namuna (`ThemePreview`: header, hero, product card, button) `buildTheme(deriveTokens(colors))` e, 360 ba 960 px (mobile/desktop toggle), click hoy na. Chowra screen (≥ 900px) e bame control, dane namuna; na hole niche.
     - Contrast warning toolbar e ek lekha e (shob tab e): load ar `theme` er bodole `contrastWarnings` diye sathe sathe, save er por server er ta (ekoi hishab).
     - **Credential** (`/settings/credentials`, shudhu owner; `SettingsShell` er tab `canOpen` diye): nijer `CredentialsCubit`, write-only ([credentials.md](credentials.md)).
+    - **Translation** (`/settings/translations`, `TranslationsPage`): nijer `TranslationsCubit`, draft/publish nai (save korlei live). shared er UI key (`admin.*` bad), `sms.*` (default API er `sms_defaults`) ar override; key ba lekha diye search, bn/en pashapashi (< 600px upor-niche), niche default. Cell proti save (`PUT`) ar override thakle "ডিফল্টে ফেরত" (`DELETE`). UI key er placeholder harale shudhu warning; `sms.*` e server er `400` (`missing_placeholder`, `too_long`) field er niche. Save na kora lekha search e thake, tab bodlale muche jay.
     - Font: `loadThemeFonts` editor khulle `assets/theme_fonts/` theke `FontLoader` diye (ekbar; `pubspec` er `fonts:` e na).
 
 ## Code er map
@@ -89,6 +90,7 @@ Ei kram e poro:
 | `admin/lib/core/widgets/common.dart` → `confirmDialog`, `PageBar`, `ErrorLine`, `StorageImage`, `takaInput`, `validDate` | Confirm, page, kaj er bhul, storage key er chobi, taka/din form |
 | `admin/lib/features/settings/` → `SettingsCubit`, `SettingsShell`, `SettingsView`, `SettingsText`, `ImageKeyField`, `BrandingPage`, `ThemePage`, `ThemePreview`, `LanguagePage` | Settings er draft form, tab, branding, theme editor, bhasha (M8) |
 | `admin/lib/features/settings/` → `CredentialsCubit`, `CredentialsPage` | Shop er secret set (owner) |
+| `admin/lib/features/settings/` → `TranslationsCubit`, `TranslationsPage` | UI ar SMS lekhar override |
 | `admin/web/index.html`, `manifest.json`, `favicon.png`, `icons/` | Tab er title "Vendrix Admin", organic rong er icon |
 | `scripts/admin.sh`, `make admin` | Release build (`--no-web-resources-cdn`, same-origin) |
 | `infra/caddy/Caddyfile.local` → `admin.localhost` | `admin/build/web` + `/api` → `LOCAL_API`, CSP |
@@ -156,6 +158,8 @@ Ei kram e poro:
 | Shop er heading/body font ar radius `ThemeData` te; font na dile NotoSans (9.7) | `buildTheme` | `admin/test/core/theme_test.dart` → `shop er heading font, body font ar radius (9.7)`, `font na dile admin er NotoSans` |
 | Theme font editor khulle load (asole register), bhul e abar cheshta ar lekha; `fonts:` e na, OFL shoho (11.8 item 10) | `loadThemeFonts`, `pubspec.yaml` | `theme_test.dart` → `loadThemeFonts: asset na thakle bhul, abar cheshtay load`, `font asset pubspec er fonts: e na, OFL shoho (11.8 item 10)`; `theme_editor_test.dart` → `font load fail hole lekha (preview e fallback font)` |
 | Theme page 360/1280px bn/en, shob warning shoho overflow nai (11.5) | `ThemePage`, `SettingsView` | `theme_editor_test.dart` → `theme page ${w.toInt()}px $l: overflow nai (11.5)` |
+| Translation: key/lekha diye search, bn/en pashapashi, default, save ar default e ferot (11.8 item 8) | `TranslationsCubit`, `TranslationsPage` | `admin/test/features/settings/translations_test.dart` → `duita bhasha ane; key diye search, bn/en pashapashi ar default`, `lekha diye search: override, default ar sms default`, `save: PUT, tarpor reset button; search bodlaleo lekha thake`, `default e ferot: DELETE, field e default` |
+| UI key er placeholder harale warning; `sms.*` er placeholder/unit `400` field e; `admin.*` na (8.16, 11.8 item 8) | `TranslationsPage` | `translations_test.dart` → `UI key er placeholder harale warning, save tobu hoy`, `sms.* er 400: placeholder ar unit shima; lekha thake`, `admin.* key dekhay na` |
 | Rong token theke, Bangla lekha shudhu `core/l10n/bn.dart` e (Rule 4, 11.7 item 10) | `buildTheme`, `l10n/` | `scripts/check-rules.sh` |
 | Credential screen owner er, secret pathanor por muche (11.2, 11.8 item 9) | `CredentialsPage`, `SettingsShell` | `admin/test/features/settings/credentials_test.dart` → `submit: object body PUT, lekha muche, list abar`, `credential tab: $role` |
 

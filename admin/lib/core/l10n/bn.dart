@@ -296,6 +296,22 @@ const messages = {
   'admin.settings.tab.branding': 'ব্র্যান্ডিং',
   'admin.settings.tab.theme': 'থিম',
   'admin.settings.tab.language': 'ভাষা',
+  'admin.settings.tab.translations': 'অনুবাদ',
+  'admin.translations.search': 'কী বা লেখা দিয়ে খুঁজুন',
+  'admin.translations.live':
+      'সেভ করলেই ওয়েবসাইট ও SMS এ বদলায়; প্রকাশ করতে হয় না।',
+  'admin.translations.empty': 'কিছু পাওয়া যায়নি',
+  'admin.translations.bn': 'বাংলা',
+  'admin.translations.en': 'ইংরেজি',
+  'admin.translations.default': 'ডিফল্ট: {text}',
+  'admin.translations.reset': 'ডিফল্টে ফেরত',
+  'admin.translations.lost':
+      'সাবধান: {names} বাদ পড়েছে, ওই জায়গার তথ্য আর দেখাবে না',
+  'admin.translations.sms.missing_placeholder':
+      'দরকারি {...} অংশ বাদ পড়েছে (ডিফল্ট লেখা দেখুন)',
+  'admin.translations.sms.too_long': 'SMS এর সীমা পার হয়েছে: OTP তে ৭০ ইউনিট, বাকিতে ১৩৪ (শুধু ইংরেজি অক্ষর হলে ১৬০); দোকানের নাম ও লিংক ধরে গোনা হয়',
+  'admin.translations.sms.invalid': 'অচেনা {...} অংশ বা নিষিদ্ধ অক্ষর আছে',
+  'admin.translations.sms.required': 'এটি দিতে হবে',
   'admin.settings.tab.credentials': 'ক্রেডেনশিয়াল',
   'admin.credentials.hint':
       'SMS, পেমেন্ট ও কুরিয়ারের গোপন তথ্য। সেভ করার পর আর দেখানো হয় না।',

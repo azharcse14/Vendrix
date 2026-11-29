@@ -45,10 +45,12 @@ import 'features/packing/pages/pack_page.dart';
 import 'features/packing/pages/packing_page.dart';
 import 'features/settings/bloc/credentials_cubit.dart';
 import 'features/settings/bloc/settings_cubit.dart';
+import 'features/settings/bloc/translations_cubit.dart';
 import 'features/settings/pages/branding_page.dart';
 import 'features/settings/pages/credentials_page.dart';
 import 'features/settings/pages/language_page.dart';
 import 'features/settings/pages/theme_page.dart';
+import 'features/settings/pages/translations_page.dart';
 import 'features/settings/widgets/settings_shell.dart';
 import 'features/shipments/bloc/shipments_cubit.dart';
 import 'features/shipments/pages/shipments_page.dart';
@@ -273,6 +275,13 @@ GoRouter buildRouter(AuthBloc auth) => GoRouter(
             GoRoute(
               path: '/settings/language',
               builder: (_, _) => const LanguagePage(),
+            ),
+            GoRoute(
+              path: '/settings/translations',
+              builder: (_, _) => BlocProvider(
+                create: (_) => TranslationsCubit(getIt())..load(),
+                child: const TranslationsPage(),
+              ),
             ),
             GoRoute(
               path: '/settings/credentials',

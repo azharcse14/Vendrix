@@ -297,6 +297,23 @@ const messages = {
   'admin.settings.tab.branding': 'Branding',
   'admin.settings.tab.theme': 'Theme',
   'admin.settings.tab.language': 'Language',
+  'admin.settings.tab.translations': 'Translations',
+  'admin.translations.search': 'Search by key or text',
+  'admin.translations.live':
+      'Saving changes the website and SMS right away; no publish needed.',
+  'admin.translations.empty': 'Nothing found',
+  'admin.translations.bn': 'Bangla',
+  'admin.translations.en': 'English',
+  'admin.translations.default': 'Default: {text}',
+  'admin.translations.reset': 'Reset to default',
+  'admin.translations.lost':
+      'Warning: {names} is missing, that information will not be shown',
+  'admin.translations.sms.missing_placeholder':
+      'A required {...} part is missing (see the default text)',
+  'admin.translations.sms.too_long': 'Over the SMS limit: 70 units for OTP, 134 for others (160 if only English characters); shop name and link are counted',
+  'admin.translations.sms.invalid':
+      'Unknown {...} part or a character that is not allowed',
+  'admin.translations.sms.required': 'Required',
   'admin.settings.tab.credentials': 'Credentials',
   'admin.credentials.hint': 'SMS, payment and courier secrets. They are never shown again after saving.',
   'admin.credentials.provider': 'Provider',
