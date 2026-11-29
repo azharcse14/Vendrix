@@ -214,10 +214,21 @@ class SettingsCubit extends Cubit<SettingsState> with SafeEmit {
   }
 
   /// Logo, banner ityadi upload kore key [path] e; save na kora porjonto draft e jay na.
-  Future<void> upload(String path, PickedFile f) => _run(
+  /// List er bhetore (banner) [put] diye boshao; [path] tokhon shudhu bhul er jonno.
+  Future<void> upload(
+    String path,
+    PickedFile f, {
+    SettingsDocument Function(SettingsDocument d, String key)? put,
+  }) => _run(
     (_) async {
       final key = await uploads.upload(f.bytes, f.name);
-      emit(_now._with(draft: _now.draft.withValue(path, key), dirty: true));
+      final d = _now.draft;
+      emit(
+        _now._with(
+          draft: put == null ? d.withValue(path, key) : put(d, key),
+          dirty: true,
+        ),
+      );
     },
     // server `fields.file` bole; kon upload field seta [path]
     onError: (e) {

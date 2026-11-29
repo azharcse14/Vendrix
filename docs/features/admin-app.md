@@ -52,6 +52,7 @@ Staff browser e admin khole (`admin.<domain>`, local e `https://admin.localhost:
     - **Theme** (`/settings/theme`, `ThemePage`; 11.4, [theme.md](theme.md)): preset chip → `SettingsCubit.applyPreset` (preset, 5 rong, font, radius; `revision` barhe tai field notun man dekhay; bachai kora ta abar tap = reset). 5 rong er hex field ar swatch; bhul ba adhkhechra lekha draft e jay (server `400` dey), field e `#RRGGBB` er lekha, kintu namuna ar warning `SettingsReady.colors` (ager thik rong) theke. Heading ar body font dropdown (protita nijer font e Bangla sample), radius slider 0–24. Namuna (`ThemePreview`: header, hero, product card, button) `buildTheme(deriveTokens(colors))` e, 360 ba 960 px (mobile/desktop toggle), click hoy na. Chowra screen (≥ 900px) e bame control, dane namuna; na hole niche.
     - Contrast warning toolbar e ek lekha e (shob tab e): load ar `theme` er bodole `contrastWarnings` diye sathe sathe, save er por server er ta (ekoi hishab).
     - **Credential** (`/settings/credentials`, shudhu owner; `SettingsShell` er tab `canOpen` diye): nijer `CredentialsCubit`, write-only ([credentials.md](credentials.md)).
+    - **Homepage** (`/settings/homepage`, `HomepagePage`): announcement bn/en; banner (max 10) jog = chobi upload (`SettingsCubit.upload` er `put`), kram, muche fela, alt, link; puro `homepage.banners` list boshe. Featured category/product (protiti max 12, bachai er kram) chip e; product shob page theke.
     - **Translation** (`/settings/translations`, `TranslationsPage`): nijer `TranslationsCubit`, draft/publish nai (save korlei live). shared er UI key (`admin.*` bad), `sms.*` (default API er `sms_defaults`) ar override; key ba lekha diye search, bn/en pashapashi (< 600px upor-niche), niche default. Cell proti save (`PUT`) ar override thakle "ডিফল্টে ফেরত" (`DELETE`). UI key er placeholder harale shudhu warning; `sms.*` e server er `400` (`missing_placeholder`, `too_long`) field er niche. Save na kora lekha search e thake, tab bodlale muche jay.
     - Font: `loadThemeFonts` editor khulle `assets/theme_fonts/` theke `FontLoader` diye (ekbar; `pubspec` er `fonts:` e na).
 
@@ -90,6 +91,7 @@ Ei kram e poro:
 | `admin/lib/core/widgets/common.dart` → `confirmDialog`, `PageBar`, `ErrorLine`, `StorageImage`, `takaInput`, `validDate` | Confirm, page, kaj er bhul, storage key er chobi, taka/din form |
 | `admin/lib/features/settings/` → `SettingsCubit`, `SettingsShell`, `SettingsView`, `SettingsText`, `ImageKeyField`, `BrandingPage`, `ThemePage`, `ThemePreview`, `LanguagePage` | Settings er draft form, tab, branding, theme editor, bhasha (M8) |
 | `admin/lib/features/settings/` → `CredentialsCubit`, `CredentialsPage` | Shop er secret set (owner) |
+| `admin/lib/features/settings/` → `HomepagePage`; `admin/lib/core/widgets/image_field.dart` → `ImagePickField` | Homepage editor; chobi field (settings ar category) |
 | `admin/lib/features/settings/` → `TranslationsCubit`, `TranslationsPage` | UI ar SMS lekhar override |
 | `admin/web/index.html`, `manifest.json`, `favicon.png`, `icons/` | Tab er title "Vendrix Admin", organic rong er icon |
 | `scripts/admin.sh`, `make admin` | Release build (`--no-web-resources-cdn`, same-origin) |
@@ -162,6 +164,7 @@ Ei kram e poro:
 | UI key er placeholder harale warning; `sms.*` er placeholder/unit `400` field e; `admin.*` na (8.16, 11.8 item 8) | `TranslationsPage` | `translations_test.dart` → `UI key er placeholder harale warning, save tobu hoy`, `sms.* er 400: placeholder ar unit shima; lekha thake`, `admin.* key dekhay na` |
 | Rong token theke, Bangla lekha shudhu `core/l10n/bn.dart` e (Rule 4, 11.7 item 10) | `buildTheme`, `l10n/` | `scripts/check-rules.sh` |
 | Credential screen owner er, secret pathanor por muche (11.2, 11.8 item 9) | `CredentialsPage`, `SettingsShell` | `admin/test/features/settings/credentials_test.dart` → `submit: object body PUT, lekha muche, list abar`, `credential tab: $role` |
+| Homepage: announcement, banner (chobi chhara hoy na, max 10, kram, na chena key thake), featured max 12 (9.2) | `HomepagePage`, `SettingsCubit.upload` | `admin/test/features/settings/homepage_test.dart` → `announcement, banner er alt ar link save; na chena key thake`, `banner kram ar muche fela: field notun jaygar lekha dekhay`, `banner jog ar chobi bodlano upload diye`, `10 ta banner e jog bondho; server er field error dekha jay`, `featured: shob page er product, bachai er kram, bad dewa`, `12 ta bachai hole baki bondho`, `list load fail: abar cheshta` |
 
 ## Data
 

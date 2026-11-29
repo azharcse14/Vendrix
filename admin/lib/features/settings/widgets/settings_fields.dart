@@ -3,10 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/browser.dart';
 import '../../../core/l10n/locale_cubit.dart';
-import '../../../core/widgets/common.dart';
+import '../../../core/widgets/image_field.dart';
 import '../bloc/settings_cubit.dart';
 
-String? _fieldError(BuildContext context, SettingsReady s, String path) {
+/// Server er field bhul er lekha.
+String? settingsFieldError(BuildContext context, SettingsReady s, String path) {
   final code = s.error?.fields[path];
   return code == null ? null : context.t('admin.field.$code');
 }
@@ -63,7 +64,7 @@ class SettingsText extends StatelessWidget {
           labelText: locale == null
               ? name
               : '$name (${context.t('admin.locale.$locale')})',
-          errorText: error ?? _fieldError(context, s, path),
+          errorText: error ?? settingsFieldError(context, s, path),
           errorMaxLines: 2,
           prefixIcon: prefix,
         ),
@@ -73,7 +74,7 @@ class SettingsText extends StatelessWidget {
   }
 }
 
-/// Chobir key field (logo, favicon, OG): chobi, upload, muche fela (11.8 item 7).
+/// Draft er chobir key field (logo, favicon, OG).
 class ImageKeyField extends StatelessWidget {
   final SettingsReady s;
   final String path;
@@ -89,43 +90,16 @@ class ImageKeyField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final value = s.draft.value(path);
-    final key = value is String && value.isNotEmpty ? value : null;
-    final error = _fieldError(context, s, path);
-    return Padding(
+    return ImagePickField(
       key: Key('field.$path'),
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(context.t(label)),
-          if (key != null)
-            SizedBox.square(dimension: 96, child: StorageImage(key)),
-          Wrap(
-            spacing: 8,
-            children: [
-              OutlinedButton.icon(
-                key: Key('upload.$path'),
-                onPressed: s.canEdit ? () => _upload(context) : null,
-                icon: const Icon(Icons.upload),
-                label: Text(context.t('admin.image.upload')),
-              ),
-              if (key != null)
-                TextButton(
-                  key: Key('upload.$path.remove'),
-                  onPressed: s.canEdit
-                      ? () => context.read<SettingsCubit>().set(path, null)
-                      : null,
-                  child: Text(context.t('admin.delete')),
-                ),
-            ],
-          ),
-          Text(
-            context.t('admin.upload.hint'),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          if (error != null) ErrorLine(error),
-        ],
-      ),
+      path: path,
+      label: context.t(label),
+      imageKey: value is String && value.isNotEmpty ? value : null,
+      error: settingsFieldError(context, s, path),
+      onUpload: s.canEdit ? () => _upload(context) : null,
+      onRemove: s.canEdit
+          ? () => context.read<SettingsCubit>().set(path, null)
+          : null,
     );
   }
 }

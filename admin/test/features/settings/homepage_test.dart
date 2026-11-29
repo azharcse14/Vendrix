@@ -1,3 +1,4 @@
+import 'package:admin/core/widgets/error_retry.dart';
 import 'package:admin/features/settings/bloc/settings_cubit.dart';
 import 'package:admin/features/settings/pages/homepage_page.dart';
 import 'package:flutter/material.dart';
@@ -171,7 +172,7 @@ void main() {
     expect(
       find.descendant(
         of: byKey('settings.$_banners.0.link'),
-        matching: find.text(bn.t('admin.field.invalid')),
+        matching: find.text('সঠিক নয়'),
       ),
       findsOneWidget,
     );
@@ -218,7 +219,13 @@ void main() {
       },
     );
     expect(find.text(bn.t('error.internal')), findsOneWidget);
-    await tap(tester, 'featured.retry');
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ErrorRetry),
+        matching: find.byType(OutlinedButton),
+      ),
+    );
+    await tester.pumpAndSettle();
     expect(byKey('pick.$_cats.chal'), findsOneWidget);
   });
 
