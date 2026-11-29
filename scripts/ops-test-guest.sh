@@ -209,8 +209,189 @@ phase_probe() { # $1 = server IP, $2 = open|closed (80/443)
   for p in 8080 8081 5432 2019; do no_ "bairer theke $p atke" tcp $p; done
 }
 
+# --- backup (13.7): A = server, B = alada restore machine; R2 er jaygay local folder ---
+store=/var/backups/shop
+counts() { # $1 = database: protiti table er thik koyta row
+  psql_ -d "$1" -c "SELECT table_name || '=' || (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I', table_name), false, true, '')))[1]::text
+    FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1"
+}
+markers() { psql_ -d "${1:-shop}" -c "SELECT coalesce(string_agg(n::text, ',' ORDER BY n), '') FROM ops_marker"; }
+mark() { psql_ -d shop -c "$1"; }
+backup_env() { # $1 = libsodium key, $2 = age recipient
+  cat >/etc/shop/backup.env <<EOF
+WALG_LIBSODIUM_KEY=$1
+WALG_LIBSODIUM_KEY_TRANSFORM=base64
+WALG_FILE_PREFIX=$store/walg
+AGE_RECIPIENT=$2
+DUMP_DEST=$store/dump
+IMAGES_SOURCE=/var/backups/images-src
+IMAGES_DEST=$store/images
+EOF
+}
+run_backup() { systemctl start shop-backup.service; }
+archived() { # ekhon porjonto lekha WAL archive e gele true
+  local seg
+  seg=$(psql_ -c 'SELECT pg_walfile_name(pg_switch_wal())')
+  for _ in $(seq 120); do
+    [ "$(psql_ -c "SELECT coalesce(last_archived_wal >= '$seg', false) FROM pg_stat_archiver")" = t ] && return 0
+    sleep 0.5
+  done
+  return 1
+}
+walg_() { runuser -u postgres -- /usr/local/sbin/shop-wal-g "$@"; }
+nbase() { walg_ backup-list 2>/dev/null | grep -c '^base_'; }
+ndump() { find "$store/dump/$1" -name '*.dump.age' 2>/dev/null | wc -l | tr -d ' '; }
+
+# offline key holder (B): server e shudhu age er public key jay
+phase_keys() {
+  yes_ "restore machine: setup (config chhara)" setup
+  install -d -m 700 /root/offline
+  [ -f /root/offline/age.key ] || age-keygen -o /root/offline/age.key 2>/dev/null
+  openssl rand -base64 32 >/root/offline/walg.key
+}
+
+phase_backup() { # $1 = libsodium key, $2 = age recipient
+  local key=$1 rec=$2 f
+  systemctl stop shop-api shop-web # backup test er shomoy row sthir
+  rm -rf "$store" && install -d -o postgres -g postgres -m 700 "$store"
+  install -d /var/backups/images-src/p && echo chobi-1 >/var/backups/images-src/p/a.webp
+  yes_ "data: shop create" systemd-run --quiet --wait --collect --pipe -p DynamicUser=yes -p EnvironmentFile=/etc/shop/api.env \
+    /srv/api/shop-api shop create --slug sobujbazar --prefix SB --domain "$shop" --name-bn "সবুজ বাজার" \
+    --owner-email "owner@$shop" --owner-name Owner
+  mark 'CREATE TABLE ops_marker (n int PRIMARY KEY); GRANT SELECT ON ops_marker TO shop_app'
+
+  # key chhara kichu bahire jay na
+  backup_env "" "$rec"
+  no_ "shop-wal-g: key chhara chalay na" walg_ backup-list
+  no_ "setup: backup.env e key na thakle fail" setup
+  is "setup: tokhon WAL archive off" off "$(psql_ -c 'SHOW archive_mode')"
+
+  backup_env "$key" "$rec"
+  yes_ "setup: backup config shoho" setup
+  is "postgres: archive_mode" on "$(psql_ -c 'SHOW archive_mode')"
+  is "postgres: archive_timeout (RPO)" 5min "$(psql_ -c 'SHOW archive_timeout')"
+  yes_ "setup: archive chalu obosthay abar" setup
+  is "timer: enabled ar active" "enabled active" "$(systemctl is-enabled shop-backup.timer) $(systemctl is-active shop-backup.timer)"
+  yes_ "timer: protirat 02:00 Asia/Dhaka" grep -qx 'OnCalendar=\*-\*-\* 02:00:00 Asia/Dhaka' /etc/systemd/system/shop-backup.timer
+  is "timer: porer bar UTC 20:00" "20:00" \
+    "$(TZ=UTC systemctl show shop-backup.timer -p NextElapseUSecRealtime --value | grep -oE '[0-9]{2}:[0-9]{2}' | head -n 1)"
+  is "server e age private key nai" "" "$(grep -rl 'AGE-SECRET-KEY-1' /etc /srv /var/backups /root/.config /usr/local 2>/dev/null || true)"
+
+  mark 'INSERT INTO ops_marker VALUES (1)'
+  yes_ "backup: prothom bar" run_backup
+  is "backup: ekta base backup" 1 "$(nbase)"
+  is "backup: daily ar monthly dump" "1 1" "$(ndump daily) $(ndump monthly)"
+  f=$(find $store/dump/daily -name '*.age' 2>/dev/null | head -n 1)
+  is "dump: age diye encrypt" "age-encryption.org/v1" "$(head -c 21 "$f" 2>/dev/null)"
+  yes_ "chobi: copy hoyeche" cmp /var/backups/images-src/p/a.webp $store/images/p/a.webp
+  sed "s#^WALG_LIBSODIUM_KEY=.*#WALG_LIBSODIUM_KEY=$(openssl rand -hex 16 | head -c 32 | base64)#" /etc/shop/backup.env >/tmp/wrong.env
+  chmod 644 /tmp/wrong.env
+  rm -rf /tmp/wrong && install -d -o postgres -m 700 /tmp/wrong
+  no_ "base backup: bhul key te khole na (encrypt)" runuser -u postgres -- env BACKUP_ENV=/tmp/wrong.env \
+    /usr/local/sbin/shop-wal-g backup-fetch /tmp/wrong LATEST
+
+  # PITR: T porjonto marker 1,2; tarpor "bhul" (1 muche, 3 jog)
+  mark 'INSERT INTO ops_marker VALUES (2)'
+  counts shop >/root/counts.pitr
+  sleep 1
+  psql_ -c "SELECT to_char(clock_timestamp() AT TIME ZONE 'Asia/Dhaka', 'YYYY-MM-DD HH24:MI:SS.US') || '+06'" >/root/pitr.time
+  sleep 1
+  mark 'DELETE FROM ops_marker WHERE n = 1; INSERT INTO ops_marker VALUES (3)'
+  yes_ "WAL: archive e gelo" archived
+
+  # retention: purono nakol dump (40 din, 14 mash) boshiye abar backup
+  local month_file before
+  month_file=$(find $store/dump/monthly -name '*.age' 2>/dev/null | head -n 1)
+  before=$(stat -c %Y.%s "$month_file")
+  for f in $(seq 0 39); do : >"$store/dump/daily/shop-$(date -d "2025-01-01 +$f day" +%F)-0200.dump.age"; done
+  for f in $(seq 0 13); do : >"$store/dump/monthly/shop-$(date -d "2024-01-01 +$f month" +%Y-%m).dump.age"; done
+  : >$store/dump/daily/hate-rakha.txt
+  chown -R postgres:postgres $store
+  sleep 60 # daily dump er naam minute porjonto
+  echo chobi-2 >/var/backups/images-src/p/b.webp
+  rm /var/backups/images-src/p/a.webp
+  yes_ "backup: ditiyo bar" run_backup
+  is "retention: 30 tarikh er daily (aj er 2 file) ar ochena file" "31 yes" \
+    "$(ndump daily) $([ -f $store/dump/daily/hate-rakha.txt ] && echo yes)"
+  no_ "retention: shobcheye purono 11 daily geche" test -e $store/dump/daily/shop-2025-01-11-0200.dump.age
+  yes_ "retention: 12 tomo daily ache" test -e $store/dump/daily/shop-2025-01-12-0200.dump.age
+  is "retention: 12 monthly" 12 "$(ndump monthly)"
+  is "monthly: ei masher ta overwrite hoy na" "$before" "$(stat -c %Y.%s "$month_file")"
+  yes_ "chobi: source theke muche gele-o backup e thake" test -f $store/images/p/a.webp
+  yes_ "chobi: notun ta jog" test -f $store/images/p/b.webp
+  is "base backup: 37 diner notun duitai thake" 2 "$(nbase)"
+
+  # wal-g retention: ager duita ke 40 diner purono banai (file er mtime); porer run e notun ta (3rd) hole
+  # cutoff er ager shesh purono ta thake (oi porjonto restore er jonno), tar ager ta muche
+  find $store/walg -exec touch -d '40 days ago' {} +
+  yes_ "backup: tritiyo bar (purono duita shoho)" run_backup
+  is "wal-g retention: shobcheye purono ta geche, 37 din porjonto restore thake" 2 "$(nbase)"
+
+  # ekta dhap fail: baki cholbe, job fail dekhabe
+  local d
+  d=$(ndump daily)
+  sleep 60
+  sed -i 's#^IMAGES_SOURCE=.*#IMAGES_SOURCE=/var/backups/nai#' /etc/shop/backup.env
+  no_ "backup: chobi copy fail hole job fail" run_backup
+  is "backup: tobu dump hoyeche" $((d + 1)) "$(ndump daily)"
+  backup_env "$key" "$rec"
+  systemctl reset-failed shop-backup.service
+
+  # shesh obostha: B er shathe milanor jonno
+  mark 'INSERT INTO ops_marker VALUES (4)'
+  counts shop >/root/counts.latest
+  sleep 60
+  yes_ "backup: shesh bar" run_backup
+  yes_ "WAL: shesh archive" archived
+  yes_ "log e key nai" bash -c "! journalctl -u shop-backup -u postgresql@16-main --no-pager | grep -qF '$key' && ! grep -rqF '$key' /var/log/postgresql"
+  [ $fail = 0 ] || journalctl -u shop-backup -n 30 --no-pager
+}
+
+# alada machine (B): shudhu storage er copy ar offline key
+phase_restore() {
+  local key rec
+  key=$(cat /root/offline/walg.key)
+  rec=$(age-keygen -y /root/offline/age.key)
+  chown -R postgres:postgres "$store"
+  backup_env "$key" "$rec"
+  # notun cluster purono prefix e WAL pathale asol backup nosto hoy
+  no_ "setup: backup thaka prefix e notun server archive chalu kore na" setup
+  is "setup: tokhon archive off" off "$(psql_ -c 'SHOW archive_mode')"
+  find $store -type f | sort >/root/store.before
+
+  no_ "restore: --replace chhara na" shop-restore pitr
+  backup_env "$(openssl rand -base64 32)" "$rec"
+  no_ "restore: bhul key te fail" shop-restore pitr --replace
+  is "restore: fail er por ager database chalu" 1 "$(psql_ -c 'SELECT 1' 2>&1)"
+  backup_env "$key" "$rec"
+
+  no_ "restore: timezone chhara shomoy na" shop-restore pitr --replace --time "2026-01-01 10:00:00"
+  yes_ "restore: PITR $(cat /root/pitr.time)" shop-restore pitr --replace --time "$(cat /root/pitr.time)"
+  is "PITR: shei muhurter row (1,2)" "1,2" "$(markers)"
+  is "PITR: protiti table er row count" "$(cat /root/counts.pitr)" "$(counts shop)"
+  is "PITR: shop ache" sobujbazar "$(psql_ -d shop -c 'SELECT slug FROM shops')"
+  is "PITR: restore kora cluster e archive off" off "$(psql_ -c 'SHOW archive_mode')"
+
+  yes_ "restore: shesh porjonto" shop-restore pitr --replace
+  is "latest: row (2,3,4)" "2,3,4" "$(markers)"
+  is "latest: protiti table er row count" "$(cat /root/counts.latest)" "$(counts shop)"
+  yes_ "latest: shop_app diye pora jay (role ar grant)" bash -c \
+    "PGPASSWORD=apppw psql -XtAq -h 127.0.0.1 -U shop_app -d shop -c 'SELECT count(*) FROM shops' | grep -qx 1"
+  yes_ "restore: storage e kichu lekhe na" bash -c "find $store -type f | sort | cmp - /root/store.before"
+
+  local dump
+  dump=$(cd $store/dump && ls daily/shop-"$(date +%Y)"-*.dump.age | tail -n 1)
+  yes_ "restore: dump $dump" shop-restore dump "$dump" /root/offline/age.key shop_copy
+  is "dump: protiti table er row count" "$(cat /root/counts.latest)" "$(counts shop_copy)"
+  is "dump: row (2,3,4)" "2,3,4" "$(markers shop_copy)"
+  no_ "restore: thaka database e dhale na" shop-restore dump "$dump" /root/offline/age.key shop_copy
+}
+
 case ${1:-} in
   server) phase_server ;;
+  keys) phase_keys ;;
+  backup) phase_backup "$2" "$3" ;;
+  restore) phase_restore ;;
   firewall) phase_firewall "$2" ;;
   probe-prep) phase_probe_prep ;;
   probe) phase_probe "$2" "$3" ;;

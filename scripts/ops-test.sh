@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # infra/server ar infra/backup er local proman (13.4–13.7): duita OrbStack Ubuntu 24.04 machine (systemd shoho),
 # R2 ar Cloudflare er jaygay local file storage ar fake API. Asol server/domain er proman eta na.
-#   bash scripts/ops-test.sh [local|server|all]     (default all; local = machine chhara)
+#   bash scripts/ops-test.sh [local|server|backup|all]   (default all; local = machine chhara)
+# backup er age server lage. Ek ekta dhap: OPS_KEEP=1 ... server, tarpor OPS_KEEP=1 OPS_REUSE=1 ... backup
 # Lage (all): orb, go, openssl, internet (apt, wal-g). Machine vendrix-ops-a, -b shuru te muche notun banay,
 # shesh e muche; OPS_KEEP=1 hole rakhe (machine e dhuke dekhte). Binary committed code (HEAD) theke.
 set -euo pipefail
@@ -17,7 +18,7 @@ no_() { local n=$1 out; shift; if out=$("$@" 2>&1); then bad "$n (fail howa uchi
 # --- machine chhara: syntax ar pure logic ---
 local_checks() {
   local f
-  for f in "$root"/infra/server/*.sh "$root"/scripts/ops-test*.sh; do
+  for f in "$root"/infra/server/*.sh "$root"/infra/backup/*.sh "$root"/scripts/ops-test*.sh; do
     [ -f "$f" ] || continue
     yes_ "syntax: ${f#"$root"/}" bash -n "$f"
   done
@@ -32,6 +33,27 @@ local_checks() {
     no_ "firewall --check: '$r' bad" ranges "$r"
   done
   rm -f "$env"
+
+  # retention (13.7 item 2): <keep> ta notun tarikh thake; baki-r modhe shudhu cutoff (lock) er age gulo muche
+  local b="$root/infra/backup/backup.sh"
+  prune() { # $1 = keep, $2 = cutoff, $3 = naam er majher ongsho
+    # shellcheck disable=SC2086
+    printf 'shop-%s.dump.age\n' $3 | bash "$b" prune-list "$1" "$2" | sed 's/^shop-//; s/\.dump\.age$//' | sort | paste -sd' ' -
+  }
+  gives() { # $1 = naam, $2 = chai, baki = prune er arg
+    local got
+    if got=$(prune "$3" "$4" "$5" 2>&1) && [ "$got" = "$2" ]; then ok "$1"; else bad "$1" "chai: $2
+pelam: $got"; fi
+  }
+  gives "prune: notun 2 tarikh thake" "2026-01-01-0200 2026-01-02-0200" 2 2026-06-01 \
+    "2026-01-03-0200 2026-01-01-0200 2026-01-04-0200 2026-01-02-0200"
+  gives "prune: ek dine duita file ek tarikh" "2026-01-01-0200" 2 2026-06-01 \
+    "2026-01-01-0200 2026-01-02-0200 2026-01-02-1400 2026-01-03-0200"
+  gives "prune: cutoff er notun kokhono na (bucket lock)" "2026-01-01-0200" 1 2026-01-02 \
+    "2026-01-01-0200 2026-01-02-0200 2026-01-03-0200"
+  gives "prune: keep er kom hole kichu na" "" 30 2026-06-01 "2026-01-01-0200 2026-01-02-0200"
+  gives "prune: monthly" "2025-01 2025-02" 2 2025-12 "2025-01 2025-02 2025-03 2025-04"
+  gives "prune: ochena naam muche na" "" 0 2030-01-01 "x 2026-01-01.bak 20260101"
 }
 
 # --- OrbStack machine ---
@@ -79,15 +101,21 @@ if [ "$phase" != local ]; then
     [ "${OPS_KEEP:-}" = 1 ] || { orb delete -f $A >/dev/null 2>&1; orb delete -f $B >/dev/null 2>&1; } || true
   }
   trap cleanup EXIT
-  echo "--- build (HEAD $(git -C "$root" rev-parse --short HEAD))"
-  build
-  echo "--- machine: $A, $B (Ubuntu 24.04)"
-  create $A
-  create $B
-  m $A bash -c 'cat >/root/release.tar.gz' <"$tmp/release.tar.gz"
+  if [ -z "${OPS_REUSE:-}" ]; then
+    echo "--- build (HEAD $(git -C "$root" rev-parse --short HEAD))"
+    build
+    echo "--- machine: $A, $B (Ubuntu 24.04)"
+    create $A
+    create $B
+    m $A bash -c 'cat >/root/release.tar.gz' <"$tmp/release.tar.gz"
+  else
+    push $A
+    push $B
+  fi
   a_ip=$(ip_of $A)
   b_ip=$(ip_of $B)
-
+fi
+if [ "$phase" = server ] || [ "$phase" = all ]; then
   echo "--- server: setup, systemd hardening, firewall (13.3, 13.4)"
   guest $A server
   guest $B probe-prep
@@ -95,6 +123,16 @@ if [ "$phase" != local ]; then
   guest $B probe "$a_ip" closed
   guest $A firewall "192.0.2.0/24 $b_ip/32"
   guest $B probe "$a_ip" open
+fi
+if [ "$phase" = backup ] || [ "$phase" = all ]; then
+  echo "--- backup (A), restore alada machine e (B) shudhu offline key diye (13.7)"
+  guest $B keys
+  walg_key=$(m $B cat /root/offline/walg.key)
+  recipient=$(m $B age-keygen -y /root/offline/age.key)
+  guest $A backup "$walg_key" "$recipient"
+  m $A tar -C /var/backups -cf - shop | m $B tar -C /var/backups -xf -
+  for f in pitr.time counts.pitr counts.latest; do m $A cat /root/$f | m $B bash -c "cat >/root/$f"; done
+  guest $B restore
 fi
 
 [ $fail -eq 0 ] && echo "ops test ($phase): ok"
