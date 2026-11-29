@@ -6,7 +6,14 @@
 | `postgres/init.sql` | Local er `shop_owner` (migration), `shop_app` (API) role ar `shop` database; duibar chalaleo kichu bhange na | 6.1, 13.5 |
 | `caddy/Caddyfile` | Production/staging er reverse proxy: Cloudflare range, `X-Real-IP`, client er `X-Client-IP`/`X-Internal-Auth` muche fela, www redirect, HSTS, `nosniff`, admin static. Env niche; proman `bash scripts/caddy-test.sh` (`caddy`, `openssl`, `curl`; shudhu loopback, port 18440–18443) | 3.2, 13.3 |
 | `caddy/Caddyfile.local` | Local https (`make https`): `tls internal`, `https://sobujbazar.localhost:8443` → `make web` (8081), production er moto header; `__Host-` cookie browser e thake. Ekbar `caddy trust` (nije chalao) browser warning er jonno; M7 e `admin.localhost` | 13.1, 13.3 |
-| `systemd/shop-api.service`, `systemd/shop-web.service` | API ar Jaspr er service, hardening, restart | 13.4 |
+| `systemd/shop-api.service`, `systemd/shop-web.service` | API ar Jaspr er service: hardening, `MemoryMax`, restart. Web er `ExecStart` symlink resolve kore (jaspr executable er path symlink hole `web/` pay na) | 13.4 |
+| `server/setup.sh` | Notun Ubuntu 24.04: package, user (`shop`, `deploy`), `/srv`, `/etc/shop/*.env` (permission), Postgres role ar `shop` database, journald shima, swap, service, Caddy, script, WAL archive ar backup timer. Abar chalano nirapod | 13.2–13.7 |
+| `server/firewall.sh` | ufw: 80/443 shudhu `CF_IP_RANGES`, SSH `limit`; SSH password bondho (admin er key na thakle fail). `--check`: shudhu range jachai | 13.3 |
+| `server/deploy.sh` | server e `shop-deploy <git sha>` (stdin e tarball), `shop-deploy --rollback <git sha>` | 13.6 |
+| `backup/wal-g.sh`, `backup.sh`, `restore.sh`, `backup.env.example` | server e `shop-wal-g`, `shop-backup`, `shop-restore`; config `/etc/shop/backup.env` | 13.7 |
+| `systemd/shop-backup.service`, `.timer` | Protirat 2 ta (Asia/Dhaka) | 13.7 |
+
+Server er script er proman: `bash scripts/ops-test.sh` (OrbStack er duita Ubuntu 24.04 machine banay ar muche; R2 er jaygay local folder, Cloudflare er jaygay fake API; lage `orb`, `go`, Dart, internet; 15–20 minute). Ek ekta dhap script er mathay.
 
 Local: `make db-up`, `cp backend/env.example backend/.env`, `make migrate`, `make run`; website `make web`, browser e login er jonno alada terminal e `make https` (`brew install caddy`, ekbar `caddy trust`) ar `https://sobujbazar.localhost:8443`. Integration test er `TEST_DATABASE_URL`: `postgres://postgres:postgres@127.0.0.1:5433/postgres?sslmode=disable` (shudhu local; host port 5433, karon 5432 e onno project er Postgres thakte pare).
 
@@ -20,4 +27,52 @@ Caddy er env (production/staging; Caddy er service e dao, file er mathay-o lekha
 | `HSTS_MAX_AGE` | Second. Na dile 300 (staging); production e `31536000` |
 | `ORIGIN_CERT`, `ORIGIN_KEY` | Cloudflare origin certificate; na dile `/etc/caddy/origin.pem`, `origin.key` |
 
-Server e (M12): env file `/etc/shop/api.env`, `/etc/shop/web.env` (secret repo te na), firewall e 80/443 shudhu Cloudflare er range, API ar Jaspr shudhu `127.0.0.1` e (13.2–13.5).
+Server e: env file `/etc/shop/` e (secret repo te na), firewall e 80/443 shudhu Cloudflare er range, API ar Jaspr shudhu `127.0.0.1` e (13.2–13.5).
+
+## Server bosano (staging, tarpor production alada)
+
+1. `infra/` folder server e nao (`scp -r infra root@server:`), tarpor `sudo bash infra/server/setup.sh`. Baki ki, sheta output er `baki:` line e.
+2. Role er password: `sudo -u postgres psql -c '\password shop_app'` ar `shop_owner`.
+3. Env (man 13.5 e; secret protiti environment e notun, `openssl rand -base64 32`):
+
+| File | Ki |
+|---|---|
+| `api.env` | `shop-api` er shob (`APP_ENV`, `DATABASE_URL` `shop_app`, secret, `R2_*`) |
+| `web.env` | `API_BASE_URL=http://127.0.0.1:8080`, `JASPR_INTERNAL_SECRET`, `IMAGE_BASE_URL`, `IMAGE_RESIZE`, `TURNSTILE_SITE_KEY` |
+| `migrate.env` | `APP_ENV`, `MIGRATE_DATABASE_URL` (`shop_owner`, sheshe `&lock_timeout=5s`) |
+| `deploy.env` | `CF_ZONE_ID`, `CF_API_TOKEN` (shudhu Cache Purge); production e na thakle deploy hoy na |
+| `caddy.env` | upore-r table |
+| `backup.env` | `backup/backup.env.example` |
+
+4. Cloudflare origin certificate `/etc/caddy/origin.pem`, `origin.key`; abar `setup.sh`.
+5. Nijer SSH key diye login hoy dekhe `sudo bash infra/server/firewall.sh`; ager session khola rekhe notun session e login porikkha. Cloudflare range bodlale `caddy.env` bodle `setup.sh` ar `firewall.sh` dui-i.
+6. CI er key: `/home/deploy/.ssh/authorized_keys` e `restrict ssh-ed25519 ...` (folder 700, file 600, malik `deploy`).
+
+`infra/` er unit, Caddyfile ba script bodlale server e abar `setup.sh`: deploy er tarball shudhu binary ar static file bodlay.
+
+## Deploy ar rollback
+
+Tarball e `api/shop-api`, `web/app` (pashe `web/web/`), `admin/index.html`; link thakle bad. Server er architecture er binary.
+
+```bash
+tar -czf release.tar.gz -C dist api web admin
+ssh deploy@server sudo /usr/local/sbin/shop-deploy "$GIT_SHA" < release.tar.gz
+ssh deploy@server sudo /usr/local/sbin/shop-deploy --rollback "$GIT_SHA"
+```
+
+Kram: release `/srv/releases/<sha>` → `migrate` (notun binary, `migrate.env`) → `/srv/current` symlink → restart → `/healthz` ar website home → fail hole ager release → Cloudflare purge. Shesh 5 ta release thake. Exit `0` ok; `1` fail (bodlay nai ba ferot); `3` deploy hoyeche kintu purge hoy ni: Cloudflare dashboard e purge koro ba ekoi sha abar chalao. `--rollback` migrate chalay na.
+
+## Backup ar restore
+
+- Key: `WALG_LIBSODIUM_KEY` (server ar offline copy) ar `age-keygen` er private key (shudhu offline). Duitar ekta harale oi backup khola jay na.
+- R2: alada private bucket, bucket lock 35 din, chobi bucket er shudhu read token. `backup.env` diye `setup.sh` WAL archive (RPO 5 minute) ar timer chalu kore; hate ekbar `systemctl start shop-backup` ar `journalctl -u shop-backup`.
+- Rakha hoy: dump 30 din er jaygay lock er karone 36 din, monthly 12; base backup 37 din (PITR); chobi shudhu jog hoy.
+- Restore (alada machine, mashe ekbar, 13.7): `setup.sh` (`backup.env` khali), tarpor `backup.env` e storage (shudhu read token) ar offline key:
+
+```bash
+sudo shop-restore list
+sudo shop-restore pitr --replace --time "2026-11-29 14:00:00+06"   # --time na dile shesh porjonto
+sudo shop-restore dump daily/shop-YYYY-MM-DD-HHMM.dump.age /root/age.key shop_copy
+```
+
+`pitr` ager data `main.old-...` e rakhe (jachai er por hate muchho) ar `conf.d/zz-shop-restore.conf` e archive bondho rakhe. Restore kora server asol hole: oi file muche, `WALG_S3_PREFIX` notun dao (ager prefix e likhte `setup.sh` dey na), `setup.sh`.
