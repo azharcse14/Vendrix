@@ -463,6 +463,43 @@ void main() {
       });
       expect([me.role, me.vendorId], ['owner', null]);
     });
+    test('StaffProfile.shop (v1.54, 11.8 item 10): name, theme, digit', () {
+      StaffProfile me(Map<String, dynamic>? shop) => StaffProfile.fromJson({
+        'name': 'মালিক',
+        'email': 'o@example.com',
+        'role': 'staff',
+        'vendor_id': null,
+        'shop': ?shop,
+      });
+      final s = me({
+        'name': {'bn': 'সবুজ বাজার', 'en': 'Sobuj Bazar'},
+        'theme': {
+          'preset': 'organic',
+          'colors': {'primary': '#112233'},
+          'fonts': {'heading': 'Baloo Da 2', 'body': 'Hind Siliguri'},
+          'radius': 14,
+        },
+        'bangla_digits': false,
+      }).shop!;
+      expect(
+        [s.name.of('en'), s.colors, s.headingFont, s.radius, s.banglaDigits],
+        [
+          'Sobuj Bazar',
+          {'primary': '#112233'},
+          'Baloo Da 2',
+          14,
+          false,
+        ],
+      );
+      // theme null: rong faka, admin nijer preset e thake
+      final bare = me({
+        'name': {'bn': 'দোকান'},
+        'theme': null,
+        'bangla_digits': true,
+      }).shop!;
+      expect([bare.colors, bare.banglaDigits], [<String, String>{}, true]);
+      expect(me(null).shop, isNull);
+    });
     test('AuditEntry (CLI row e staff nai), Dashboard, AdminImage', () {
       final a = AuditEntry.fromJson({
         'id': 1,
