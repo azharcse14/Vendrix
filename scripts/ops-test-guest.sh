@@ -400,12 +400,183 @@ phase_restore() {
   no_ "restore: thaka database e dhale na" shop-restore dump "$dump" /root/offline/age.key shop_copy
 }
 
+# --- deploy (13.6) ---
+rid() { printf '%s' "$1" | sha1sum | cut -c1-40; } # test release er nakol git sha
+cur() { basename "$(readlink /srv/current)"; }
+tarball() { # $1 = naam, $2 = api (real|crash|nomigrate), $3 = web (real|crash); /root/rel/$1.tar.gz
+  local d=/root/rel/$1
+  mkdir -p "$d"
+  tar -xzf /root/release.tar.gz --no-same-owner -C "$d"
+  echo "$1" >"$d/admin/index.html"
+  case $2 in
+    crash) printf '#!/bin/sh\n[ "$1" = migrate ] && exit 0\nexit 1\n' >"$d/api/shop-api" ;;
+    nomigrate) printf '#!/bin/sh\nexit 1\n' >"$d/api/shop-api" ;;
+  esac
+  [ "$3" != crash ] || printf '#!/bin/sh\nexit 1\n' >"$d/web/app"
+  tar -C "$d" -czf "/root/rel/$1.tar.gz" api web admin
+}
+deploy() { /usr/local/sbin/shop-deploy "$(rid "$1")" <"/root/rel/$1.tar.gz"; }
+exit_of() { "$@" >/tmp/deploy.out 2>&1; echo $?; }
+fake_cloudflare() { # /tmp/cf.mode: ok ba fail; protiti request /tmp/cf.log e
+  cat >/tmp/cf.py <<'PY'
+import http.server
+class H(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
+        open("/tmp/cf.log", "a").write(f'{self.path} {self.headers.get("Authorization")} {body}\n')
+        ok = open("/tmp/cf.mode").read().strip() == "ok"
+        self.send_response(200 if ok else 403)
+        self.end_headers()
+        self.wfile.write(b'{"success":true}' if ok else b'{"success":false}')
+    def log_message(self, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", 9999), H).serve_forever()
+PY
+  echo ok >/tmp/cf.mode
+  : >/tmp/cf.log
+  systemctl stop ops-cf 2>/dev/null
+  systemd-run --quiet --collect --unit=ops-cf python3 -I /tmp/cf.py
+  wait_http http://127.0.0.1:9999/ -X POST --data x
+  : >/tmp/cf.log
+}
+purges() { grep -c . /tmp/cf.log; }
+healthz() { curl -fs -m 5 -o /dev/null http://127.0.0.1:8080/healthz; }
+web_up() { [[ $(curl -s -m 5 -o /dev/null -w '%{http_code}' -H "Host: $shop" http://127.0.0.1:8081/) =~ ^[234] ]]; }
+deploy_env() { printf '%s\n' "$@" >/etc/shop/deploy.env; }
+
+# SSH deploy er age: B er public key deploy user e (13.6)
+phase_deploy_prep() { # $1 = public key
+  rm -rf /root/rel
+  tarball v1 real real
+  install -d -o deploy -g deploy -m 700 /home/deploy/.ssh
+  echo "restrict $1" >/home/deploy/.ssh/authorized_keys
+  chown deploy:deploy /home/deploy/.ssh/authorized_keys
+  chmod 600 /home/deploy/.ssh/authorized_keys
+  yes_ "setup: abar (shop-deploy bose)" setup
+  deploy_env
+  cp /root/rel/v1.tar.gz /root/release-v1.tar.gz
+}
+phase_ssh() { # restore machine theke: CI er moto; $1 = server IP
+  yes_ "ssh: deploy@server sudo shop-deploy <sha> < tarball" timeout 120 ssh -i /root/deploy.key -o BatchMode=yes \
+    -o StrictHostKeyChecking=accept-new "deploy@$1" sudo /usr/local/sbin/shop-deploy "$(rid v1)" </root/release.tar.gz
+  no_ "ssh: deploy user root command chalate pare na" timeout 30 ssh -i /root/deploy.key -o BatchMode=yes "deploy@$1" sudo -n cat /etc/shop/api.env
+}
+
+phase_deploy() {
+  local v1 v2 id
+  v1=$(rid v1) v2=$(rid v2)
+  is "ssh deploy er por: current" "$v1" "$(cur)"
+  yes_ "healthz" healthz
+  is "release root er (service bodlate pare na)" "root:root 755" "$(mode /srv/releases/$v1/api/shop-api | sed 's/ .*//') $(stat -c %a /srv/releases/$v1/api/shop-api)"
+  tarball v2 real real
+  tarball crash-api crash real
+  tarball crash-web real crash
+  tarball nomigrate nomigrate real
+  fake_cloudflare
+  deploy_env "CF_ZONE_ID=zone1" "CF_API_TOKEN=tok-ops-test" "CF_API_BASE=http://127.0.0.1:9999"
+
+  is "bhalo deploy: exit 0" 0 "$(exit_of deploy v2)"
+  is "bhalo deploy: current notun" "$v2" "$(cur)"
+  is "bhalo deploy: admin o bodlay" v2 "$(cat /srv/admin/index.html)"
+  is "purge: ek bar, thik zone, token, purge_everything" \
+    '/zones/zone1/purge_cache Bearer tok-ops-test {"purge_everything":true}' "$(cat /tmp/cf.log)"
+
+  # bhanga binary: ager release e ferot
+  for id in crash-api crash-web; do
+    : >/tmp/cf.log
+    is "$id: exit 1" 1 "$(exit_of deploy $id)"
+    yes_ "$id: rollback bole" grep -q 'rollback' /tmp/deploy.out
+    is "$id: current ager ta" "$v2" "$(cur)"
+    yes_ "$id: healthz" healthz
+    yes_ "$id: website uttor dey" web_up
+    no_ "$id: bhanga release muche (ekoi sha abar pathano jay)" test -d "/srv/releases/$(rid $id)"
+    is "$id: rollback er por o purge" 1 "$(purges)"
+  done
+
+  # migrate fail: kichu bodlay na
+  local pid
+  pid=$(systemctl show -p MainPID --value shop-api)
+  is "migrate fail: exit 1" 1 "$(exit_of deploy nomigrate)"
+  is "migrate fail: current ar process ager" "$v2 $pid" "$(cur) $(systemctl show -p MainPID --value shop-api)"
+  no_ "migrate fail: release nai" test -d "/srv/releases/$(rid nomigrate)"
+  # 14.2 test 42: applied migration er checksum na mille deploy thame
+  local sum
+  sum=$(psql_ -d shop -c "SELECT sha256 FROM schema_migrations WHERE version = '001_init'")
+  psql_ -d shop -c "UPDATE schema_migrations SET sha256 = repeat('0', 64) WHERE version = '001_init'"
+  tarball v3 real real
+  is "migration checksum: exit 1" 1 "$(exit_of deploy v3)"
+  yes_ "migration checksum: karon bole" grep -q 'sha256' /tmp/deploy.out
+  is "migration checksum: current ager" "$v2" "$(cur)"
+  psql_ -d shop -c "UPDATE schema_migrations SET sha256 = '$sum' WHERE version = '001_init'"
+  is "migration checksum thik hole: ekoi sha abar jay, migrate ditiyo bar" 0 "$(exit_of deploy v3)"
+
+  # manual rollback (13.9): migrate chara
+  psql_ -d shop -c "UPDATE schema_migrations SET sha256 = repeat('0', 64) WHERE version = '001_init'"
+  is "--rollback: exit 0 (migrate chole na)" 0 "$(exit_of /usr/local/sbin/shop-deploy --rollback "$v1")"
+  is "--rollback: current v1" "$v1" "$(cur)"
+  yes_ "--rollback: healthz" healthz
+  psql_ -d shop -c "UPDATE schema_migrations SET sha256 = '$sum' WHERE version = '001_init'"
+  no_ "--rollback: nai emon sha" /usr/local/sbin/shop-deploy --rollback "$(rid nai)"
+  is "--rollback fail e current thake" "$v1" "$(cur)"
+
+  # cache purge
+  echo fail >/tmp/cf.mode
+  : >/tmp/cf.log
+  tarball v4 real real
+  is "purge fail: exit 3" 3 "$(exit_of deploy v4)"
+  is "purge fail: deploy thake, 3 bar cheshta" "$(rid v4) 3" "$(cur) $(purges)"
+  no_ "purge fail: token output e na" grep -q tok-ops-test /tmp/deploy.out
+  echo ok >/tmp/cf.mode
+  is "purge: ekoi sha abar (tarball chara reuse) exit 0" 0 "$(exit_of deploy v4)"
+
+  # production e purge config chara kichu hoy na
+  sed -i 's/^APP_ENV=.*/APP_ENV=production/' /etc/shop/migrate.env
+  deploy_env
+  tarball v5 real real
+  is "production, CF token nai: exit 1" 1 "$(exit_of deploy v5)"
+  no_ "production, CF token nai: release khola hoy ni" test -d "/srv/releases/$(rid v5)"
+  is "production, CF token nai: current ager" "$(rid v4)" "$(cur)"
+  sed -i 's/^APP_ENV=.*/APP_ENV=staging/' /etc/shop/migrate.env
+  is "staging, CF nai: purge bad diye ok" 0 "$(exit_of deploy v5)"
+
+  # bhul input
+  for id in "../etc" "v1" "ABCDEF1" "abc" ""; do
+    no_ "id '$id' nibe na" bash -c '/usr/local/sbin/shop-deploy "$1" </root/rel/v1.tar.gz' _ "$id"
+  done
+  mkdir -p /root/rel/link && tar -xzf /root/rel/v1.tar.gz -C /root/rel/link && ln -sf /etc/shop/api.env /root/rel/link/admin/x
+  tar -C /root/rel/link -czf /root/rel/link.tar.gz api web admin
+  is "tarball e symlink: exit 1" 1 "$(exit_of deploy link)"
+  yes_ "tarball e symlink: karon" grep -q 'link' /tmp/deploy.out
+  tar -C /root/rel/link -czf /root/rel/partial.tar.gz api web
+  is "tarball e admin nai: exit 1" 1 "$(exit_of deploy partial)"
+  : >/root/rel/empty.tar.gz
+  is "khali stdin: exit 1" 1 "$(exit_of deploy empty)"
+  is "bhul input er por: current ager, .new folder nai" "$(rid v5) 0" "$(cur) $(find /srv/releases -maxdepth 1 -name '.new*' | wc -l)"
+
+  # ek shathe duita na
+  local out
+  out=$(flock /run/lock/shop-deploy.lock bash -c "/usr/local/sbin/shop-deploy $v1 </dev/null 2>&1; true")
+  yes_ "lock: arekta deploy cholte thakle na" grep -q 'arekta deploy' <<<"$out"
+
+  # purono release: shesh 5
+  for id in v6 v7; do
+    tarball $id real real
+    is "$id: exit 0" 0 "$(exit_of deploy $id)"
+  done
+  is "prune: shesh 5 release" 5 "$(find /srv/releases -mindepth 1 -maxdepth 1 -type d | wc -l)"
+  yes_ "prune: chalu ar ager ta ache" test -d "/srv/releases/$(rid v7)" -a -d "/srv/releases/$(rid v6)"
+  yes_ "shesh e healthz" healthz
+  systemctl stop ops-cf
+}
+
 case ${1:-} in
   server) phase_server ;;
   keys) phase_keys ;;
   backup) phase_backup "$2" "$3" ;;
   restore) phase_restore ;;
   walg-retention) phase_walg_retention ;;
+  deploy-prep) phase_deploy_prep "$2" ;;
+  ssh) phase_ssh "$2" ;;
+  deploy) phase_deploy ;;
   firewall) phase_firewall "$2" ;;
   probe-prep) phase_probe_prep ;;
   probe) phase_probe "$2" "$3" ;;

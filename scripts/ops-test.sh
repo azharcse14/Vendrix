@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# infra/server ar infra/backup er local proman (13.4–13.7): duita OrbStack Ubuntu 24.04 machine (systemd shoho),
+# infra/server ar infra/backup er local proman (13.3–13.7): duita OrbStack Ubuntu 24.04 machine (systemd shoho),
 # R2 ar Cloudflare er jaygay local file storage ar fake API. Asol server/domain er proman eta na.
-#   bash scripts/ops-test.sh [local|server|backup|all]   (default all; local = machine chhara)
-# backup er age server lage. Ek ekta dhap: OPS_KEEP=1 ... server, tarpor OPS_KEEP=1 OPS_REUSE=1 ... backup
+#   bash scripts/ops-test.sh [local|server|backup|deploy|all]   (default all; local = machine chhara)
+# backup ar deploy er age server lage. Ek ekta dhap: OPS_KEEP=1 ... server, tarpor OPS_KEEP=1 OPS_REUSE=1 ... backup
 # Lage (all): orb, go, openssl, internet (apt, wal-g). Machine vendrix-ops-a, -b shuru te muche notun banay,
 # shesh e muche; OPS_KEEP=1 hole rakhe (machine e dhuke dekhte). Binary committed code (HEAD) theke.
 set -euo pipefail
@@ -134,6 +134,16 @@ if [ "$phase" = backup ] || [ "$phase" = all ]; then
   for f in pitr.time counts.pitr counts.latest; do m $A cat /root/$f | m $B bash -c "cat >/root/$f"; done
   guest $B restore
   guest $A walg-retention
+fi
+
+if [ "$phase" = deploy ] || [ "$phase" = all ]; then
+  echo "--- deploy (13.6): prothom bar alada machine theke SSH diye, baki server e"
+  m $B bash -c 'command -v ssh-keygen >/dev/null || { apt-get update -q && apt-get install -yq openssh-client; }
+    [ -f /root/deploy.key ] || ssh-keygen -q -t ed25519 -N "" -f /root/deploy.key' >/dev/null
+  guest $A deploy-prep "$(m $B cat /root/deploy.key.pub)"
+  m $A cat /root/release.tar.gz | m $B bash -c 'cat >/root/release.tar.gz'
+  guest $B ssh "$a_ip"
+  guest $A deploy
 fi
 
 [ $fail -eq 0 ] && echo "ops test ($phase): ok"
