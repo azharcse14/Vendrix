@@ -19,7 +19,7 @@ proshno, kon milestone er age lagbe shoho; uttor pele 16.1 ba design e likhe ekh
 
 ## Porer kaj
 
-29 November 2026: parallel agent cholche (M8 backend security review (read-only); M12 A3 `deploy.yml`). User browser e kichu chalate baron korechen. Notun session e age `git status`/`git log` dekhe adhkhechra kaj milao; commit na hoya `.github/`, `M12.md` M12 er.
+29 November 2026: parallel lane cholche (user: "multiple agent diye"): website (M8 step 8: `website/`, `infra/caddy/`), admin (M8 step 10–15 serial: `admin/`), M12 A3 (`.github/`), M8 backend security review (read-only). Tick ar STATUS main session lekhe. User browser e kichu chalate baron korechen. Notun session e age `git status`/`git log` dekhe adhkhechra kaj milao.
 
 M12 infra lane: A2, A4 shesh (local proman), A3 er `deploy.sh` shesh. M12 step 0 design e tulte hobe (design writer faka hole): 13.4 (web `ExecStart`, hardening, memory), 13.5 (`migrate.env`, `deploy.env`, `backup.env`), 13.6, 13.7, M12.md er D1–D7 er 16.1 row, README version; A11 e dekha: API ar web ek-i user `shop` (website theke API secret porar jhuki, anuman); backup fail e alert nai (A5/A6).
 
@@ -38,6 +38,7 @@ Shudhu apni parben (proshno na, kaj):
 - **`backend/.env` er line** (`backend/env.example`): ekhon `CONFIRM_SECRET`, `PRINT_SECRET`, `STORAGE=local`, `UPLOAD_DIR=.data/uploads`; `PREVIEW_SECRET` (M8 step 4) ar `CREDENTIALS_KEY` (M8 step 7) ekhon lagbei; na thakle `make run` start hoy na.
 - **`.claude/settings.json`** e `"GOTOOLCHAIN": "go1.27.4"` (na hole Claude Code er Go 1.27.3, GO-2026-6859).
 - **Push ar CI**: `origin/main` = `3715b70` (29 November e dekha); CI green kina dekha (`gh` e login nai); porer commit gulo `git push origin main`; worktree branch hole merge; worktree path e `scripts/hooks/guard-files.sh` er `backend/migrations/*`, `.claude/*` pattern na-o milte pare (hook shudhu apni bodlan).
+- **GitHub deploy er age (M12 A3)**: repo private ar plan Enterprise na hole GitHub e required reviewer (Free te environment secret-o) nai (agent GitHub docs dekhe bolche). (a) repo public ba Enterprise: ekhon er `deploy.yml` thik; (b) private: production hate `workflow_dispatch` diye (13.6 ar workflow bodol). Visibility/plan bolun; private hole Claude (b) suparish kore. Setting er list `infra/README.md` "CI deploy".
 - **M10 proman er age**: SSLCommerz sandbox store (`credentials set`, secret chat/repo te na); IPN er jonno public https URL, Facebook app wala phone.
 - **M12 er age**: domain, VPS (staging, production), Cloudflare, R2 (chobi, backup), SMS provider (masking approval e shomoy lage; chhara production e OTP nai), server region.
 - **Legal ar shop er data** (launch er age): DBID, BFSA registration, Bangla policy lekha (terms, privacy, refund, return, delivery), contact, FAQ; lawyer (order PII, delete, perishable, region); accountant (VAT/BIN); courier er COD statement er namuna.
