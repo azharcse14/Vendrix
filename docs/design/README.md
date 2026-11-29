@@ -1,6 +1,6 @@
 # Vendrix: puro system design ar build plan
 
-Version 1.60, 29 November 2026
+Version 1.61, 29 November 2026
 
 Ei document e ekta Bangladesh-based ecommerce platform er puro design ache: ki banano hobe, kon technology te, database kemon, API kemon, kon niyom mante hobe, ar kon order e banate hobe. Shuru hobe ekta organic food er dokan diye (single store), kintu ekoi code pore fashion, electronics er moto onno business eo chalano jabe. Design emon je pore ekoi code e **marketplace** (ek website e onek seller) ar **multi-tenant** (ek platform e onek alada dokan) chalano jay, kono boro rewrite chhara. Tin ta mode Section 1.6 e.
 
@@ -113,3 +113,4 @@ Niyom er lekha (8.x) ar code e kono parthokko dekhle age doc thik koro, tarpor c
 | 1.45 | 17 November 2026 | 11.7 item 12, 13 v, vi, 16.1 (M7a step 11, Claude decide korche advisor agent er recommendation e, user bodlate paren): customer/block route owner/admin, list/detail er shape, block `POST` idempotent `200`, unblock `204`, audit e shudhu masked phone; coupon lock shudhu value bodlale, `below_used`; zone `area` khali = `NULL`, Phase 2 field `400` |
 | 1.44 | 17 November 2026 | 7.7, 11.7 item 4, 8, 16.1 (M7a step 9, Claude decide korche advisor agent er recommendation e, user bodlate paren): `GET /api/print?kind=&token=`; print link POST shudhu format, `200 {url, expires_at}`, audit `print.link`; pick list er shape ar `confirmed_at` NULL bad; packing slip/invoice e cancelled bad |
 | 1.43 | 17 November 2026 | 8.8, 11.7 item 5, 6, 16.1 (M7a step 8, Claude decide korche advisor agent er recommendation e, user bodlate paren): return refund method COD `cash`/prepaid payment er method (age `cash` likha chhilo, 6.7 er same-channel er sathe mile na); COD paid = delivered shipment er `cod_amount`; COD `paid` er shorto; active shipment e return `409`; deliver shudhu `PATCH /shipments/{id}`; `tracking_code` shima; `sms.shipped` protiti shipment e |
+| 1.61 | 29 November 2026 | 7.5, 8.19 item 6, 10.13 item 4, 16.1 (MU follow-up): `GET /api/orders/{token}` e `history: [{status, at}]` (tracking er ekoi, actor/note na), order page e status timeline |
