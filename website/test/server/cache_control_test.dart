@@ -202,7 +202,6 @@ void previewFlow() {
         '?token=a%20b.c',
         '?token=a.b%3BPath%3D%2F',
         '?token=a.b%0Ac',
-        '?token=%FF.b',
         '?token=${'a' * 256}.${'b' * 256}',
       ]) {
         final res = await get('/_/preview$q');
@@ -212,6 +211,8 @@ void previewFlow() {
         expect(res.headers['referrer-policy'], 'no-referrer', reason: q);
         expect(res.headers['cache-control'], contains('no-store'), reason: q);
       }
+      // Bhul UTF-8: shelf `Request` banatei dey na (server e `400`), tai handler e pouchay na, cookie boshe na.
+      await expectLater(get('/_/preview?token=%FF.b'), throwsArgumentError);
       expect(calls, isEmpty);
     });
 
