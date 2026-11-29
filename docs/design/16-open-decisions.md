@@ -110,6 +110,8 @@
 | M12 D5 Memory shima (13.4) | (a) API 1G (`GOMEMLIMIT` 800 MiB), web 768M, 2 GB swap, (b) shima nai | v1.62, Claude decide (advisor agent) 29 November 2026, user bodlate paren: (a); asol server e mepe bodlao |
 | M12 D6 `*` Backup koto din (13.7) | (a) dump 30 tarikh + 36 diner shob, monthly 12, base 37 din, chobi shudhu jog, (b) thik 30 din (35 diner lock er sathe mile na), (c) shob rakha (khoroch) | v1.62, Claude decide (advisor agent) 29 November 2026, user bodlate paren: (a) |
 | M12 D7 WAL archive kokhon chalu (13.7) | (a) config puro + storage pora gele, prothom bar khali prefix; nije bondho na, (b) shob shomoy chalu (fail e disk bhore), (c) hate | v1.62, Claude decide (advisor agent) 29 November 2026, user bodlate paren: (a) |
+| Product share link er platform (M11 Q14, 29 November 2026; 5.1) | (a) shudhu Facebook, (b) Facebook ar WhatsApp | Thik hoyni (user). Ekhon code e (a), Claude er choice; Q14 e shudhu "share link" lekha |
+| Private repo te production approve (M12 A3, 29 November 2026; 13.6) | (a) repo public ba Enterprise: ekhon er `deploy.yml` (environment er required reviewer), (b) private: production hate `workflow_dispatch` diye | Thik hoyni (user: repo visibility ar plan); `DEPLOY_PRODUCTION_ENABLED` on korar age. Recommendation: private non-Enterprise hole (b) |
 
 ### 16.2 Assumption
 
