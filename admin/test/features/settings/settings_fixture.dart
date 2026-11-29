@@ -1,3 +1,5 @@
+import 'package:shared/shared.dart' show organicColors;
+
 /// 9.2 er draft; `future_block` model er na chena key.
 Map<String, dynamic> settingsDraft() => {
   'branding': <String, dynamic>{
@@ -5,7 +7,7 @@ Map<String, dynamic> settingsDraft() => {
   },
   'theme': <String, dynamic>{
     'preset': 'organic',
-    'colors': <String, dynamic>{'primary': '#1F5A32'}, // rule4:ok test data
+    'colors': <String, dynamic>{...organicColors},
     'fonts': <String, dynamic>{
       'heading': 'Baloo Da 2',
       'body': 'Hind Siliguri',

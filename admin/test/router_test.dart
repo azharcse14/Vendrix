@@ -9,6 +9,7 @@ import 'package:admin/features/auth/pages/totp_page.dart';
 import 'package:admin/features/dashboard/pages/dashboard_page.dart';
 import 'package:admin/features/settings/pages/branding_page.dart';
 import 'package:admin/features/settings/pages/language_page.dart';
+import 'package:admin/features/settings/pages/theme_page.dart';
 import 'package:admin/router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -155,6 +156,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(router.state.matchedLocation, '/settings/language');
     expect(find.byType(LanguagePage), findsOneWidget);
+    await tester.tap(find.byKey(const Key('settings.tab.theme')));
+    await tester.pumpAndSettle();
+    expect(router.state.matchedLocation, '/settings/theme');
+    expect(find.byType(ThemePage), findsOneWidget);
     await tester.tap(find.byKey(const Key('settings.tab.branding')));
     await tester.pumpAndSettle();
     expect(find.text('Unsaved'), findsOneWidget);
