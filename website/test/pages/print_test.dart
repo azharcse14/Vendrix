@@ -83,6 +83,7 @@ void main() {
     'ordered_weight_g': null,
   };
   var pickEmpty = false;
+  var banglaDigits = true;
   final api = MockClient((r) async {
     final q = r.url.queryParameters;
     final kind = q['kind'];
@@ -135,15 +136,16 @@ void main() {
     return http.Response(jsonEncode(body), 200, headers: json);
   });
 
-  Future<ShopSettings> shop(String _) async => const ShopSettings(
+  Future<ShopSettings> shop(String _) async => ShopSettings(
     PublicSettings({
       'branding': {
         'name': {'bn': 'সবুজ বাজার', 'en': 'Sobuj Bazar'},
         'phone': '01700000000',
       },
+      'locales': {'bangla_digits': banglaDigits},
     }),
     1,
-    {},
+    const {},
   );
 
   Future<(Response, String, dom.Document)> page(String path) async {
@@ -170,7 +172,10 @@ void main() {
   }
 
   group('Print page /print/{kind}?token= (10.1, 11.6, 11.7 item 8)', () {
-    setUp(() => pickEmpty = false);
+    setUp(() {
+      pickEmpty = false;
+      banglaDigits = true;
+    });
 
     test('packing slip: number-seq, recipient, thikana, note, COD taka, item, SKU, qty; dam na; A4', () async {
       final (res, html, doc) = await page('/print/packing_slip?token=$tok');
@@ -219,6 +224,7 @@ void main() {
       expect(doc.querySelector('h1')!.text, t.t('print.invoice'));
       for (final s in [
         'VX-100001',
+        '১৬ নভেম্বর ২০২৬',
         'রহিম',
         '+8801712345678',
         'করিম',
@@ -238,13 +244,22 @@ void main() {
       printPage(res, doc, 'pick_list');
       final text = doc.body!.text;
       expect(doc.querySelector('h1')!.text, t.t('print.pick_list'));
-      for (final s in ['2026-11-17', 'লাল চাল', 'R8', formatCount(7, 'bn'), 'Mirpur', 'VX-100001-1', 'করিম']) {
+      for (final s in ['১৭ নভেম্বর ২০২৬', 'লাল চাল', 'R8', formatCount(7, 'bn'), 'Mirpur', 'VX-100001-1', 'করিম']) {
         expect(text, contains(s));
       }
+      expect(text, isNot(contains('2026-11-17')));
       pickEmpty = true;
       final (res2, _, doc2) = await page('/print/pick_list?token=$tok');
       expect(res2.statusCode, 200);
       expect(doc2.body!.text, contains(t.t('print.empty')));
+    });
+
+    test('bangla_digits off: tarikh English digit e, mash er naam bn (9.8)', () async {
+      banglaDigits = false;
+      for (final (kind, date) in [('pick_list', '17 নভেম্বর 2026'), ('invoice', '16 নভেম্বর 2026')]) {
+        final (_, _, doc) = await page('/print/$kind?token=$tok');
+        expect(doc.body!.text, contains(date), reason: kind);
+      }
     });
 
     test('English: /en/print nai (404); lekha {bn, en} theke bn', () async {
