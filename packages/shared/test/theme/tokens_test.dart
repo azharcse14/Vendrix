@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:shared/shared.dart';
 import 'package:test/test.dart';
 
@@ -250,6 +252,53 @@ void main() {
         ]),
       );
       expect(contrastWarnings(t).every((w) => w.ratio < 4.5), isTrue);
+    });
+  });
+
+  group('themePresets, themeFonts = Go (9.4, 9.6)', () {
+    String go(String file) =>
+        File('../../backend/internal/shop/$file').readAsStringSync();
+
+    test('preset: naam, 5 rong, font, radius (settings.go)', () {
+      final src = go('settings.go');
+      final body = RegExp(r'"body": "([^"]+)"').firstMatch(src)![1]!;
+      final want = {
+        for (final m in RegExp(
+          r'"(\w+)":\s*\{map\[string\]string\{([^}]*)\},\s*"([^"]+)",\s*(\d+)\}',
+        ).allMatches(src))
+          m[1]!: (
+            colors: {
+              for (final c in RegExp(r'"(\w+)": "(#\w{6})"').allMatches(m[2]!))
+                c[1]!: c[2]!,
+            },
+            headingFont: m[3]!,
+            bodyFont: body,
+            radius: int.parse(m[4]!),
+          ),
+      };
+      expect(want.keys, ['organic', 'fashion', 'electronics']);
+      expect(themePresets.keys, want.keys);
+      for (final name in want.keys) {
+        final p = themePresets[name]!, w = want[name]!;
+        expect(p.colors, w.colors, reason: name);
+        expect(
+          [p.headingFont, p.bodyFont, p.radius],
+          [w.headingFont, w.bodyFont, w.radius],
+          reason: name,
+        );
+      }
+      expect(themePresets['organic']!.colors, organicColors);
+    });
+    test('font list (validate.go er fontNames)', () {
+      final list = RegExp(
+        r'fontNames\s*=\s*\[\]string\{([^}]*)\}',
+      ).firstMatch(go('validate.go'))![1]!;
+      expect(themeFonts, [
+        for (final m in RegExp(r'"([^"]+)"').allMatches(list)) m[1]!,
+      ]);
+      for (final p in themePresets.values) {
+        expect(themeFonts, containsAll([p.headingFont, p.bodyFont]));
+      }
     });
   });
 }

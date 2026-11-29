@@ -737,4 +737,234 @@ void main() {
       expect(d.deadlineSoon, 7);
     });
   });
+
+  group('AdminSettingsRepository (7.7 v1.54, 11.8 item 1–3)', () {
+    final doc = {
+      'branding': {
+        'name': {'bn': 'সবুজ'},
+      },
+      'faq': [1],
+    };
+    const at = '2026-11-29T10:00:00.123456Z';
+    const next = '2026-11-29T10:00:01.000000Z';
+
+    test('get', () async {
+      final s = await AdminSettingsRepository(
+        api(
+          (_) => {
+            'draft': doc,
+            'published': doc,
+            'version': 2,
+            'updated_at': at,
+          },
+        ),
+      ).settings();
+      expect(call(), 'GET /api/admin/settings');
+      expect([s.version, s.updatedAt], [2, at]);
+    });
+    test(
+      'draft: ochena key shoho pathay, updated_at hubohu, warning',
+      () async {
+        final r = await AdminSettingsRepository(
+          api(
+            (_) => {
+              'draft': doc,
+              'updated_at': next,
+              'warnings': [
+                {
+                  'code': 'theme.low_contrast',
+                  'foreground': 'text',
+                  'background': 'tint',
+                  'ratio': 3,
+                },
+              ],
+            },
+          ),
+        ).saveDraft(SettingsDocument(doc), at);
+        expect(call(), 'PUT /api/admin/settings/draft');
+        expect(sent(), {'draft': doc, 'updated_at': at});
+        expect(r.updatedAt, next);
+        expect(r.draft.raw, doc);
+        final w = r.warnings.single;
+        expect([w.foreground, w.background, w.ratio], ['text', 'tint', 3.0]);
+      },
+    );
+    test('warning nai: Go er [] ba null', () async {
+      for (final w in [<Object>[], null]) {
+        final r = await AdminSettingsRepository(
+          api((_) => {'draft': doc, 'updated_at': next, 'warnings': w}),
+        ).saveDraft(SettingsDocument(doc), at);
+        expect(r.warnings, isEmpty);
+      }
+    });
+    test('publish, rollback body', () async {
+      final p = await AdminSettingsRepository(
+        api((_) => {'version': 3, 'updated_at': next}),
+      ).publish(at);
+      expect(call(), 'POST /api/admin/settings/publish');
+      expect(sent(), {'updated_at': at});
+      expect([p.version, p.updatedAt], [3, next]);
+      final r = await AdminSettingsRepository(
+        api((_) => {'version': 4, 'updated_at': next}),
+      ).rollback(2, at);
+      expect(call(), 'POST /api/admin/settings/rollback');
+      expect(sent(), {'version': 2, 'updated_at': at});
+      expect(r.version, 4);
+    });
+    test('history (staff_name null hote pare)', () async {
+      final h = await AdminSettingsRepository(
+        api(
+          (_) => {
+            'items': [
+              {
+                'version': 2,
+                'created_at': '2026-11-29T16:00:00+06:00',
+                'staff_name': 'করিম',
+              },
+              {
+                'version': 1,
+                'created_at': '2026-11-28T10:00:00Z',
+                'staff_name': null,
+              },
+            ],
+          },
+        ),
+      ).history();
+      expect(call(), 'GET /api/admin/settings/history');
+      expect(h.map((v) => v.version), [2, 1]);
+      expect(h.map((v) => v.staffName), ['করিম', null]);
+      expect(h.first.createdAt, DateTime.utc(2026, 11, 29, 10));
+    });
+    test('preview token', () async {
+      final r = await AdminSettingsRepository(
+        api(
+          (_) => {
+            'url': 'https://shop.test/_/preview?token=a.b',
+            'expires_at': '2026-11-29T10:30:00Z',
+          },
+        ),
+      ).previewToken();
+      expect(call(), 'POST /api/admin/settings/preview-token');
+      expect(r.url, 'https://shop.test/_/preview?token=a.b');
+      expect(r.expiresAt, DateTime.utc(2026, 11, 29, 10, 30));
+    });
+    test('409 settings_conflict, 400 fields → ApiError', () async {
+      await expectLater(
+        AdminSettingsRepository(
+          api(
+            (_) => {
+              'error': {'code': 'settings_conflict'},
+            },
+            status: 409,
+          ),
+        ).publish(at),
+        throwsA(
+          isA<ApiError>().having((e) => e.code, 'code', 'settings_conflict'),
+        ),
+      );
+      await expectLater(
+        AdminSettingsRepository(
+          api(
+            (_) => {
+              'error': {
+                'code': 'validation_failed',
+                'fields': {'homepage.banners.0.link': 'invalid'},
+              },
+            },
+            status: 400,
+          ),
+        ).saveDraft(SettingsDocument(doc), at),
+        throwsA(
+          isA<ApiError>().having((e) => e.fields, 'fields', {
+            'homepage.banners.0.link': 'invalid',
+          }),
+        ),
+      );
+    });
+  });
+
+  group('AdminTranslationRepository (7.7, 11.8 item 8)', () {
+    test('list, set, delete', () async {
+      final t = await AdminTranslationRepository(
+        api(
+          (_) => {
+            'overrides': {'cart.add': 'নিন'},
+            'sms_defaults': {'sms.otp': '{code}'},
+          },
+        ),
+      ).translations('bn');
+      expect(call(), 'GET /api/admin/translations?locale=bn');
+      expect(t.overrides, {'cart.add': 'নিন'});
+      expect(t.smsDefaults, {'sms.otp': '{code}'});
+      await AdminTranslationRepository(
+        api((_) => null),
+      ).setTranslation('bn', 'cart.add', 'নিন');
+      expect(call(), 'PUT /api/admin/translations/bn/cart.add');
+      expect(sent(), {'value': 'নিন'});
+      await AdminTranslationRepository(
+        api((_) => null),
+      ).deleteTranslation('en', 'sms.otp');
+      expect(call(), 'DELETE /api/admin/translations/en/sms.otp');
+    });
+    test('key path er baire jay na', () async {
+      await AdminTranslationRepository(
+        api((_) => null),
+      ).deleteTranslation('bn', '../settings?x=1');
+      expect(
+        seen.single.url.path,
+        '/api/admin/translations/bn/..%2Fsettings%3Fx%3D1',
+      );
+      expect(seen.single.url.hasQuery, isFalse);
+    });
+    test('value bhul hole String na → FormatException', () async {
+      await expectLater(
+        AdminTranslationRepository(
+          api(
+            (_) => {
+              'overrides': {'cart.add': 1},
+              'sms_defaults': <String, Object>{},
+            },
+          ),
+        ).translations('bn'),
+        throwsFormatException,
+      );
+    });
+  });
+
+  group('AdminCredentialRepository (7.7, 11.8 item 9)', () {
+    test('list: shudhu provider ar updated_at', () async {
+      final l = await AdminCredentialRepository(
+        api(
+          (_) => {
+            'items': [
+              {'provider': 'sms', 'updated_at': '2026-11-29T10:00:00.000001Z'},
+            ],
+          },
+        ),
+      ).credentials();
+      expect(call(), 'GET /api/admin/credentials');
+      expect(l.single.provider, 'sms');
+      expect(l.single.updatedAt, DateTime.utc(2026, 11, 29, 10, 0, 0, 0, 1));
+    });
+    test('put: body-i secret object, URL e na', () async {
+      await AdminCredentialRepository(
+        api((_) => null),
+      ).setCredential('sms', {'api_key': 'k'});
+      expect(call(), 'PUT /api/admin/credentials/sms');
+      expect(sent(), {'api_key': 'k'});
+    });
+  });
+
+  group('AdminUploadRepository (7.7, 11.8 item 7)', () {
+    test('multipart shudhu file → storage_key', () async {
+      final key = await AdminUploadRepository(
+        api((_) => {'storage_key': 'shops/1/uploads/a.png'}, status: 201),
+      ).upload([137, 80], 'logo.png');
+      expect(key, 'shops/1/uploads/a.png');
+      expect(call(), 'POST /api/admin/uploads');
+      final body = utf8.decode(bodies.single, allowMalformed: true);
+      expect(body, contains('name="file"; filename="logo.png"'));
+      expect('content-disposition'.allMatches(body), hasLength(1));
+    });
+  });
 }
