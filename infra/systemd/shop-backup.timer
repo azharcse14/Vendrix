@@ -1,0 +1,11 @@
+# /etc/systemd/system/shop-backup.timer (13.7): protirat 2 ta (Asia/Dhaka)
+[Unit]
+Description=Shop backup protirat
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 Asia/Dhaka
+# server bondho chhilo to chalu hole chale
+Persistent=true
+
+[Install]
+WantedBy=timers.target

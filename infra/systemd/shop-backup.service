@@ -1,0 +1,15 @@
+# /etc/systemd/system/shop-backup.service (13.7): base backup, dump, chobi copy; timer chalay
+[Unit]
+Description=Shop backup (wal-g, pg_dump, chobi)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=postgres
+ExecStart=/usr/local/sbin/shop-backup
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+UMask=0077

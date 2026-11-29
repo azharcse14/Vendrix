@@ -91,7 +91,10 @@ if ! systemd-detect-virt -cq && [ -z "$(swapon --noheadings)" ]; then
 fi
 
 # --- systemd service: release thakle deploy restart kore ---
-install -m 644 "$here/systemd/shop-api.service" "$here/systemd/shop-web.service" /etc/systemd/system/
+for f in shop-wal-g:wal-g shop-backup:backup shop-restore:restore; do
+  install -m 755 "$here/backup/${f#*:}.sh" "/usr/local/sbin/${f%:*}"
+done
+install -m 644 "$here"/systemd/shop-*.service "$here"/systemd/shop-*.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable shop-api shop-web >/dev/null 2>&1
 
@@ -119,6 +122,35 @@ else
     die "Caddyfile validate fail: $(tail -n 3 <<<"$out")"
   systemctl enable caddy >/dev/null 2>&1
   systemctl restart caddy # reload na: env bodlale restart e-i ashe
+fi
+
+# --- backup (13.7): shesh e, jate er somossa baki setup na atkay ---
+arch=/etc/postgresql/16/main/conf.d/shop-archive.conf
+if ! grep -qE '^[A-Z_]+=.' /etc/shop/backup.env; then
+  # chalu archive kokhono nije bondho kori na
+  [ ! -f $arch ] || die "backup.env khali, kintu WAL archive chalu: backup.env thik koro"
+  baki+=("backup: /etc/shop/backup.env (infra/backup/backup.env.example) dao, tarpor abar setup.sh; na dile backup ar PITR nai")
+else
+  walg() { (cd /tmp && runuser -u postgres -- /usr/local/sbin/shop-wal-g "$@"); }
+  # archive_command fail korte thakle WAL jome disk bhore: age storage porikkha
+  walg backup-list >/dev/null || die "backup: wal-g storage porte pare na (upore karon)"
+  for v in AGE_RECIPIENT DUMP_DEST; do
+    [ -n "$(envval /etc/shop/backup.env $v)" ] || die "backup.env e $v nai"
+  done
+  want="archive_mode = on
+archive_command = '/usr/local/sbin/shop-wal-g wal-push %p'
+archive_timeout = 300"
+  if [ "$(cat $arch 2>/dev/null)" != "$want" ]; then
+    # prothom bar: prefix e age theke file mane onno cluster er backup (restore machine, drill); mishle duitai nosto
+    if [ ! -f $arch ]; then
+      used=$(walg st ls -r) || die "backup: storage list hoy na"
+      ! grep -q '^obj ' <<<"$used" ||
+        die "backup: ei WALG prefix e ager backup ache. Notun server hole notun prefix dao; restore machine e setup er ei ongsho lage na"
+    fi
+    echo "$want" >$arch
+    systemctl restart postgresql@16-main
+  fi
+  systemctl enable --now shop-backup.timer >/dev/null 2>&1
 fi
 
 echo "setup: ok"
