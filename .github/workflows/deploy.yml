@@ -1,5 +1,6 @@
-# Deploy (13.6): main e push er ci success → build → staging → hate approve → production → DEPLOYED er PR.
-# vars.DEPLOY_ENABLED 'true' na hole shob job skip. Ja bosate hobe (secret, variable, environment): infra/README.md.
+# Deploy (13.6): main e push er ci success → build (secret chhara) → staging → hate approve → production → DEPLOYED
+# er PR. vars.DEPLOY_ENABLED 'true' na hole shob job skip. Ja bosate hobe (secret, variable, environment):
+# infra/README.md. Niyom er check: .github/deploy-test.rb
 name: deploy
 
 on:
@@ -24,10 +25,11 @@ defaults:
     shell: bash # pipefail
 
 jobs:
-  staging:
-    # `branches` filter fork er `main` branch eo mile: secret er job e shudhu ei repo er push.
+  # Third-party code (Go module, pub package, build hook) shudhu ei job e chole: environment ar secret nai.
+  build:
+    # `branches` filter fork er `main` branch eo mile: shudhu ei repo er push.
     # production ar deployed `needs` diye ei sharta pay.
-    if: >-
+    if: &trusted >-
       vars.DEPLOY_ENABLED == 'true' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
@@ -35,11 +37,7 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    environment: staging
-    # Admin er URL compile e bose, tai protiti environment nije build kore (production o ei step gulo-i).
-    # ponytail: build ar SSH secret ek job e (secret shudhu shesh dhap er env e); build er dependency ke-o
-    # alada rakhte hole secret chhara build job + artifact.
-    steps: &release
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
@@ -59,33 +57,66 @@ jobs:
         working-directory: website
         run: |
           dart pub get --enforce-lockfile
-          dart pub global activate jaspr_cli 0.23.5
+          dart pub get --enforce-lockfile --directory ../.github/jaspr_cli
           bash ../scripts/tailwind.sh --minify
-          dart pub global run jaspr_cli:jaspr build
+          dart ../.github/jaspr_cli/bin/jaspr.dart build
           mkdir -p ../dist/web
           cp -R build/jaspr/. ../dist/web/
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           flutter-version: "3.47.9"
-      - name: admin build
+      # Admin er URL compile e bose, tai protiti target er alada tarball. Man repository variable (public URL, secret
+      # na), karon ei job er environment nai.
+      - name: admin build ar release tarball
         working-directory: admin
         env:
-          API_BASE_URL: ${{ vars.API_BASE_URL }}
-          SHOP_URL: ${{ vars.SHOP_URL }}
-          SHOP_SLUG: ${{ vars.SHOP_SLUG }}
-          IMAGE_BASE_URL: ${{ vars.IMAGE_BASE_URL }}
+          TARGETS: ${{ vars.DEPLOY_PRODUCTION_ENABLED == 'true' && 'STAGING PRODUCTION' || 'STAGING' }}
+          STAGING_API_BASE_URL: ${{ vars.STAGING_API_BASE_URL }}
+          STAGING_SHOP_SLUG: ${{ vars.STAGING_SHOP_SLUG }}
+          STAGING_IMAGE_BASE_URL: ${{ vars.STAGING_IMAGE_BASE_URL }}
+          PRODUCTION_API_BASE_URL: ${{ vars.PRODUCTION_API_BASE_URL }}
+          PRODUCTION_SHOP_SLUG: ${{ vars.PRODUCTION_SHOP_SLUG }}
+          PRODUCTION_IMAGE_BASE_URL: ${{ vars.PRODUCTION_IMAGE_BASE_URL }}
         run: |
-          # khali hole admin nijer domain e API khoje (shekhane shudhu static file)
-          : "${API_BASE_URL:?environment variable API_BASE_URL nai}" "${SHOP_URL:?environment variable SHOP_URL nai}"
           flutter pub get --enforce-lockfile
-          flutter build web --release --no-web-resources-cdn --pwa-strategy=none \
-            --dart-define=API_BASE_URL="$API_BASE_URL" --dart-define=SHOP_SLUG="$SHOP_SLUG" \
-            --dart-define=IMAGE_BASE_URL="$IMAGE_BASE_URL"
-          mkdir -p ../dist/admin
-          cp -R build/web/. ../dist/admin/
-      - name: release tarball
-        run: tar -czf release.tar.gz -C dist api web admin
+          for t in $TARGETS; do
+            api="${t}_API_BASE_URL" slug="${t}_SHOP_SLUG" img="${t}_IMAGE_BASE_URL"
+            # khali hole admin nijer domain e API khoje (shekhane shudhu static file)
+            [ -n "${!api}" ] || { echo "repository variable $api nai" >&2; exit 1; }
+            rm -rf build/web ../dist/admin
+            flutter build web --release --no-web-resources-cdn --pwa-strategy=none \
+              --dart-define=API_BASE_URL="${!api}" --dart-define=SHOP_SLUG="${!slug}" \
+              --dart-define=IMAGE_BASE_URL="${!img}"
+            mkdir -p ../dist/admin
+            cp -R build/web/. ../dist/admin/
+            tar -czf "../release-$t.tar.gz" -C ../dist api web admin
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release-*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true # "re-run all jobs"
+          retention-days: 30 # production approval 30 din porjonto apekkha kore
+
+  staging:
+    needs: build
+    if: *trusted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: staging
+    env:
+      TARGET: STAGING
+      API_BASE_URL: ${{ vars.STAGING_API_BASE_URL }}
+      SHOP_URL: ${{ vars.STAGING_SHOP_URL }}
+    # SSH secret wala job: checkout ba build na, shudhu artifact ar ssh (production o ei step gulo-i)
+    steps: &deploy
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
       # exit 3 = deploy hoyeche, cache purge hoy ni: job laal
       - name: deploy (shop-deploy)
         env:
@@ -94,18 +125,16 @@ jobs:
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
+          : "${SHOP_URL:?repository variable ${TARGET}_SHOP_URL nai}"
           d=$(mktemp -d)
           trap 'rm -rf "$d"' EXIT
           (umask 077 && printf '%s\n' "$DEPLOY_SSH_KEY" >"$d/key")
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >"$d/known_hosts"
           ssh -i "$d/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ServerAliveInterval=30 \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$d/known_hosts" -o GlobalKnownHostsFile=/dev/null \
-            "deploy@$DEPLOY_HOST" "sudo /usr/local/sbin/shop-deploy $SHA" <release.tar.gz
+            "deploy@$DEPLOY_HOST" "sudo /usr/local/sbin/shop-deploy $SHA" <"release/release-$TARGET.tar.gz"
       # checkout submit chhara (M12 Q7); Playwright A8 er por
       - name: smoke
-        env:
-          API_BASE_URL: ${{ vars.API_BASE_URL }}
-          SHOP_URL: ${{ vars.SHOP_URL }}
         run: |
           for u in "$API_BASE_URL/healthz" "$SHOP_URL/"; do
             curl -fsS -o /dev/null -m 20 --retry 5 --retry-delay 3 --retry-all-errors "$u"
@@ -118,9 +147,13 @@ jobs:
     # tai reviewer bosanor por-i eta 'true' (infra/README.md)
     if: vars.DEPLOY_ENABLED == 'true' && vars.DEPLOY_PRODUCTION_ENABLED == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     environment: production
-    steps: *release
+    env:
+      TARGET: PRODUCTION
+      API_BASE_URL: ${{ vars.PRODUCTION_API_BASE_URL }}
+      SHOP_URL: ${{ vars.PRODUCTION_SHOP_URL }}
+    steps: *deploy
 
   deployed:
     needs: production

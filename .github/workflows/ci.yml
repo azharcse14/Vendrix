@@ -32,6 +32,8 @@ jobs:
       # workflow er YAML, expression ar run block (deploy.yml PR e chole na, tai eta-i tar check)
       - name: actionlint
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -shellcheck= -pyflakes=
+      - name: deploy.yml er niyom
+        run: ruby .github/deploy-test.rb
       - name: race
         working-directory: backend
         run: go test -race -count=1 ./...
@@ -56,9 +58,9 @@ jobs:
       - name: website build (Jaspr, Tailwind)
         working-directory: website
         run: |
-          dart pub global activate jaspr_cli 0.23.5
+          dart pub get --enforce-lockfile --directory ../.github/jaspr_cli
           bash ../scripts/tailwind.sh --minify
-          dart pub global run jaspr_cli:jaspr build
+          dart ../.github/jaspr_cli/bin/jaspr.dart build
           ls -l build/jaspr/web/*.js
           echo "main.client.dart.js gzip: $(gzip -c build/jaspr/web/main.client.dart.js | wc -c) byte"
 

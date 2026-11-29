@@ -64,31 +64,39 @@ Kram: release `/srv/releases/<sha>` → `migrate` (notun binary, `migrate.env`) 
 
 ## CI deploy (GitHub Actions)
 
-`.github/workflows/deploy.yml`: `main` er push e `ci` success → staging (build, `shop-deploy`, `/healthz` ar home er smoke) → hate approve → production → `backend/migrations/DEPLOYED` er PR (`bot/deployed`, merge manush). Runner x64, tai server o amd64.
+`.github/workflows/deploy.yml`: `main` er push e `ci` success → `build` → staging (`shop-deploy`, `/healthz` ar home er smoke) → hate approve → production → `backend/migrations/DEPLOYED` er PR (`bot/deployed`, merge manush). Runner x64, tai server o amd64.
+
+Third-party code (Go module, pub package, build hook) shudhu `build` job e chole: tar environment ar secret nai, tarball artifact hishebe dey. SSH key wala `staging`/`production` job checkout ba build kore na, shudhu artifact namiye `ssh` ar smoke. Check: `ruby .github/deploy-test.rb` (CI te). `jaspr_cli` ar tar dependency `.github/jaspr_cli/pubspec.lock` e lock; version bodlale `.github/jaspr_cli/pubspec.yaml` e `dart pub get`, lock commit, `scripts/web.sh` ar `website/README.md` er version o.
 
 Bosanor kram (`DEPLOY_ENABLED` shobar sheshe):
 
 1. Settings → Environments: `staging` ar `production`; duitatei deployment branch shudhu `main`; `production` e required reviewer (nije). Private repo te Free/Pro/Team plan e required reviewer nai (Free te environment secret-o nai): tokhon `DEPLOY_PRODUCTION_ENABLED` bosio na.
-2. Protiti environment e (repo secret hishebe na; man alada):
+2. Protiti environment e secret (repo secret hishebe na; man alada):
 
 | Naam | Dhoron | Man |
 |---|---|---|
 | `DEPLOY_HOST` | secret | server er IP ba DNS only naam (Cloudflare proxy diye SSH jay na) |
 | `DEPLOY_SSH_KEY` | secret | CI er private key (passphrase chhara); public ta `authorized_keys` e (upore 6) |
 | `DEPLOY_KNOWN_HOSTS` | secret | `ssh-keyscan -t ed25519 <DEPLOY_HOST>` er line; server er `/etc/ssh/ssh_host_ed25519_key.pub` er sathe milao |
-| `API_BASE_URL` | variable | `https://api.<domain>` (sheshe `/` chhara); lagbei |
-| `SHOP_URL` | variable | `https://<shop domain>` (smoke); lagbei |
-| `SHOP_SLUG` | variable | admin login e age theke bosha slug; khali cholbe |
-| `IMAGE_BASE_URL` | variable | chobir public URL; khali hole admin e thumbnail nai |
 
-3. Settings → Actions → General: "Allow GitHub Actions to create and approve pull requests" (`DEPLOYED` er PR).
-4. Settings → Secrets and variables → Actions → Variables (repository): `DEPLOY_ENABLED` = `true`; reviewer boshanor por `DEPLOY_PRODUCTION_ENABLED` = `true`.
+3. Settings → Secrets and variables → Actions → Variables (repository, environment e na: `build` job er environment nai; shobgulo public URL). `STAGING_` ar `PRODUCTION_` prefix e ek set kore:
+
+| Naam | Man |
+|---|---|
+| `STAGING_API_BASE_URL`, `PRODUCTION_API_BASE_URL` | `https://api.<domain>` (sheshe `/` chhara); lagbei |
+| `STAGING_SHOP_URL`, `PRODUCTION_SHOP_URL` | `https://<shop domain>` (smoke); lagbei |
+| `STAGING_SHOP_SLUG`, `PRODUCTION_SHOP_SLUG` | admin login e age theke bosha slug; khali cholbe |
+| `STAGING_IMAGE_BASE_URL`, `PRODUCTION_IMAGE_BASE_URL` | chobir public URL; khali hole admin e thumbnail nai |
+
+4. Settings → Actions → General: "Allow GitHub Actions to create and approve pull requests" (`DEPLOYED` er PR).
+5. Repository variable `DEPLOY_ENABLED` = `true`; reviewer boshanor por `DEPLOY_PRODUCTION_ENABLED` = `true` (production er tarball tokhon theke `build` e hoy).
 
 Jene rakho:
 
 - Production approval er apekkhay thaka run porer deploy atke rakhe: approve ba reject koro.
 - Smoke laal kintu deploy hoyeche: shop na thakle home `404` (`shop create`), ba Cloudflare runner ke atkache.
 - Production job fail (exit `3` shoho) hole `DEPLOYED` er PR hoy na: failed job abar chalao.
+- `release` artifact 30 din thake. `DEPLOY_PRODUCTION_ENABLED` bosanor ager run e production er tarball nai: puro run abar chalao.
 - `DEPLOYED` PR merge o `main` er push, tai abar deploy cholbe. Bot er PR e `ci` nije chole na.
 - Purono commit er `ci` abar chalale oi purono commit staging e jay.
 
