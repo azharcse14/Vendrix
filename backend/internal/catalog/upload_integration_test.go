@@ -94,6 +94,7 @@ func TestUploadIntegration(t *testing.T) {
 		"svg":        {[]byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), nil, "validation_failed file=unsupported"},
 		"pdf":        {[]byte("%PDF-1.4\n"), nil, "validation_failed file=unsupported"},
 		"wide":       {pngBytes(t, 4001, 1), nil, "validation_failed file=too_large"},
+		"scans":      {scanJPEG(101), nil, "validation_failed file=unsupported"},
 		"no file":    {nil, nil, "validation_failed file=required"},
 		"alt part":   {pngBytes(t, 2, 2), []string{"alt_bn", "x"}, "validation_failed body=invalid"},
 		"extra part": {pngBytes(t, 2, 2), []string{"shop_id", s64(b.ShopID)}, "validation_failed body=invalid"},

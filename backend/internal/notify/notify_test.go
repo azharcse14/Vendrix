@@ -123,6 +123,11 @@ func TestCheckSMS(t *testing.T) {
 		{"bn 134", "sms.cancelled", "{number}" + ka(121), "S", ""},
 		{"bn 135", "sms.cancelled", "{number}" + ka(122), "S", "too_long"},
 		{"newline GSM na", "sms.cancelled", "{number}\n" + x(121), "S", "too_long"},
+		// v1.60: GSM-7 e extension character 2 unit; backtick GSM-7 e nai (UCS-2)
+		{"ext 160", "sms.cancelled", "{number}[]\\^|~}{" + x(131), "S", ""},
+		{"ext 161", "sms.cancelled", "{number}[]\\^|~}{" + x(132), "S", "too_long"},
+		{"backtick 134", "sms.cancelled", "{number}`" + x(120), "S", ""},
+		{"backtick 135", "sms.cancelled", "{number}`" + x(121), "S", "too_long"},
 		{"surrogate duita unit", "sms.cancelled", "{number}" + strings.Repeat("😀", 61), "S", "too_long"},
 		// shop er naam gona hoy; Bangla naam hole ASCII template o 134
 		{"shop 147", "sms.cancelled", "{shop}{number}", x(147), ""},
@@ -333,6 +338,11 @@ func TestShippedSMSLength(t *testing.T) {
 	long := strings.Repeat("X", 64)
 	if bn := ShippedText("bn", nil, shopBn, number, link, long); strings.Contains(bn, long) || len(utf16.Encode([]rune(bn))) > 134 {
 		t.Errorf("lomba tracking: %q", bn)
+	}
+	// v1.60: "[" 2 unit, tai 160 rune holeo 161 unit: tracking bad
+	over := map[string]string{"en": "[{number}{tracking}{link}" + strings.Repeat("x", 150)}
+	if got := ShippedText("en", over, "S", "N-1", "L", "T1"); got != "[N-1L"+strings.Repeat("x", 150) {
+		t.Errorf("extension character e tracking: %q", got)
 	}
 	def := ShippedText("en", nil, "S", "N-1", "L", "T1")
 	for _, c := range []struct {

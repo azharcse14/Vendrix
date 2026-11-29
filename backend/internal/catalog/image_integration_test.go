@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -50,6 +51,37 @@ func jpegWithExif(t *testing.T) []byte {
 	app1 := []byte("Exif\x00\x00GPS 23.81N 90.41E")
 	out := append([]byte{0xFF, 0xD8, 0xFF, 0xE1, byte((len(app1) + 2) >> 8), byte(len(app1) + 2)}, app1...)
 	return append(out, b.Bytes()[2:]...)
+}
+
+// scanJPEG: hate banano 8x8 grayscale progressive JPEG, n ta DC scan (Go er encoder progressive banay na).
+func scanJPEG(n int) []byte {
+	b := []byte{0xFF, 0xD8, 0xFF, 0xDB, 0, 67, 0}
+	b = append(b, bytes.Repeat([]byte{1}, 64)...)                  // DQT
+	b = append(b, 0xFF, 0xC2, 0, 11, 8, 0, 8, 0, 8, 1, 1, 0x11, 0) // SOF2
+	b = append(b, 0xFF, 0xC4, 0, 20, 0, 1)                         // DHT: ek bit er ekta code
+	b = append(b, make([]byte, 16)...)                             // baki 15 count + value 0
+	scan := []byte{0xFF, 0xDA, 0, 8, 1, 1, 0, 0, 0, 0, 0x7F}       // SOS + data
+	b = append(b, bytes.Repeat(scan, n)...)
+	return append(b, 0xFF, 0xD9)
+}
+
+// TestReencodeScans (2.2 v1.60): sadharon progressive JPEG (EXIF thumbnail shoho) chole; 100 er beshi SOS marker
+// decode er age file=unsupported.
+func TestReencodeScans(t *testing.T) {
+	thumb := scanJPEG(10)
+	withThumb := append([]byte{0xFF, 0xD8, 0xFF, 0xE1, byte((len(thumb) + 2) >> 8), byte(len(thumb) + 2)}, thumb...)
+	withThumb = append(withThumb, scanJPEG(10)[2:]...)
+	for name, b := range map[string][]byte{"10": scanJPEG(10), "thumbnail": withThumb, "100": scanJPEG(100)} {
+		if _, ext, w, h, err := reencode(b); err != nil || ext != "jpg" || w != 8 || h != 8 {
+			t.Errorf("%s: %s %dx%d %v", name, ext, w, h, err)
+		}
+	}
+	for _, n := range []int{101, 3000} {
+		var ae apiErr
+		if _, _, _, _, err := reencode(scanJPEG(n)); !errors.As(err, &ae) || ae.body.Fields["file"] != "unsupported" {
+			t.Errorf("%d scan: %v", n, err)
+		}
+	}
 }
 
 // form: multipart body; file nil hole file part nai; fields "naam", "value" jora.
@@ -169,6 +201,9 @@ func TestImageUploadIntegration(t *testing.T) {
 		t.Errorf("10 MB+: %s", got)
 	}
 	f.upload(t, a, p, []byte("x"), 400, "alt_bn", "x")
+	if got := errCode(f.upload(t, a, p, scanJPEG(101), 400)); got != "validation_failed file=unsupported" {
+		t.Errorf("onek scan: %s", got)
+	}
 	r = httptest.NewRequest("POST", "/api/admin/products/"+p+"/images", strings.NewReader(`{}`))
 	r.Header.Set("Content-Type", "application/json")
 	rec = httptest.NewRecorder()

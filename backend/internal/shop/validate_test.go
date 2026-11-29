@@ -285,6 +285,9 @@ func TestSettingsValidate(t *testing.T) {
 		{"theme.radius", 25, "theme.radius", "out_of_range"},
 		{"features", []any{"size_chart"}, "features.0", "invalid"},
 		{"features", []any{nil}, "features.0", "invalid"},
+		{"features", []any{"unit_pricing", "unit_pricing"}, "features.1", "invalid"}, // v1.60
+		{"locales.enabled", []any{"bn", "bn"}, "locales.enabled", "invalid"},
+		{"locales.enabled", []any{"bn", "en", "en"}, "locales.enabled", "invalid"},
 		{"locales", remove{}, "locales.default", "required"},
 		{"locales.enabled", []any{"en"}, "locales.enabled", "invalid"},
 		{"locales.enabled", []any{"bn", "fr"}, "locales.enabled", "invalid"},
