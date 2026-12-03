@@ -95,7 +95,7 @@ int _id(GoRouterState s, String name) =>
     int.tryParse(s.pathParameters[name]!) ?? 0; // 0 → API 404
 
 /// 11.1 er route (ekhon login, dashboard, order, packing, shipment, product, category, inventory, coupon, zone,
-/// customer, staff, audit, settings (branding, theme, bhasha); review M9 e, money M11 e). Screen er bloc
+/// customer, staff, audit, settings (branding, theme, bhasha, checkout, feature, homepage, policy, translation, credential); review M9 e, money M11 e). Screen er bloc
 /// route e `BlocProvider(create:)` (getIt shudhu ekhane ar di.dart e, 11.3).
 GoRouter buildRouter(AuthBloc auth) => GoRouter(
   refreshListenable: GoRouterRefreshStream(auth.stream),

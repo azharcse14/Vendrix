@@ -26,6 +26,9 @@ func TestAdminMeShopIntegration(t *testing.T) {
 		f.exec(t, `INSERT INTO sessions (shop_id, token_hash, subject_type, staff_id, stage, expires_at)
 			VALUES ($1, $2, 'staff', $3, 'active', now() + interval '1 hour')`, shopID, hashOf(tok), staffID)
 		rec := f.cookieReq("GET", "/api/admin/me", tok, nil)
+		if rec.Header().Get("Cache-Control") != "no-store" {
+			t.Errorf("me Cache-Control %q", rec.Header().Get("Cache-Control"))
+		}
 		var out struct {
 			Shop map[string]any `json:"shop"`
 		}

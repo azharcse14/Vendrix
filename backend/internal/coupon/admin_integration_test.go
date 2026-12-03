@@ -72,7 +72,7 @@ func TestAdminCouponIntegration(t *testing.T) {
 	ownerB := f.staff(t, f.shopB, "owner")
 
 	code, c := call(owner, "POST", "/api/admin/coupons", map[string]any{"code": "  eid-20 ", "kind": "percent", "value": 20,
-		"max_discount": 10000, "starts_at": "2026-12-01T00:00:00Z", "expires_at": "2026-12-31T18:00:00Z"})
+		"max_discount": 10000, "starts_at": "2099-12-01T00:00:00Z", "expires_at": "2099-12-31T18:00:00Z"}) // starts_at bhobishyot-i thakte hobe, tai dur
 	if code != http.StatusCreated || c["code"] != "EID-20" || c["per_phone_limit"] != 1.0 || c["is_active"] != true ||
 		c["used_count"] != 0.0 || c["usage_limit"] != nil || c["min_order"] != 0.0 || c["shop_id"] != nil || c["funded_by"] != "shop" {
 		t.Fatalf("create: %d %v", code, c)

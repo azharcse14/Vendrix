@@ -230,6 +230,7 @@ func (h *AdminHandlers) Me(w http.ResponseWriter, r *http.Request) {
 	p, err := staffProfile(r.Context(), h.db, st.ShopID, st.ID)
 	switch {
 	case err == nil:
+		noStore(w) // staff er naam/email shared cache e na
 		httpx.WriteJSON(w, http.StatusOK, p)
 	case errors.Is(err, sql.ErrNoRows):
 		httpx.WriteError(w, r, http.StatusUnauthorized, httpx.ErrorBody{Code: "unauthenticated"})

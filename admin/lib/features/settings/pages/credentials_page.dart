@@ -48,6 +48,7 @@ class _CredentialsPageState extends State<CredentialsPage> {
         !await confirmDialog(context, 'admin.credentials.overwrite_confirm')) {
       return;
     }
+    if (!mounted) return; // dialog er majhe page chole gele _secret dispose
     // pathanor shathe shathe muche: fail holeo screen e secret thake na
     _secret.clear();
     setState(() {
