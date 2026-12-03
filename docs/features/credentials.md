@@ -26,7 +26,7 @@ Admin API (`AdminSession` → `RequireRole("owner")`, shop shudhu session theke)
 
 Encrypt (`saveCredential`): `auth.Seal` (AES-GCM, random nonce, AAD = `shop_id:provider:key_version`), `(shop_id, provider)` e upsert.
 
-Admin screen (`/settings/credentials`, owner chhara tab ar route nai): provider dropdown (`credentialProviders`, backend er `providers` er copy) ar JSON textarea; niche set kora provider ar `updated_at`. JSON object na ba khali hole pathay na (lekha thake). Pathanor shathe shathe textarea muche (fail holeo), secret cubit state ba log e jay na, autocorrect/suggestion/spellcheck bondho. `413`, `400 fields.secret`, `404` er lekha button er upore.
+Admin screen (`/settings/credentials`, owner chhara tab ar route nai): provider dropdown (`credentialProviders`; backend er `providers` er copy, test Go file pore hubohu milay) ar JSON textarea; niche set kora provider ar `updated_at`. JSON object na ba khali hole pathay na (lekha thake). Set kora provider e abar dile age confirm (purono secret ferot ase na; "na" hole lekha thake). Pathanor shathe shathe textarea muche (fail holeo) ar notun `TextField` state (Ctrl/Cmd+Z e secret ferot ashe na), secret cubit state ba log e jay na, autocorrect/suggestion/spellcheck bondho. `413`, `400 fields.secret`, `404` er lekha button er upore.
 
 Pora: `shop.Credential(ctx, db, key, shopID, provider)` → plain secret. Shob consumer (M10 SSLCommerz, M12 SMS) eta diye-i; AAD row er `key_version` diye. `notify` `shop` import korte pare na (cycle), tai SMS er jonno `cmd/api` theke func hishebe dite hobe (`auth.SMSCode` er moto).
 
@@ -60,7 +60,7 @@ Ei kram e poro:
 | Shudhu owner (11.2) | `AdminRoutes` | `TestAdminRouteRoles`, `TestAdminCredentialIntegration` |
 | Owner shudhu nijer shop er row dekhe ar bodlay (Rule 3) | `AdminRoutes`, `credentialList`, `upsertCredential` | `TestSettingsIsolationIntegration` |
 | Porar ek-i helper: row er `key_version`, na thakle `ErrNoCredential`, onno row er ciphertext e error (2.2, 11.8 item 9) | `Credential` | `TestCredentialReadIntegration` |
-| Screen: write-only, pathanor por muche, object na hole pathay na, `413`/`400`/`404`; tab shudhu owner (11.2, 11.8 item 9) | `CredentialsPage`, `CredentialsCubit`, `SettingsShell` | `admin/test/features/settings/credentials_test.dart` → `submit: object body PUT, lekha muche, list abar`, `JSON object na ba khali: pathay na, lekha thake`, `$name: bhul dekhay, secret tobu muche`, `credential tab: $role`, `provider er list backend er CHECK er moto` |
+| Screen: write-only, pathanor por muche, object na hole pathay na, `413`/`400`/`404`; tab shudhu owner (11.2, 11.8 item 9) | `CredentialsPage`, `CredentialsCubit`, `SettingsShell` | `admin/test/features/settings/credentials_test.dart` → `submit: object body PUT, lekha muche, list abar`, `JSON object na ba khali: pathay na, lekha thake`, `$name: bhul dekhay, secret tobu muche`, `submit er por Ctrl+Z e secret ferot ase na`, `set kora provider e overwrite: confirm, na bolle PUT nai`, `credential tab: $role`, `provider er list backend er providers er hubohu` |
 
 ## Data
 

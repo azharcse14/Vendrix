@@ -84,6 +84,7 @@ Ei kram e poro:
 
 ## Bhul hole ki hoy
 
+- Rollback e `400 fields`: purono version er bhul, tai admin ekhonkar draft er field e dekhay na (shudhu `error.validation_failed`); history row er tarikh = je version bodle gelo tar bodlanor shomoy.
 - `409 settings_conflict`: onno keu majhe save, publish ba rollback koreche (ba `updated_at` pathano hoyni); abar `GET`.
 - `404 not_found`: history te oi version nai (ekhon er version o history te thake na). Preview e je kono fail o eta, karon bola hoy na: link purono (30 minute), onno shop er domain, staff deactivate ba role bodol, ba `PREVIEW_SECRET` bodlano. Admin notun link nebe.
 - Translation e `400 fields.locale|key|value`; `value`: `required`, `too_long`, `invalid`, `missing_placeholder`.
