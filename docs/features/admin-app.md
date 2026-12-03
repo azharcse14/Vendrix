@@ -1,6 +1,6 @@
 # Admin app (Flutter web)
 
-Design: 9.3, 9.4, 9.6, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7 item 1, 2, 4–12, 13 ii, v–ix, 14, 11.8 item 1–3, 7, 10, 12, 2.3, 4.5, 7.7, 9.2, 9.7, 9.8, 13.3 · Milestone: M7b, M8 · Code: `admin/`
+Design: 9.3, 9.4, 9.6, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7 item 1, 2, 4–12, 13 ii, v–ix, 14, 11.8 item 1–4, 6–10, 12, 13, 2.3, 4.5, 7.7, 9.2, 9.7, 9.8, 13.3 · Milestone: M7b, M8 · Code: `admin/`
 
 ## Ki kore
 
@@ -174,7 +174,7 @@ Ei kram e poro:
 | Digit shop er `bangla_digits` e (9.8, 11.8 item 10) | `L10n` | `shop_theme_test.dart` → `app: shop er theme ar bangla_digits $digits` |
 | Rong token theke, Bangla lekha shudhu `core/l10n/bn.dart` e (Rule 4, 11.7 item 10) | `buildTheme`, `l10n/` | `scripts/check-rules.sh` |
 | Credential screen owner er, secret pathanor por muche (11.2, 11.8 item 9) | `CredentialsPage`, `SettingsShell` | `admin/test/features/settings/credentials_test.dart` → `submit: object body PUT, lekha muche, list abar`, `submit er por Ctrl+Z e secret ferot ase na`, `set kora provider e overwrite: confirm, na bolle PUT nai`, `credential page 360px $l: overflow nai`, `credential tab: $role` |
-| Homepage: announcement, banner (chobi chhara hoy na, max 10, kram, na chena key thake), featured max 12 (9.2) | `HomepagePage`, `SettingsCubit.upload` | `admin/test/features/settings/homepage_test.dart` → `announcement, banner er alt ar link save; na chena key thake`, `banner kram ar muche fela: field notun jaygar lekha dekhay`, `banner shorle purono index er server bhul onno banner e jay na`, `banner jog ar chobi bodlano upload diye`, `10 ta banner e jog bondho; server er field error dekha jay`, `featured: shob page er product, bachai er kram, bad dewa`, `12 ta bachai hole baki bondho`, `list load fail: abar cheshta` |
+| Homepage: announcement, banner (chobi chhara hoy na, max 10, kram, na chena key thake), featured max 12 (9.2) | `HomepagePage`, `HomepageOptionsCubit` (category/product pick list, load fail e abar cheshta), `SettingsCubit.upload` | `admin/test/features/settings/homepage_test.dart` → `announcement, banner er alt ar link save; na chena key thake`, `banner kram ar muche fela: field notun jaygar lekha dekhay`, `banner shorle purono index er server bhul onno banner e jay na`, `banner reorder: onno tab er field error thake` (shudhu `homepage.banners.*` er bhul jay), `upload er put e RangeError: busy atke na` (upload cholar majhe list chhoto hole chobi felei busy chhare), `banner jog ar chobi bodlano upload diye`, `10 ta banner e jog bondho; server er field error dekha jay`, `featured: shob page er product, bachai er kram, bad dewa`, `12 ta bachai hole baki bondho`, `list load fail: abar cheshta` |
 | Policy: bn lagbe, 20,000 rune, draft e jay, server er bhul field e (9.2, 11.8 item 12) | `PoliciesPage` | `admin/test/features/settings/policies_test.dart` → `paanch policy, bn ar en; draft e jay`, `bn lagbe; en na dileo chole`, `20,000 rune porjonto; UTF-16 unit na, rune gone`, `server er field error` |
 | Category chobi: upload er key `image_key` e, muchle `null`, na bodlale pathay na, bhul dialog e (7.7, 11.8 item 7) | `showCategoryDialog`, `CategoriesCubit.upload` | `categories_test.dart` → `chobi: upload er key body te (11.8 item 7)`, `chobi muche fela: image_key null; na dhorle pathay na`, `chobi upload er bhul dialog e; key bodlay na` |
 
