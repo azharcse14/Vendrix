@@ -154,6 +154,48 @@ void main() {
     },
   );
 
+  testWidgets('banner reorder: onno tab er field error thake', (tester) async {
+    await pumpHome(
+      tester,
+      homepage: {
+        'banners': [banner(1), banner(2)],
+      },
+      extra: {
+        _put: [
+          err(400, 'validation_failed', {
+            '$_banners.0.link': 'invalid',
+            'seo.title.bn': 'too_long',
+          }),
+        ],
+      },
+    );
+    final c = tester.element(find.byType(HomepagePage)).read<SettingsCubit>();
+    await type(tester, '$_banners.0.link', '//evil');
+    await tap(tester, 'settings.save');
+    await tap(tester, 'banner.0.down');
+    expect((c.state as SettingsReady).error!.fields, {
+      'seo.title.bn': 'too_long',
+    });
+  });
+
+  testWidgets('upload er put e RangeError: busy atke na', (tester) async {
+    final api = await pumpHome(
+      tester,
+      extra: {
+        _upload: [
+          json(201, {'storage_key': 'shops/1/uploads/a.jpg'}),
+        ],
+      },
+    );
+    final c = tester.element(find.byType(HomepagePage)).read<SettingsCubit>();
+    await c.upload('$_banners.5.image_key', (
+      bytes: [1],
+      name: 'b.jpg',
+    ), put: (d, key) => throw RangeError.index(5, <int>[]));
+    expect((c.state as SettingsReady).busy, isFalse);
+    expect(api.calls.where((x) => x.startsWith('PUT')), isEmpty);
+  });
+
   testWidgets('banner jog ar chobi bodlano upload diye', (tester) async {
     pickedFile = (bytes: [1, 2, 3], name: 'b.jpg');
     final api = await pumpHome(

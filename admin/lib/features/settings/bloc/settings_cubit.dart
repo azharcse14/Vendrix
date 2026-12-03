@@ -130,8 +130,10 @@ class SettingsCubit extends Cubit<SettingsState> with SafeEmit {
 
   /// Dotted [path] e [value] (null = muche). Cholti kaj ar bhul thake.
   /// [reindex]: list er kram bodle index bodlay, tai ager field bhul onno item e boshto (11.8 item 1).
-  void set(String path, Object? value, {bool reindex = false}) =>
-      _edit((d) => d.withValue(path, value), reindex: reindex);
+  void set(String path, Object? value, {bool reindex = false}) => _edit(
+    (d) => d.withValue(path, value),
+    reindexPath: reindex ? path : null,
+  );
 
   /// 9.4: preset 5 rong, font ar radius bhore; field gulo notun man niye abar bane (revision).
   void applyPreset(String name) {
@@ -152,21 +154,26 @@ class SettingsCubit extends Cubit<SettingsState> with SafeEmit {
   void _edit(
     SettingsDocument Function(SettingsDocument) change, {
     int? revision,
-    bool reindex = false,
+    String? reindexPath,
   }) {
     final s = state;
     if (s is! SettingsReady) return;
-    final error = s.error;
+    var error = s.error;
+    if (reindexPath != null && error != null && error.fields.isNotEmpty) {
+      // shudhu oi list er field bhul jay; onno tab er bhul thake, conflict er moto field chhara bhul o
+      final rest = {...error.fields}
+        ..removeWhere((k, _) => k.startsWith('$reindexPath.'));
+      error = rest.isEmpty
+          ? null
+          : ApiError(error.status, error.code, fields: rest);
+    }
     emit(
       s._with(
         draft: change(s.draft),
         revision: revision,
         dirty: true,
         busy: s.busy,
-        // conflict er moto field chhara bhul thake
-        error: reindex && error != null && error.fields.isNotEmpty
-            ? null
-            : error,
+        error: error,
       ),
     );
   }
@@ -241,12 +248,15 @@ class SettingsCubit extends Cubit<SettingsState> with SafeEmit {
     (_) async {
       final key = await uploads.upload(f.bytes, f.name);
       final d = _now.draft;
-      emit(
-        _now._with(
-          draft: put == null ? d.withValue(path, key) : put(d, key),
-          dirty: true,
-        ),
-      );
+      final SettingsDocument next;
+      try {
+        next = put == null ? d.withValue(path, key) : put(d, key);
+      } on RangeError {
+        // upload cholar majhe list chhoto hoyeche; chobi boshar jaygai nai, tai busy chhere dei
+        emit(_now._with());
+        return;
+      }
+      emit(_now._with(draft: next, dirty: true));
     },
     // server `fields.file` bole; kon upload field seta [path]
     onError: (e) {
