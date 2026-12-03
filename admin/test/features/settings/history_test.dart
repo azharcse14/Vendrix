@@ -3,7 +3,7 @@ import 'package:admin/features/settings/pages/checkout_page.dart';
 import 'package:admin/features/settings/pages/features_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared/shared.dart' show Translator;
+import 'package:shared/shared.dart' show Translator, defaultMessages;
 
 import '../../helpers.dart';
 import 'settings_fixture.dart';
@@ -46,6 +46,11 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, 'settings.history');
     expect(find.textContaining('রহিম'), findsOneWidget);
+    // row = je version bodle gelo; "bodlano hoyeche" na thakle publish korar tarikh mone hoy
+    expect(
+      find.textContaining(bn.t('admin.settings.replaced', {'at': ''})),
+      findsNWidgets(2),
+    );
     expect(byKey('history.rollback.1'), findsOneWidget);
     await tap(tester, 'history.rollback.2');
     expect(find.text(bn.t('admin.settings.rollback_confirm')), findsOneWidget);
@@ -105,6 +110,34 @@ void main() {
     await tap(tester, 'history.rollback.1');
     await tap(tester, 'confirm.ok');
     expect(byKey('settings.reload'), findsOneWidget);
+  });
+
+  testWidgets('rollback er field error ekhonkar draft e boshe na', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      extra: {
+        _history: [json(200, _items)],
+        _rollback: [
+          err(400, 'validation_failed', {'branding.name.bn': 'required'}),
+        ],
+      },
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, 'settings.history');
+    await tap(tester, 'history.rollback.1');
+    await tap(tester, 'confirm.ok');
+    expect(
+      find.text(defaultMessages['bn']!['error.validation_failed']!),
+      findsOneWidget,
+    );
+    // purono version er bhul, ekhonkar draft er field na
+    expect(find.text(bn.t('admin.field.required')), findsNothing);
+    expect(
+      find.textContaining(bn.t('admin.settings.tab.branding')),
+      findsNothing,
+    );
   });
 
   testWidgets('history load er bhul: abar cheshta', (tester) async {

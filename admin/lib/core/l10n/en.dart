@@ -324,6 +324,7 @@ const messages = {
   'admin.translations.en': 'English',
   'admin.translations.default': 'Default: {text}',
   'admin.translations.reset': 'Reset to default',
+  'admin.translations.reset_confirm': 'Your text is removed and the default is used. It cannot be restored. Continue?',
   'admin.translations.lost':
       'Warning: {names} is missing, that information will not be shown',
   'admin.translations.sms.missing_placeholder':
@@ -341,6 +342,7 @@ const messages = {
   'admin.credentials.not_object': 'Enter a non-empty JSON object',
   'admin.credentials.too_large': 'The text is too large (max 64 KB)',
   'admin.credentials.none': 'Nothing is set yet',
+  'admin.credentials.overwrite_confirm': 'A secret is already set for this provider. Replace it? The old one cannot be recovered.',
   'admin.settings.save': 'Save draft',
   'admin.settings.preview': 'Preview website',
   'admin.settings.publish': 'Publish',
@@ -378,6 +380,7 @@ const messages = {
   'admin.settings.history': 'Version history',
   'admin.settings.history_empty': 'No earlier versions yet',
   'admin.settings.version': 'Version {n}',
+  'admin.settings.replaced': 'Replaced: {at}',
   'admin.settings.rollback': 'Restore',
   'admin.settings.rollback_confirm': 'This version goes live at once. The current draft will be discarded, including unsaved changes. Restore it?',
   'admin.settings.rolled_back': 'Restored as version {n}',
@@ -427,6 +430,10 @@ const messages = {
   'admin.theme.color.tint': 'Soft background colour',
   'admin.theme.color.text': 'Text colour',
   'admin.theme.color.background': 'Page colour',
+  // contrast warning er derived token (9.3)
+  'admin.theme.color.surface': 'Card colour',
+  'admin.theme.color.on_primary': 'Text on the main colour',
+  'admin.theme.color.on_accent': 'Text on the offer colour',
   'admin.theme.hex_invalid': 'Use the #RRGGBB format',
   'admin.theme.fonts': 'Fonts',
   'admin.theme.font.heading': 'Heading font',

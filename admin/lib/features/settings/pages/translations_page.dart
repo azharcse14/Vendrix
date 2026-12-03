@@ -161,7 +161,8 @@ class _Cell extends StatelessWidget {
             Text(
               context.t('admin.translations.lost', {'names': lost.join(' ')}),
               key: Key('translation.warning.$cell'),
-              style: TextStyle(color: Theme.of(context).colorScheme.tertiary),
+              // danger token (9.3: 4.5 dey); tertiary shop er accent, background e pora na-o jete pare
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           if (error != null)
             KeyedSubtree(
@@ -191,7 +192,16 @@ class _Cell extends StatelessWidget {
               if (s.overrides[locale]!.containsKey(name))
                 TextButton(
                   key: Key('translation.reset.$cell'),
-                  onPressed: busy ? null : () => c.reset(locale, name),
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          if (await confirmDialog(
+                            context,
+                            'admin.translations.reset_confirm',
+                          )) {
+                            await c.reset(locale, name);
+                          }
+                        },
                   child: Text(context.t('admin.translations.reset')),
                 ),
             ],

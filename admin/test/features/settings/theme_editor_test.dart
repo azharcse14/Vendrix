@@ -398,9 +398,10 @@ void main() {
         await tap(tester, byKey('settings.save'));
         expect(api.calls, contains(_put));
         expect(tester.takeException(), isNull);
-        await tester.ensureVisible(byKey('theme.preview.button'));
+        // namuna r button IgnorePointer, tai form er chip
+        await tester.ensureVisible(byKey('theme.preset.organic'));
         await tester.pumpAndSettle();
-        expect(byKey('theme.preview.button').hitTestable(), findsOneWidget);
+        expect(byKey('theme.preset.organic').hitTestable(), findsOneWidget);
       },
     );
   }

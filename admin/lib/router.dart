@@ -44,6 +44,7 @@ import 'features/packing/bloc/pick_list_cubit.dart';
 import 'features/packing/pages/pack_page.dart';
 import 'features/packing/pages/packing_page.dart';
 import 'features/settings/bloc/credentials_cubit.dart';
+import 'features/settings/bloc/homepage_options_cubit.dart';
 import 'features/settings/bloc/settings_cubit.dart';
 import 'features/settings/bloc/translations_cubit.dart';
 import 'features/settings/pages/branding_page.dart';
@@ -258,13 +259,19 @@ GoRouter buildRouter(AuthBloc auth) => GoRouter(
           ),
         ),
         GoRoute(path: '/settings', redirect: (_, _) => '/settings/branding'),
-        // draft er cubit tab er upore: tab bodlale save na kora lekha thake
-        // ponytail: settings er baire gele lekha jay (product form er moto); dorkar hole leave confirm
+        // draft ar translation er cubit tab er upore: tab bodlale save na kora lekha thake. Lazy: tab khulle-i ane
+        // ponytail: settings er baire gele lekha jay (product form er moto) ar translation settings e thaka porjonto
+        // abar ane na; dorkar hole leave confirm ba reload button
         ShellRoute(
-          builder: (_, state, child) => BlocProvider(
-            create: (_) =>
-                SettingsCubit(getIt(), getIt(), getIt<Browser>().openTab)
-                  ..load(),
+          builder: (_, state, child) => MultiBlocProvider(
+            providers: [
+              BlocProvider(
+                create: (_) =>
+                    SettingsCubit(getIt(), getIt(), getIt<Browser>().openTab)
+                      ..load(),
+              ),
+              BlocProvider(create: (_) => TranslationsCubit(getIt())..load()),
+            ],
             child: SettingsShell(location: state.uri.path, child: child),
           ),
           routes: [
@@ -290,7 +297,10 @@ GoRouter buildRouter(AuthBloc auth) => GoRouter(
             ),
             GoRoute(
               path: '/settings/homepage',
-              builder: (_, _) => HomepagePage(getIt()),
+              builder: (_, _) => BlocProvider(
+                create: (_) => HomepageOptionsCubit(getIt())..load(),
+                child: const HomepagePage(),
+              ),
             ),
             GoRoute(
               path: '/settings/policies',
@@ -298,10 +308,7 @@ GoRouter buildRouter(AuthBloc auth) => GoRouter(
             ),
             GoRoute(
               path: '/settings/translations',
-              builder: (_, _) => BlocProvider(
-                create: (_) => TranslationsCubit(getIt())..load(),
-                child: const TranslationsPage(),
-              ),
+              builder: (_, _) => const TranslationsPage(),
             ),
             GoRoute(
               path: '/settings/credentials',

@@ -323,6 +323,7 @@ const messages = {
   'admin.translations.en': 'ইংরেজি',
   'admin.translations.default': 'ডিফল্ট: {text}',
   'admin.translations.reset': 'ডিফল্টে ফেরত',
+  'admin.translations.reset_confirm': 'আপনার লেখা মুছে ডিফল্ট লেখা ব্যবহার হবে, ফেরত পাওয়া যাবে না। চালিয়ে যাবেন?',
   'admin.translations.lost':
       'সাবধান: {names} বাদ পড়েছে, ওই জায়গার তথ্য আর দেখাবে না',
   'admin.translations.sms.missing_placeholder':
@@ -340,6 +341,7 @@ const messages = {
   'admin.credentials.not_object': 'একটি খালি নয় এমন JSON অবজেক্ট দিন',
   'admin.credentials.too_large': 'লেখা বেশি বড় (সর্বোচ্চ ৬৪ KB)',
   'admin.credentials.none': 'এখনো কিছু সেট করা নেই',
+  'admin.credentials.overwrite_confirm': 'এই প্রোভাইডারের সিক্রেট আগেই সেট করা আছে। বদলাবেন? পুরোনোটা আর ফেরত পাওয়া যাবে না।',
   'admin.settings.save': 'ড্রাফট সেভ করুন',
   'admin.settings.preview': 'ওয়েবসাইটে প্রিভিউ',
   'admin.settings.publish': 'প্রকাশ করুন',
@@ -378,6 +380,7 @@ const messages = {
   'admin.settings.history': 'আগের ভার্সন',
   'admin.settings.history_empty': 'এখনো আগের কোনো ভার্সন নেই',
   'admin.settings.version': 'ভার্সন {n}',
+  'admin.settings.replaced': 'বদলানো হয়েছে: {at}',
   'admin.settings.rollback': 'ফিরিয়ে আনুন',
   'admin.settings.rollback_confirm': 'এই ভার্সন সাথে সাথে ওয়েবসাইটে যাবে। এখনকার ড্রাফট মুছে যাবে, সেভ না করা লেখাও। ফিরিয়ে আনবেন?',
   'admin.settings.rolled_back': 'ফিরিয়ে আনা হয়েছে, নতুন ভার্সন {n}',
@@ -428,6 +431,10 @@ const messages = {
   'admin.theme.color.tint': 'হালকা পেছনের রং',
   'admin.theme.color.text': 'লেখার রং',
   'admin.theme.color.background': 'পাতার রং',
+  // contrast warning er derived token (9.3)
+  'admin.theme.color.surface': 'কার্ডের রং',
+  'admin.theme.color.on_primary': 'প্রধান রঙের উপরের লেখা',
+  'admin.theme.color.on_accent': 'অফার রঙের উপরের লেখা',
   'admin.theme.hex_invalid': '#RRGGBB আকারে দিন',
   'admin.theme.fonts': 'ফন্ট',
   'admin.theme.font.heading': 'শিরোনামের ফন্ট',

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:admin/core/l10n/en.dart' as admin_en;
 import 'package:admin/features/settings/bloc/credentials_cubit.dart';
 import 'package:admin/features/settings/pages/credentials_page.dart';
@@ -68,15 +70,14 @@ String secretText(WidgetTester tester) => tester
     .text;
 
 void main() {
-  test('provider er list backend er CHECK er moto', () {
+  test('provider er list backend er providers er hubohu', () {
+    // hate milate hoy na: Go er list er sathe ek-i kram
+    final go = File('../backend/internal/shop/credentials.go')
+        .readAsStringSync();
+    final list = RegExp(r'var providers = \[\]string\{([^}]*)\}')
+        .firstMatch(go)!;
     expect(credentialProviders, [
-      'sslcommerz',
-      'bkash',
-      'nagad',
-      'sms',
-      'steadfast',
-      'pathao',
-      'redx',
+      for (final m in RegExp(r'"(\w+)"').allMatches(list[1]!)) m[1],
     ]);
   });
 
@@ -142,6 +143,71 @@ void main() {
       find.byKey(const Key('credentials.item.sslcommerz')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('submit er por Ctrl+Z e secret ferot ase na', (tester) async {
+    await pump(
+      tester,
+      routes: {
+        _list: [
+          json(200, items()),
+          json(200, items(['sslcommerz'])),
+        ],
+        _put: [json(204, null)],
+      },
+    );
+    await tester.enterText(
+      find.byKey(const Key('credentials.secret')),
+      _secret,
+    );
+    // undo history throttle kore (500ms), tai asol lekhar moto shomoy dai
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const Key('credentials.submit')));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    // Ctrl+Z er Intent; focus tap er upor nirbhor na kore sora-shori
+    final editable = find.descendant(
+      of: find.byKey(const Key('credentials.secret')),
+      matching: find.byType(EditableText),
+    );
+    Actions.invoke(
+      tester.element(
+        find.descendant(of: editable, matching: find.byType(Scrollable)).first,
+      ),
+      const UndoTextIntent(SelectionChangedCause.keyboard),
+    );
+    await tester.pumpAndSettle();
+    expect(secretText(tester), '');
+  });
+
+  testWidgets('set kora provider e overwrite: confirm, na bolle PUT nai', (
+    tester,
+  ) async {
+    final api = await pump(
+      tester,
+      routes: {
+        _list: [
+          json(200, items(['sslcommerz'])),
+          json(200, items(['sslcommerz'])),
+        ],
+        _put: [json(204, null)],
+      },
+    );
+    await submit(tester, _secret);
+    expect(
+      find.text(en.t('admin.credentials.overwrite_confirm')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text(en.t('admin.close')).last);
+    await tester.pumpAndSettle();
+    expect(api.calls, [_list]);
+    expect(secretText(tester), _secret);
+
+    await tester.tap(find.byKey(const Key('credentials.submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm.ok')));
+    await tester.pumpAndSettle();
+    expect(api.bodies[_put], {'api_key': 's3cr3t'});
+    expect(secretText(tester), '');
   });
 
   testWidgets('onno provider bachai', (tester) async {
@@ -241,6 +307,9 @@ void main() {
       await tester.pumpAndSettle();
       await reach('credentials.submit');
       await tester.tap(find.byKey(const Key('credentials.submit')));
+      await tester.pumpAndSettle();
+      // sslcommerz age thekei set: overwrite confirm
+      await tester.tap(find.byKey(const Key('confirm.ok')));
       await tester.pumpAndSettle();
       expect(api.calls, contains(_put));
       expect(tester.takeException(), isNull);

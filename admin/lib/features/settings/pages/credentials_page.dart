@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -21,13 +22,16 @@ class _CredentialsPageState extends State<CredentialsPage> {
   var _provider = credentialProviders.first;
   var _invalid = false;
 
+  // secret er TextField er nijer undo history thake; clear er por Ctrl+Z e ferot na ashe tai notun state
+  var _fresh = 0;
+
   @override
   void dispose() {
     _secret.dispose();
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit(CredentialsReady s) async {
     Object? json;
     try {
       json = jsonDecode(_secret.text);
@@ -38,10 +42,19 @@ class _CredentialsPageState extends State<CredentialsPage> {
       setState(() => _invalid = true);
       return;
     }
+    final c = context.read<CredentialsCubit>();
+    // purono secret ferot ase na, tai age confirm; "na" hole lekha thake
+    if (s.items.any((i) => i.provider == _provider) &&
+        !await confirmDialog(context, 'admin.credentials.overwrite_confirm')) {
+      return;
+    }
     // pathanor shathe shathe muche: fail holeo screen e secret thake na
     _secret.clear();
-    setState(() => _invalid = false);
-    context.read<CredentialsCubit>().save(_provider, json);
+    setState(() {
+      _invalid = false;
+      _fresh++;
+    });
+    unawaited(c.save(_provider, json));
   }
 
   @override
@@ -71,20 +84,24 @@ class _CredentialsPageState extends State<CredentialsPage> {
               onChanged: (p) => _provider = p!,
             ),
             const SizedBox(height: 12),
-            TextField(
-              key: const Key('credentials.secret'),
-              controller: _secret,
-              minLines: 5,
-              maxLines: 12,
-              // browser spellcheck ba keyboard suggestion e secret jabe na
-              autocorrect: false,
-              enableSuggestions: false,
-              spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
-              decoration: InputDecoration(
-                labelText: context.t('admin.credentials.secret'),
-                errorText: _invalid
-                    ? context.t('admin.credentials.not_object')
-                    : null,
+            KeyedSubtree(
+              key: ValueKey(_fresh),
+              child: TextField(
+                key: const Key('credentials.secret'),
+                controller: _secret,
+                minLines: 5,
+                maxLines: 12,
+                // browser spellcheck ba keyboard suggestion e secret jabe na
+                autocorrect: false,
+                enableSuggestions: false,
+                spellCheckConfiguration:
+                    const SpellCheckConfiguration.disabled(),
+                decoration: InputDecoration(
+                  labelText: context.t('admin.credentials.secret'),
+                  errorText: _invalid
+                      ? context.t('admin.credentials.not_object')
+                      : null,
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -102,7 +119,7 @@ class _CredentialsPageState extends State<CredentialsPage> {
               alignment: AlignmentDirectional.centerStart,
               child: FilledButton(
                 key: const Key('credentials.submit'),
-                onPressed: s.busy ? null : _submit,
+                onPressed: s.busy ? null : () => _submit(s),
                 child: Text(context.t('admin.credentials.submit')),
               ),
             ),

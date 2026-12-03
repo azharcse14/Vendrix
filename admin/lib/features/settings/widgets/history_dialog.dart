@@ -71,7 +71,13 @@ class _HistoryDialogState extends State<_HistoryDialog> {
                     }),
                   ),
                   subtitle: Text(
-                    [context.dateTime(v.createdAt), ?v.staffName].join(' · '),
+                    [
+                      // row = je version bodle gelo; tarikh tar bodlanor, publish er na
+                      context.t('admin.settings.replaced', {
+                        'at': context.dateTime(v.createdAt),
+                      }),
+                      ?v.staffName,
+                    ].join(' · '),
                   ),
                   trailing: TextButton(
                     key: Key('history.rollback.${v.version}'),

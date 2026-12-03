@@ -104,6 +104,13 @@ void main() {
       },
     ),
     (
+      // lekha ar pichoner rong ek: publish hoyeche, kintu admin screen pora jabe na
+      'text = background',
+      {
+        'colors': {...organicColors, 'text': organicColors['background']},
+      },
+    ),
+    (
       'bhul hex',
       {
         'colors': {...organicColors, 'primary': 'lal'},

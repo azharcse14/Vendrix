@@ -26,20 +26,21 @@ const _fontFiles = {
   'AnekBangla': ['AnekBangla'],
 };
 
-Future<void>? _fonts;
+final _fonts = <String, Future<void>>{};
 
-/// Theme editor er font. `pubspec` er `fonts:` e na, jate admin er prothom load bhari na hoy (11.8 item 10);
-/// ekbar-i load, bhul hole porer dake abar.
-Future<void> loadThemeFonts([AssetBundle? bundle]) =>
-    _fonts ??= _load(bundle ?? rootBundle).onError<Object>((e, st) {
-      _fonts = null;
-      Error.throwWithStackTrace(e, st);
-    });
-
-Future<void> _load(AssetBundle bundle) => Future.wait([
-  for (final MapEntry(key: family, value: files) in _fontFiles.entries)
-    _loadFamily(bundle, family, files),
-]);
+/// Theme er font ([families] 9.6 er naam; na dile shob). `pubspec` er `fonts:` e na, jate admin er prothom load
+/// bhari na hoy (11.8 item 10); family proti ekbar-i load, bhul hole porer dake abar.
+Future<void> loadThemeFonts([List<String>? families, AssetBundle? bundle]) =>
+    Future.wait([
+      for (final f in families?.map(fontFamilyOf) ?? _fontFiles.keys)
+        // `_fontFiles` e nai = pubspec er font
+        if (_fontFiles[f] case final files?)
+          _fonts[f] ??= _loadFamily(bundle ?? rootBundle, f, files)
+              .onError<Object>((e, st) {
+                _fonts.remove(f);
+                Error.throwWithStackTrace(e, st);
+              }),
+    ]);
 
 Future<void> _loadFamily(
   AssetBundle bundle,
@@ -111,7 +112,7 @@ ThemeData buildTheme(
 /// App er theme (11.3): login er por shop er published theme (`/api/admin/me`, 11.8 item 10); na thakle ba
 /// logout e organic preset.
 class ThemeCubit extends Cubit<ThemeData> {
-  final Future<void> Function() loadFonts;
+  final Future<void> Function(List<String> families) loadFonts;
   StreamSubscription<AuthState>? _sub;
 
   ThemeCubit({AuthBloc? auth, this.loadFonts = loadThemeFonts})
@@ -127,16 +128,18 @@ class ThemeCubit extends Cubit<ThemeData> {
   void _apply(AuthState s) {
     final shop = s is Authenticated ? s.staff.shop : null;
     // adhura ba bhul rong e `deriveTokens` throw kore
-    if (shop == null || !colorKeys.every((k) => isHexColor(shop.colors[k]))) {
+    // text = background hole publish hoyeche, tobu admin nijer pora jete hobe (9.3 er warning shudhu)
+    if (shop == null ||
+        !colorKeys.every((k) => isHexColor(shop.colors[k])) ||
+        contrastRatio(shop.colors['text']!, shop.colors['background']!) <
+            minContrast) {
       return emit(_preset());
     }
-    final fonts = [shop.headingFont, shop.bodyFont];
-    // file na lagle (pubspec er font) load na; fail hole fallback font, porer login e abar
-    if (fonts.map(fontFamilyOf).any(_fontFiles.containsKey)) {
-      unawaited(
-        loadFonts().catchError((Object e) => debugPrint('theme font load: $e')),
-      );
-    }
+    // shudhu shop er duita family; fail hole fallback font, porer login e abar
+    unawaited(
+      loadFonts([shop.headingFont, shop.bodyFont])
+          .catchError((Object e) => debugPrint('theme font load: $e')),
+    );
     emit(
       buildTheme(
         deriveTokens(shop.colors),

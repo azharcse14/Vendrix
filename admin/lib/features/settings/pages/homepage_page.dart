@@ -6,6 +6,7 @@ import '../../../core/browser.dart';
 import '../../../core/l10n/locale_cubit.dart';
 import '../../../core/widgets/error_retry.dart';
 import '../../../core/widgets/image_field.dart';
+import '../bloc/homepage_options_cubit.dart';
 import '../bloc/settings_cubit.dart';
 import '../widgets/settings_fields.dart';
 import '../widgets/settings_view.dart';
@@ -14,7 +15,6 @@ const _maxBanners = 10;
 const _maxFeatured = 12;
 const _banners = 'homepage.banners';
 
-typedef _Option = ({String slug, LocalizedText name});
 typedef _Banner = Map<String, dynamic>;
 
 List<_Banner> _read(SettingsDocument d) => [
@@ -24,8 +24,7 @@ List<_Banner> _read(SettingsDocument d) => [
 
 /// `/settings/homepage` (9.2 `homepage`): announcement, banner (kram = list er kram), featured bachai.
 class HomepagePage extends StatefulWidget {
-  final AdminCatalogRepository catalog;
-  const HomepagePage(this.catalog, {super.key});
+  const HomepagePage({super.key});
 
   @override
   State<HomepagePage> createState() => _HomepagePageState();
@@ -34,46 +33,18 @@ class HomepagePage extends StatefulWidget {
 class _HomepagePageState extends State<HomepagePage> {
   // banner shorle ba muchle barhe: field gulo notun jaygar lekha niye abar bane
   var _epoch = 0;
-  List<_Option>? _categories, _products;
-  ApiError? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadOptions();
-  }
-
-  Future<void> _loadOptions() async {
-    setState(() => _error = null);
-    try {
-      final categories = await widget.catalog.categories();
-      // ponytail: shob product chip hishebe; hajar product hole server e khoja lagbe
-      final products = <AdminProduct>[];
-      for (var page = 1; ; page++) {
-        final r = await widget.catalog.products(page: page, limit: 100);
-        products.addAll(r.items);
-        if (r.items.isEmpty || products.length >= r.total) break;
-      }
-      if (!mounted) return;
-      setState(() {
-        _categories = [
-          for (final c in categories) (slug: c.slug, name: c.name),
-        ];
-        _products = [for (final p in products) (slug: p.slug, name: p.name)];
-      });
-    } on ApiError catch (e) {
-      if (mounted) setState(() => _error = e);
-    }
-  }
 
   /// Cubit er ekhonkar list bodle puro list boshay.
-  void _change(void Function(List<_Banner> list) change) {
+  void _change(
+    void Function(List<_Banner> list) change, {
+    bool reindex = false,
+  }) {
     final c = context.read<SettingsCubit>();
     final s = c.state;
     if (s is! SettingsReady) return;
     final list = _read(s.draft);
     change(list);
-    c.set(_banners, list);
+    c.set(_banners, list, reindex: reindex);
   }
 
   /// [index] null = notun banner (chobi chhara banner hoy na).
@@ -142,7 +113,7 @@ class _HomepagePageState extends State<HomepagePage> {
       final x = list[i];
       list[i] = list[j];
       list[j] = x;
-    });
+    }, reindex: true);
     final path = '$_banners.$i.image_key';
     return Card(
       child: Padding(
@@ -169,7 +140,7 @@ class _HomepagePageState extends State<HomepagePage> {
                   'remove',
                   'admin.delete',
                   Icons.delete_outline,
-                  () => _change((list) => list.removeAt(i)),
+                  () => _change((list) => list.removeAt(i), reindex: true),
                 ),
               ],
             ),
@@ -210,7 +181,7 @@ class _HomepagePageState extends State<HomepagePage> {
     SettingsReady s,
     String path,
     String label,
-    List<_Option> options,
+    List<HomepageOption> options,
   ) {
     final chosen = [
       ...(s.draft.value(path) as List<dynamic>? ?? const []).cast<String>(),
@@ -254,7 +225,7 @@ class _HomepagePageState extends State<HomepagePage> {
     fields: (context, s) {
       final banners = _read(s.draft);
       final listError = settingsFieldError(context, s, _banners);
-      final categories = _categories, products = _products;
+      final options = context.watch<HomepageOptionsCubit>().state;
       return [
         for (final l in const ['bn', 'en'])
           SettingsText(
@@ -286,26 +257,32 @@ class _HomepagePageState extends State<HomepagePage> {
             label: Text(context.t('admin.settings.banner_add')),
           ),
         ),
-        if (_error != null)
-          ErrorRetry(_error!, onRetry: _loadOptions)
-        else if (categories == null || products == null)
-          const LinearProgressIndicator()
-        else ...[
-          ..._featured(
-            context,
-            s,
-            'homepage.featured_category_slugs',
-            'admin.settings.featured_categories',
-            categories,
+        switch (options) {
+          HomepageOptionsFailed(:final error) => ErrorRetry(
+            error,
+            onRetry: context.read<HomepageOptionsCubit>().load,
           ),
-          ..._featured(
-            context,
-            s,
-            'homepage.featured_product_slugs',
-            'admin.settings.featured_products',
-            products,
+          HomepageOptionsLoading() => const LinearProgressIndicator(),
+          HomepageOptionsReady(:final categories, :final products) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ..._featured(
+                context,
+                s,
+                'homepage.featured_category_slugs',
+                'admin.settings.featured_categories',
+                categories,
+              ),
+              ..._featured(
+                context,
+                s,
+                'homepage.featured_product_slugs',
+                'admin.settings.featured_products',
+                products,
+              ),
+            ],
           ),
-        ],
+        },
       ];
     },
   );

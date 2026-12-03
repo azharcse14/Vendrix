@@ -1,4 +1,5 @@
 import 'package:admin/core/widgets/error_retry.dart';
+import 'package:admin/features/settings/bloc/homepage_options_cubit.dart';
 import 'package:admin/features/settings/bloc/settings_cubit.dart';
 import 'package:admin/features/settings/pages/homepage_page.dart';
 import 'package:flutter/material.dart';
@@ -73,7 +74,10 @@ Future<FakeApi> pumpHome(
     BlocProvider(
       create: (_) =>
           SettingsCubit(api.settings, api.uploads, openedTabs.add)..load(),
-      child: HomepagePage(api.catalog),
+      child: BlocProvider(
+        create: (_) => HomepageOptionsCubit(api.catalog)..load(),
+        child: const HomepagePage(),
+      ),
     ),
     size: size,
   );
@@ -127,6 +131,28 @@ void main() {
     await tap(tester, 'settings.save');
     expect(home(api)['banners'], [banner(3), banner(1)]);
   });
+
+  testWidgets(
+    'banner shorle purono index er server bhul onno banner e jay na',
+    (tester) async {
+      await pumpHome(
+        tester,
+        homepage: {
+          'banners': [banner(1), banner(2)],
+        },
+        extra: {
+          _put: [
+            err(400, 'validation_failed', {'$_banners.0.link': 'invalid'}),
+          ],
+        },
+      );
+      await type(tester, '$_banners.0.link', '//evil');
+      await tap(tester, 'settings.save');
+      expect(find.text('সঠিক নয়'), findsWidgets);
+      await tap(tester, 'banner.0.down');
+      expect(find.text('সঠিক নয়'), findsNothing);
+    },
+  );
 
   testWidgets('banner jog ar chobi bodlano upload diye', (tester) async {
     pickedFile = (bytes: [1, 2, 3], name: 'b.jpg');

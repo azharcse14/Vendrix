@@ -166,9 +166,25 @@ void main() {
     );
     await search(tester, _cart);
     await tap(tester, resetButton('bn', _cart));
+    // purono lekha ferot ase na, tai age confirm
+    expect(byKey('confirm.ok'), findsOneWidget);
+    expect(api.calls.contains(_delCart), isFalse);
+    await tap(tester, byKey('confirm.ok'));
     expect(api.calls.last, _delCart);
     expect(text(tester, field('bn', _cart)), bnCart);
     expect(resetButton('bn', _cart), findsNothing);
+  });
+
+  testWidgets('default e ferot: confirm e "na" bolle DELETE nai', (
+    tester,
+  ) async {
+    final api = await pump(tester, bn: {_cart: 'ব্যাগে নিন'});
+    await search(tester, _cart);
+    await tap(tester, resetButton('bn', _cart));
+    await tester.tap(find.text('বন্ধ করুন').last);
+    await tester.pumpAndSettle();
+    expect(api.calls.any((c) => c.startsWith('DELETE')), isFalse);
+    expect(resetButton('bn', _cart), findsOneWidget);
   });
 
   testWidgets('reset fail: override thake, bhul dekhay', (tester) async {
@@ -181,6 +197,7 @@ void main() {
     );
     await search(tester, _cart);
     await tap(tester, resetButton('bn', _cart));
+    await tap(tester, byKey('confirm.ok'));
     expect(text(tester, field('bn', _cart)), 'ব্যাগে নিন');
     expect(resetButton('bn', _cart), findsOneWidget);
     expect(byKey('translation.error.bn.$_cart'), findsOneWidget);
@@ -195,6 +212,12 @@ void main() {
     expect(warning('en', key), findsNothing);
     await type(tester, field('en', key), 'DBID number');
     expect(warning('en', key), findsOneWidget);
+    // shop er accent (tertiary) e na: se rong background e pora na-o jete pare (9.3); danger token-i 4.5 dey
+    final theme = Theme.of(tester.element(warning('en', key)));
+    expect(
+      tester.widget<Text>(warning('en', key)).style!.color,
+      theme.colorScheme.error,
+    );
     expect(find.textContaining('{number}'), findsWidgets);
     expect(enabled(tester, saveButton('en', key)), isTrue);
     await type(tester, field('en', key), 'ID {number}');

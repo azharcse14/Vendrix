@@ -129,8 +129,9 @@ class SettingsCubit extends Cubit<SettingsState> with SafeEmit {
   }
 
   /// Dotted [path] e [value] (null = muche). Cholti kaj ar bhul thake.
-  void set(String path, Object? value) =>
-      _edit((d) => d.withValue(path, value));
+  /// [reindex]: list er kram bodle index bodlay, tai ager field bhul onno item e boshto (11.8 item 1).
+  void set(String path, Object? value, {bool reindex = false}) =>
+      _edit((d) => d.withValue(path, value), reindex: reindex);
 
   /// 9.4: preset 5 rong, font ar radius bhore; field gulo notun man niye abar bane (revision).
   void applyPreset(String name) {
@@ -151,16 +152,21 @@ class SettingsCubit extends Cubit<SettingsState> with SafeEmit {
   void _edit(
     SettingsDocument Function(SettingsDocument) change, {
     int? revision,
+    bool reindex = false,
   }) {
     final s = state;
     if (s is! SettingsReady) return;
+    final error = s.error;
     emit(
       s._with(
         draft: change(s.draft),
         revision: revision,
         dirty: true,
         busy: s.busy,
-        error: s.error,
+        // conflict er moto field chhara bhul thake
+        error: reindex && error != null && error.fields.isNotEmpty
+            ? null
+            : error,
       ),
     );
   }
@@ -215,11 +221,15 @@ class SettingsCubit extends Cubit<SettingsState> with SafeEmit {
   }
 
   /// History er [version] live ar draft duitate (11.8 item 2); save na kora lekha o jay.
-  Future<void> rollback(int version) => _run((s) async {
-    await repo.rollback(version, s.updatedAt);
-    emit(_now._with()); // busy thakte load hoy na
-    await load(notice: 'admin.settings.rolled_back');
-  });
+  Future<void> rollback(int version) => _run(
+    (s) async {
+      await repo.rollback(version, s.updatedAt);
+      emit(_now._with()); // busy thakte load hoy na
+      await load(notice: 'admin.settings.rolled_back');
+    },
+    // purono version er field bhul ekhonkar draft er field na
+    onError: (e) => e.fields.isEmpty ? e : ApiError(e.status, e.code),
+  );
 
   /// Logo, banner ityadi upload kore key [path] e; save na kora porjonto draft e jay na.
   /// List er bhetore (banner) [put] diye boshao; [path] tokhon shudhu bhul er jonno.

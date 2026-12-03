@@ -6,6 +6,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/error_retry.dart';
 import '../bloc/settings_cubit.dart';
 import 'history_dialog.dart';
+import 'settings_shell.dart';
 
 /// Draft form er page: upore save, preview, publish ar obostha; niche [fields].
 class SettingsView extends StatelessWidget {
@@ -20,23 +21,29 @@ class SettingsView extends StatelessWidget {
       body: switch (context.watch<SettingsCubit>().state) {
         SettingsLoading() => const Center(child: CircularProgressIndicator()),
         SettingsFailed(:final error) => ErrorRetry(error, onRetry: c.load),
-        final SettingsReady s => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _Toolbar(s),
-            const Divider(height: 1),
-            Expanded(
-              // Column (ListView na): scroll e field er lekha harae na
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  key: ValueKey(s.revision),
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: fields(context, s),
+        final SettingsReady s => LayoutBuilder(
+          builder: (_, box) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // phone e lomba warning ar bhul form ke dhake na: ordhek porjonto, tarpor nijei scroll
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: box.maxHeight / 2),
+                child: SingleChildScrollView(child: _Toolbar(s)),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                // Column (ListView na): scroll e field er lekha harae na
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    key: ValueKey(s.revision),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: fields(context, s),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       },
     );
@@ -60,6 +67,22 @@ class _Toolbar extends StatelessWidget {
         await confirmDialog(context, 'admin.settings.discard_confirm')) {
       await c.load();
     }
+  }
+
+  // user ke token ba dotted path na (Rule 4): rong er field er lekha, ar bhul e tab er naam
+  String _token(BuildContext context, String token) =>
+      context.t('admin.theme.color.${token.replaceAll('-', '_')}');
+
+  String _fieldError(BuildContext context, String path, String code) {
+    final tab = switch (path.split('.').first) {
+      'seo' => 'branding',
+      'locales' => 'language',
+      final block => block,
+    };
+    final reason = context.t('admin.field.$code');
+    return settingsRoutes.contains('/settings/$tab')
+        ? '${context.t('admin.settings.tab.$tab')}: $reason'
+        : reason;
   }
 
   @override
@@ -101,20 +124,20 @@ class _Toolbar extends StatelessWidget {
           if (s.dirty) Text(context.t('admin.settings.unsaved')),
           if (s.notice != null)
             Text(context.t(s.notice!, {'n': context.count(s.version)})),
-          // ek lekha e: protiti jora alada line e hole phone e toolbar screen dhake
+          // ek lekha e: protiti jora alada line e hole phone e toolbar onek lomba
           if (s.warnings.isNotEmpty)
             Text(
-              '${context.t('theme.low_contrast')} (${[for (final w in s.warnings) '${w.foreground} / ${w.background}'].join(', ')})',
+              '${context.t('theme.low_contrast')} (${[for (final w in s.warnings) '${_token(context, w.foreground)} / ${_token(context, w.background)}'].join(', ')})',
             ),
           if (error != null) ...[
             ErrorLine(context.errorText(error)),
             // onno tab er field o chokhe pore; 5 ta, na hole phone e toolbar screen dhake
             if (error.fields.isNotEmpty)
               ErrorLine(
-                [
-                  for (final e in error.fields.entries.take(5))
-                    '${e.key}: ${context.t('admin.field.${e.value}')}',
-                ].join('\n'),
+                {
+                  for (final e in error.fields.entries)
+                    _fieldError(context, e.key, e.value),
+                }.take(5).join('\n'),
               ),
           ],
           if (s.conflict)
