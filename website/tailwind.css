@@ -11,6 +11,8 @@
   h3 { font-size: 1.25rem; line-height: 1.35; }
   small { font-size: 0.875rem; line-height: 1.6; }
   p { max-width: 70ch; }
+  /* Sticky header (ar phone er niche bar) focus ba `#anchor` ke dhake na (WCAG 2.4.11). */
+  html { scroll-padding: 4.5rem 0; }
   @media (min-width: 1024px) { h3 { font-size: 1.375rem; } }
 }
 
@@ -28,7 +30,7 @@
 /* 10.5 v1.38 UI niyom: choto class set, shudhu token (Rule 4). Use na hole Tailwind purge kore, tai byte lage na. */
 @layer components {
   .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded px-4 font-heading transition-colors duration-150 disabled:opacity-50; font-weight: 500; }
-  .btn-primary { @apply bg-primary text-on-primary hover:bg-primary-hover; }
+  .btn-primary { @apply bg-primary text-on-primary shadow-1 hover:bg-primary-hover; }
   .btn-secondary { @apply border border-primary bg-surface text-primary hover:bg-primary-soft; }
   .btn-ghost { @apply text-primary hover:bg-primary-soft; }
   .btn-danger { @apply border border-danger bg-surface text-danger hover:bg-danger-soft; }
@@ -45,7 +47,7 @@
   }
 
   /* Phone e p-3: 360 e card er bhetore Turnstile (300px fixed) dhore. */
-  .card { @apply rounded border border-line bg-surface p-3 sm:p-4; }
+  .card { @apply rounded border border-line bg-surface p-3 shadow-1 sm:p-4; }
 
   /* Lekha/pichon jora 9.3 er derive e 4.5 (status/soft, text/accent-soft). */
   .badge { @apply inline-flex items-center gap-1 rounded-sm px-2 text-sm; }
@@ -70,5 +72,53 @@
   .paper-80mm { @apply text-sm; max-width: 74mm; }
   .paper-80mm h1 { font-size: 1.25rem; }
 
-  .section-title { @apply mb-4 flex items-center justify-between gap-3; }
+  .section-title { @apply mb-4 border-l-4 border-accent pl-3; font-size: 1.375rem; }
+
+  .empty-state { @apply flex flex-col items-center gap-4 px-4 py-14 text-center; }
+  .empty-icon { @apply flex size-20 items-center justify-center rounded-full bg-primary-soft text-primary; }
+
+  /* Banner chhara home er hero: primary/on-primary (admin warning er jora), kone shajano gol. */
+  .hero { @apply relative overflow-hidden rounded-lg bg-primary px-5 py-10 text-on-primary shadow-2 md:px-12 md:py-16; isolation: isolate; }
+  .hero::before, .hero::after { content: ''; position: absolute; z-index: -1; width: 14rem; height: 14rem; right: -4rem; top: -6rem; border-radius: 9999px; background: var(--color-accent); opacity: 0.14; }
+  .hero::after { width: 9rem; height: 9rem; right: 3rem; top: auto; bottom: -6rem; }
+  /* focus = primary, hero er pichone dekha jeto na. */
+  .hero :focus-visible { outline-color: var(--color-on-primary); }
+}
+
+/* MU2 motion: shudhu transform/opacity. Reduced-motion e kichui na (scroll timeline duration mane na, tai global
+   niyom jothesto na). Keyframe e shesh obostha nai, tai content nijer jaygay-i thame ar hover kaj kore. */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  @keyframes rise { from { transform: translateY(1rem); } }
+  @keyframes fade-up { from { opacity: 0.3; transform: translateY(1rem); } }
+  @keyframes pop { 0% { transform: scale(0.5); } 60% { transform: scale(1.3); } }
+  @keyframes shake { 25% { transform: translateX(-0.375rem); } 75% { transform: translateX(0.375rem); } }
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @keyframes busy { 50% { opacity: 0.6; } }
+
+  /* Hero er lekha LCP hote pare, tai shudhu transform. */
+  .hero > * { animation: rise 0.5s ease-out both; }
+  .hero > :nth-child(2) { animation-delay: 0.08s; }
+  .hero > :nth-child(3) { animation-delay: 0.16s; }
+
+  .btn, .chip { transition-property: color, background-color, border-color, transform; transition-duration: 0.15s; }
+  .btn:active:not(:disabled), .chip:active { transform: scale(0.96); }
+  .card-hover, .card-hover img { transition: transform 0.25s ease; }
+  @media (hover: hover) {
+    .card-hover:hover { transform: translateY(-4px); }
+    .card-hover:hover img { transform: scale(1.06); }
+  }
+  .card-hover:active { transform: scale(0.98); }
+
+  /* `hidden` uthle (JS) animation nijei chole. */
+  #cart-add-status:not([hidden]), details[open] > :not(summary) { animation: fade-up 0.25s ease-out; }
+  #cart-add-error:not([hidden]) { animation: shake 0.3s; }
+  .badge-bump, .pop-in { animation: pop 0.45s ease-out; }
+  .btn[aria-busy="true"] { animation: busy 0.8s ease-in-out infinite; }
+  dialog[open] { animation: sheet-up 0.25s ease-out; }
+
+  /* Scroll reveal: browser na janle kichu hoy na, content age theke dekha jay. */
+  @supports (animation-timeline: view()) {
+    .reveal { animation: fade-up linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  }
 }

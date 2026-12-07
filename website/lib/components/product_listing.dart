@@ -3,6 +3,7 @@ import 'package:jaspr/jaspr.dart';
 import 'package:shared/shared.dart';
 
 import '../services/list_query.dart';
+import 'empty_state.dart';
 import 'filter_sheet.dart';
 import 'icon.dart';
 import 'product_card.dart';
@@ -71,24 +72,19 @@ class ProductListing extends StatelessComponent {
 
     return div(classes: 'px-4 py-4', [
       SeoHead(title: title, noindex: noindex),
-      h1(classes: 'mb-1', [.text(title)]),
+      h1(classes: 'mb-1 text-2xl md:text-3xl', [.text(title)]),
       p(classes: 'mb-4 text-sm text-muted', [
         .text(site.translator.plural('category.count', list.total, {'count': site.number(list.total)})),
       ]),
       div(classes: 'lg:grid lg:grid-cols-[16rem_1fr] lg:gap-8', [
-        aside(classes: 'hidden lg:block', [form]),
+        aside(classes: 'card hidden self-start lg:sticky lg:top-20 lg:block', [form]),
         div([
-          // Mobile e sticky (10.5).
-          div(classes: 'sticky top-0 z-10 -mx-4 mb-3 bg-page px-4 py-2 lg:hidden', [FilterSheet(form)]),
+          // Mobile e sticky (10.5), sticky header er niche.
+          div(classes: 'sticky top-[60px] z-10 -mx-4 mb-3 bg-page px-4 py-2 lg:hidden', [FilterSheet(form)]),
           if (list.items.isEmpty)
-            // Empty state (plan 4): icon, lekha, category te link.
-            div(classes: 'flex flex-col items-center gap-3 py-12 text-center', [
-              const Icon(Icons.search, classes: 'size-10 text-muted'),
-              p(classes: 'text-muted', [.text(emptyText)]),
-              a(href: site.href('/#categories'), classes: 'btn btn-secondary', [.text(site.t('category.browse'))]),
-            ])
+            emptyState(Icons.search, emptyText, href: site.href('/#categories'), label: site.t('category.browse'))
           else
-            div(classes: 'grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4', [
+            div(classes: 'grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4', [
               for (final (i, item) in list.items.indexed) ProductCardView(item, lcp: q.page == 1 && i < 2),
             ]),
           if (pages > 1)

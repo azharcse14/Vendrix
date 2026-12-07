@@ -38,18 +38,21 @@ class Home extends AsyncStatelessComponent {
     final announcement = s.announcement.of(site.locale);
     final tagline = s.tagline.of(site.locale);
     final trust = shopTrust(site);
-    return div(classes: 'space-y-8 px-4 py-4', [
+    return div(classes: 'space-y-10 px-4 py-4', [
       const SeoHead(),
       if (announcement.isNotEmpty)
         // Puro width strip: base p er 70ch na.
         p(classes: 'max-w-none rounded bg-accent-soft px-4 py-2 text-center text-sm', [.text(announcement)]),
       // Page e ekta h1 (10.7 v1.38): banner na thakle dekha text hero (LCP lekha), thakle sr-only, banner LCP.
       if (s.banners.isEmpty)
-        div(classes: 'space-y-3 rounded-lg bg-primary-soft px-6 py-10 text-center', [
-          h1(classes: 'text-3xl', [.text(s.name.of(site.locale))]),
-          // muted shudhu background/surface e 4.5 (9.3), soft e na; base p 70ch, tai mx-auto.
-          if (tagline.isNotEmpty) p(classes: 'mx-auto', [.text(tagline)]),
-          if (shown.isNotEmpty) a(href: '#categories', classes: 'btn btn-primary', [.text(site.t('category.browse'))]),
+        div(classes: 'hero', [
+          h1(classes: 'max-w-xl', [.text(s.name.of(site.locale))]),
+          // muted shudhu background/surface e 4.5 (9.3), primary te on-primary.
+          if (tagline.isNotEmpty) p(classes: 'mt-3 max-w-xl text-lg', [.text(tagline)]),
+          if (shown.isNotEmpty)
+            a(href: '#categories', classes: 'btn mt-6 bg-surface px-6 text-primary shadow-2', [
+              .text(site.t('category.browse')),
+            ]),
         ])
       else
         h1(classes: 'sr-only', [.text(s.name.of(site.locale))]),
@@ -57,32 +60,39 @@ class Home extends AsyncStatelessComponent {
       if (trust.isNotEmpty)
         ul(id: 'trust', classes: 'grid gap-3 sm:grid-cols-2', [
           for (final (icon, text) in trust)
-            li(classes: 'flex items-center gap-3 rounded bg-tint px-4 py-3 text-sm', [
-              Icon(icon, classes: 'h-6 w-6 shrink-0 text-primary'),
+            li(classes: 'card flex items-center gap-3 text-sm', [
+              span(
+                classes: 'flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary',
+                [
+                  Icon(icon, classes: 'size-6 shrink-0'),
+                ],
+              ),
               .text(text),
             ]),
         ]),
       if (shown.isNotEmpty)
         section(id: 'categories', [
           h2(classes: 'section-title', [.text(site.t('home.categories'))]),
-          // Tile (plan 4): mobile e side-scroll, boro screen e grid 6; chobi na thakle primary-soft + icon.
-          ul(classes: 'flex gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-6 md:overflow-visible', [
+          // Tile: mobile e side-scroll, boro screen e grid 6; chobi na thakle primary-soft + icon.
+          ul(classes: '-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-3 pt-1 md:mx-0 md:grid md:grid-cols-6 md:px-0', [
             for (final c in shown)
-              li(classes: 'w-24 shrink-0 md:w-auto', [
+              li(classes: 'w-28 shrink-0 snap-start md:w-auto', [
                 a(
                   href: site.href('/c/${Uri.encodeComponent(c.slug)}'),
-                  classes: 'block space-y-2 text-center text-sm',
+                  classes:
+                      'card-hover block h-full space-y-2 rounded-lg border border-line bg-surface p-2 text-center '
+                      'text-sm shadow-1 hover:border-primary',
                   [
                     if (c.imageKey case final key?)
                       div(classes: 'aspect-square overflow-hidden rounded [&>*]:h-full', [
                         // Naam niche lekha, tai chobi alt khali.
-                        ResponsiveImage(key, alt: '', sizes: '(min-width: 768px) 16vw, 6rem'),
+                        ResponsiveImage(key, alt: '', sizes: '(min-width: 768px) 16vw, 7rem'),
                       ])
                     else
                       div(
                         classes: 'flex aspect-square items-center justify-center rounded bg-primary-soft text-primary',
                         [
-                          const Icon(Icons.leaf, classes: 'h-1/3 w-1/3'),
+                          const Icon(Icons.leaf, classes: 'h-2/5 w-2/5'),
                         ],
                       ),
                     span(classes: 'line-clamp-2', [.text(c.name)]),
@@ -94,7 +104,7 @@ class Home extends AsyncStatelessComponent {
       if (featured.isNotEmpty)
         section([
           h2(classes: 'section-title', [.text(site.t('home.featured'))]),
-          div(classes: 'grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4', [
+          div(classes: 'grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4', [
             for (final (i, p) in featured.indexed) ProductCardView(p, lcp: s.banners.isEmpty && i < 2),
           ]),
         ]),
@@ -111,7 +121,7 @@ class Home extends AsyncStatelessComponent {
       lcp: lcp,
     );
     final href = safeLink(b.link, site.locale);
-    return div(classes: 'overflow-hidden rounded', [
+    return div(classes: 'overflow-hidden rounded-lg shadow-1', [
       href == null ? image : a(href: href, [image]),
     ]);
   }

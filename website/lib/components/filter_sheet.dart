@@ -100,7 +100,7 @@ class FilterSheet extends StatelessComponent {
       dialog(
         id: 'filters',
         classes:
-            'mb-0 mt-auto w-full max-w-none rounded-t bg-surface p-4 '
+            'mb-0 mt-auto w-full max-w-none rounded-t-lg bg-surface p-4 shadow-2 '
             'pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop:bg-ink backdrop:opacity-40',
         attributes: {'aria-label': site.t('category.filter')},
         [

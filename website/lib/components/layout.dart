@@ -95,8 +95,10 @@ Component _brand(Site site, {String size = 'text-xl'}) {
   final logoKey = site.settings.logoKey;
   final logo = logoKey == null ? null : site.images.url(logoKey, 320);
   if (logo != null) return img(src: logo, alt: name, height: 40, classes: 'h-10 w-auto');
-  return span(classes: 'flex items-center gap-1.5 font-heading $size text-primary', [
-    const Icon(Icons.leaf, classes: 'size-6 shrink-0'),
+  return span(classes: 'flex items-center gap-2 font-heading $size text-primary', [
+    span(classes: 'flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary', [
+      const Icon(Icons.leaf),
+    ]),
     .text(name),
   ]);
 }
@@ -110,25 +112,26 @@ class _Header extends StatelessComponent {
     final site = Site.of(context);
     final path = localeOf(Uri.parse(context.url).path).path;
     const link = 'flex min-h-11 items-center gap-1.5 rounded px-2 text-ink hover:text-primary';
-    return header(classes: 'border-b border-line bg-surface', [
+    // Phone e brand sari (52px) scroll e chole jay, search sari sticky; md theke puro header (CSS only).
+    return header(classes: 'sticky -top-[52px] z-30 border-b border-line bg-surface shadow-1 md:top-0', [
       div(classes: 'mx-auto flex max-w-screen-xl flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2 md:gap-x-4', [
         a(href: site.href('/'), classes: 'flex min-h-11 items-center', [_brand(site)]),
         // JS chhara GET form (10.2); mobile e niche puro width.
         form(
           action: site.href('/search'),
           method: FormMethod.get,
-          classes: 'order-last flex w-full gap-2 md:order-none md:w-auto md:flex-1',
+          classes: 'order-last flex w-full md:order-none md:w-auto md:flex-1',
           attributes: {'role': 'search'},
           [
             input(
               type: InputType.search,
               name: 'q',
-              classes: 'input',
+              classes: 'input rounded-r-none bg-page',
               attributes: {'placeholder': site.t('search.placeholder'), 'aria-label': site.t('search.placeholder')},
             ),
             button(
               type: ButtonType.submit,
-              classes: 'btn btn-primary px-3',
+              classes: 'btn btn-primary rounded-l-none px-4',
               attributes: {'aria-label': site.t('search.submit')},
               [const Icon(Icons.search)],
             ),
@@ -190,7 +193,7 @@ class _BottomNav extends StatelessComponent {
     return nav(
       classes:
           'fixed inset-x-0 bottom-0 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] border-t border-line '
-          'bg-surface pb-[env(safe-area-inset-bottom)] md:hidden',
+          'bg-surface pb-[env(safe-area-inset-bottom)] shadow-2 md:hidden',
       attributes: {'aria-label': site.t('nav.bottom')},
       [
         item('/', Icons.home, 'nav.home'),
@@ -211,7 +214,7 @@ class _Footer extends StatelessComponent {
     final site = Site.of(context);
     final s = site.settings;
     const title = 'mb-2 font-heading text-ink';
-    return footer(classes: 'mt-12 border-t border-line bg-surface', [
+    return footer(classes: 'mt-16 border-t-4 border-primary bg-surface', [
       div(classes: 'mx-auto grid max-w-screen-xl gap-8 px-4 py-8 text-sm text-muted md:grid-cols-3', [
         div(classes: 'space-y-2', [
           _brand(site, size: 'text-lg'),

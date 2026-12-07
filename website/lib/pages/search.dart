@@ -2,6 +2,8 @@ import 'package:jaspr/dom.dart';
 import 'package:jaspr/server.dart';
 import 'package:shared/shared.dart';
 
+import '../components/empty_state.dart';
+import '../components/icon.dart';
 import '../components/product_listing.dart';
 import '../components/site.dart';
 import '../services/list_query.dart';
@@ -23,9 +25,9 @@ class SearchPage extends AsyncStatelessComponent {
     final q = ListQuery.parse(query);
     final text = q.q;
     if (text == null || text.runes.length < 2) {
-      return div(classes: 'px-4 py-12 text-center text-muted', [
+      return div([
         SeoHead(title: site.t('search.submit'), noindex: true),
-        p([.text(site.t('search.prompt'))]),
+        emptyState(Icons.search, site.t('search.prompt')),
       ]);
     }
     final Page<ProductCard> list;

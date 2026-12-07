@@ -4,6 +4,7 @@ import 'package:jaspr/dom.dart';
 import 'package:jaspr/server.dart';
 import 'package:shared/shared.dart';
 
+import '../components/icon.dart';
 import '../components/site.dart';
 import '../seo/meta.dart';
 
@@ -35,15 +36,18 @@ class StatusPage extends StatelessComponent {
   Component build(BuildContext context) {
     final site = Site.of(context);
     // Layout er `<main>` er bhetore, tai div (10.7).
-    return div(classes: 'mx-auto max-w-screen-sm px-4 py-16 text-center', [
+    return div(classes: 'empty-state mx-auto max-w-screen-sm', [
       SeoHead(title: site.t('${kind.key}.title'), noindex: true),
+      span(classes: 'empty-icon', [
+        Icon(kind == StatusKind.notFound ? Icons.search : Icons.leaf, classes: 'size-9 shrink-0'),
+      ]),
       h1([.text(site.t('${kind.key}.title'))]),
-      p(classes: 'mt-4 text-muted', [.text(site.t('${kind.key}.body'))]),
+      p(classes: 'text-muted', [.text(site.t('${kind.key}.body'))]),
       // Bondho shop e home o bondho, tai link na.
       if (kind != StatusKind.closed)
         a(
           href: site.href('/'),
-          classes: 'mt-8 inline-flex min-h-11 items-center rounded bg-primary px-6 text-on-primary',
+          classes: 'btn btn-primary mt-2 px-6',
           [.text(site.t('page.home_link'))],
         ),
     ]);

@@ -24,9 +24,12 @@ class ProductCardView extends StatelessComponent {
     final off = discountPercent(product.price, product.compareAtPrice);
     return a(
       href: site.href('/p/${Uri.encodeComponent(product.slug)}'),
-      classes: 'block overflow-hidden rounded border border-line bg-surface',
+      // LCP card e reveal na (fade e LCP pichhay).
+      classes:
+          'card-hover flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-1 '
+          'hover:border-primary${lcp ? '' : ' reveal'}',
       [
-        div(classes: 'relative', [
+        div(classes: 'relative overflow-hidden', [
           // 1:1; stock shesh hole chobi halka, badge e lekha (rong-er upor nirbhor na, 10.7).
           div(classes: 'aspect-square [&>*]:h-full${product.inStock ? '' : ' opacity-60'}', [
             ResponsiveImage(
@@ -45,7 +48,7 @@ class ProductCardView extends StatelessComponent {
               if (!product.inStock) span(classes: 'badge badge-danger', [.text(site.t('product.out_of_stock'))]),
             ]),
         ]),
-        div(classes: 'space-y-1 p-3', [
+        div(classes: 'flex flex-1 flex-col justify-between gap-1 p-3', [
           h2(classes: 'line-clamp-2 font-body text-base font-normal', [.text(product.name)]),
           Price(product.price, compareAt: product.compareAtPrice, perKg: product.variableWeight),
         ]),

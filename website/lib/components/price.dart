@@ -15,14 +15,17 @@ class Price extends StatelessComponent {
   /// `variable_weight`: dam 1 kg er (8.5).
   final bool perKg;
 
+  /// Product page er boro dam.
+  final bool large;
+
   /// Price.
-  const Price(this.price, {this.compareAt, this.perKg = false, super.key});
+  const Price(this.price, {this.compareAt, this.perKg = false, this.large = false, super.key});
 
   @override
   Component build(BuildContext context) {
     final site = Site.of(context);
     return p(classes: 'flex flex-wrap items-baseline gap-x-2', [
-      span(classes: 'font-heading text-lg font-medium text-ink tabular-nums', [
+      span(classes: 'font-heading ${large ? 'text-3xl' : 'text-xl'} font-medium text-primary tabular-nums', [
         .text(site.taka(price)),
         if (perKg) span(classes: 'font-body text-sm font-normal text-muted', [.text(' ${site.t('product.per_kg')}')]),
       ]),
