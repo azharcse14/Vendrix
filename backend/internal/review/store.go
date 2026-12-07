@@ -164,6 +164,7 @@ type querier interface {
 }
 
 // adminRows: admin er row (11.9 item 1), notun age; list ar PATCH er response duitai ekhan theke.
+// ponytail: total count(*) OVER () theke, tai shesh page er porer page e total 0; dorkar hole alada COUNT.
 func adminRows(ctx context.Context, q querier, shopID int64, f filter, limit, offset int) (out []json.RawMessage, total int64, err error) {
 	rows, err := q.QueryContext(ctx, `SELECT jsonb_build_object('id', r.id, 'product_id', r.product_id, 'product_name', p.name,
 		'order_id', r.order_id, 'order_number', o.order_number, 'reviewer_name', r.reviewer_name, 'rating', r.rating,
