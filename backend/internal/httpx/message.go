@@ -48,6 +48,8 @@ var messages = map[string][2]string{
 	"payment_required":         {"আগে পেমেন্ট সম্পন্ন করুন", "Payment must be completed first"},
 	"weight_over_limit":        {"ওজন সীমার বেশি, গ্রাহকের সম্মতির নোট দিন", "Weight is over the limit, add the customer's approval note"},
 	"vendor_unavailable":       {"বিক্রেতা এখন অর্ডার নিচ্ছেন না", "This seller is not taking orders now"},
+	"review_not_allowed":       {"পণ্য ডেলিভারি হওয়ার পর রিভিউ দেওয়া যাবে", "You can review this after it is delivered"},
+	"review_locked":            {"রিভিউ বদলানোর ৩০ দিন পার হয়েছে", "The 30 days to edit this review have passed"},
 	"rate_limited":             {"অনেক বেশি অনুরোধ, একটু পরে চেষ্টা করুন", "Too many requests, try again later"},
 	"db_unavailable":           {"সার্ভারে সমস্যা, একটু পরে চেষ্টা করুন", "Service unavailable, try again later"},
 	"internal":                 {"সার্ভারে সমস্যা হয়েছে", "Something went wrong"},
