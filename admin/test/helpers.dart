@@ -63,6 +63,7 @@ class FakeApi {
   AdminCouponRepository get coupons => AdminCouponRepository(client);
   AdminCustomerRepository get customers => AdminCustomerRepository(client);
   AuditRepository get audit => AuditRepository(client);
+  AdminReviewRepository get reviews => AdminReviewRepository(client);
   AdminSettingsRepository get settings => AdminSettingsRepository(client);
   AdminUploadRepository get uploads => AdminUploadRepository(client);
 }

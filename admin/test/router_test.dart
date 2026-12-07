@@ -58,6 +58,8 @@ void main() {
       (owner, '/', null),
       (owner, '/coupons', null),
       (staff, '/coupons', '/'), // role nai → dashboard (11.2)
+      (owner, '/reviews', null),
+      (staff, '/reviews', '/'),
       (staff, '/orders', null),
       (owner, '/nai', '/'),
       (owner, '/settings/language', null),
