@@ -101,6 +101,8 @@ final fakeApi = MockClient((r) async {
         'category': 'lal',
         'attributes': {
           'certification': {'name': 'BD Organic', 'doc_key': 'certs/a.pdf'},
+          'origin': {'bn': 'নওগাঁ <b>', 'en': 'Naogaon'},
+          'bfsa_number': 'BF-<i>1',
         },
         'seo': <String, dynamic>{},
         'rating': 0,
@@ -116,6 +118,23 @@ final fakeApi = MockClient((r) async {
             'in_stock': true,
           },
         ],
+        'images': <Object>[],
+      };
+    case '/api/products/ghee':
+      // v1.67 er ager data: `origin` shudhu lekha.
+      body = {
+        'id': 3,
+        'slug': 'ghee',
+        'name': 'ঘি',
+        'description': '',
+        'unit': 'piece',
+        'variable_weight': false,
+        'category': 'lal',
+        'attributes': {'origin': 'পাবনা', 'bfsa_number': '  '},
+        'seo': <String, dynamic>{},
+        'rating': 0,
+        'review_count': 0,
+        'variants': <Object>[],
         'images': <Object>[],
       };
     default:

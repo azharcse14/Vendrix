@@ -69,6 +69,22 @@ void main() {
     );
   }
 
+  group('Footer ar consent (12.1, 10.16 item 7)', () {
+    test('login: mene newar line ar duita link (bn, en), checkbox na', () async {
+      for (final (locale, prefix) in [('bn', ''), ('en', '/en')]) {
+        final doc = parse(await (await get('$prefix/login')).readAsString());
+        final line = doc.querySelector('#login-consent')!;
+        expect(line.text, contains(Translator(locale).t('login.consent')), reason: locale);
+        for (final k in ['terms', 'privacy']) {
+          final a = line.querySelector('a[href="$prefix/policy/$k"]')!;
+          expect(a.attributes['target'], '_blank', reason: '$locale $k');
+          expect(a.attributes['rel'], 'noopener', reason: '$locale $k');
+        }
+        expect(doc.querySelector('input[type="checkbox"]'), isNull, reason: locale);
+      }
+    });
+  });
+
   group('Login page (10.1)', () {
     test('phone form: tel input (16px), Turnstile widget ar script, code form lukano, noindex', () async {
       final res = await get('/login');

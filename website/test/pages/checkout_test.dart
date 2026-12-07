@@ -114,6 +114,23 @@ void main() {
 
   setUp(() => emptyCart = false);
 
+  group('Footer ar consent (12.1, 10.16 item 7)', () {
+    test('checkout: consent er pashe terms ar privacy, notun tab; checkbox ek-i', () async {
+      final (_, _, doc) = await page('/checkout', cookie: '__Host-cart=$key');
+      for (final k in ['terms', 'privacy']) {
+        final a = doc.querySelector('#checkout-consent a[href="/policy/$k"]')!;
+        expect(a.attributes['target'], '_blank', reason: k);
+        expect(a.attributes['rel'], 'noopener', reason: k);
+        expect(a.text, t.t('policy.$k'), reason: k);
+      }
+      expect(doc.querySelectorAll('input[name="consent"]'), hasLength(1));
+      // DBID/BFSA na thakle footer e faka line na (dile ki hoy: catalog_pages_test).
+      final footer = doc.querySelector('footer')!.text;
+      expect(footer, isNot(contains('DBID')));
+      expect(footer, isNot(contains('BFSA')));
+    });
+  });
+
   group('Checkout page (10.1, 10.6, 10.13 item 1–3)', () {
     test('guest: cart ar zone SSR e, form er field (10.5 item 5), Turnstile, @client marker, noindex', () async {
       final (res, html, doc) = await page('/checkout', cookie: '__Host-cart=$key');

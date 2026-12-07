@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:admin/features/products/bloc/product_form_cubit.dart';
 import 'package:admin/features/products/bloc/product_list_cubit.dart';
 import 'package:admin/features/products/pages/product_form_page.dart';
@@ -83,7 +85,7 @@ Future<void> pumpForm(
 }) => pumpPage(
   tester,
   BlocProvider(
-    create: (_) => ProductFormCubit(api.catalog, id: id)..load(),
+    create: (_) => ProductFormCubit(api.catalog, api.uploads, id: id)..load(),
     child: const ProductFormPage(),
   ),
   size: size,
@@ -171,6 +173,84 @@ void main() {
       // save er por chobi ar variant jog kora jay
       expect(find.byKey(const Key('image.upload')), findsOneWidget);
       expect(find.byKey(const Key('variant.add')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'utpadoner jayga, BFSA, certificate: baki attributes key thake, na bodlale pathay na (11.10 item 11)',
+    (tester) async {
+      Map<String, Object?> withAttrs(Map<String, Object?> attrs) => {
+        ...productJson(2, variants: [], images: []),
+        'attributes': attrs,
+      };
+      final before = {
+        'origin': 'Dinajpur', // purono: shudhu lekha
+        'shelf': '6 month',
+        'certification': {'name': 'BD Organic', 'since': 2020},
+      };
+      final saved = {
+        ...before,
+        'bfsa_number': 'BF-1',
+        'certification': {
+          'name': 'BD Organic',
+          'since': 2020,
+          'doc_key': 'shops/1/uploads/c.jpg',
+        },
+      };
+      final api = FakeApi({
+        'GET /api/admin/categories': [json(200, categoriesJson)],
+        'GET /api/admin/products/2': [
+          json(200, withAttrs(before)),
+          json(200, withAttrs(before)),
+          json(200, withAttrs(saved)),
+        ],
+        'PATCH /api/admin/products/2': [json(200, withAttrs(saved))],
+        'POST /api/admin/uploads': [
+          json(201, {'storage_key': 'shops/1/uploads/c.jpg'}),
+        ],
+      });
+      pickedFile = (bytes: Uint8List.fromList([1]), name: 'c.jpg');
+      addTearDown(() => pickedFile = null);
+      await pumpForm(tester, api, id: 2, size: const Size(360, 800));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Dinajpur'), findsOneWidget);
+      expect(find.text('BD Organic'), findsOneWidget);
+
+      Future<Map<String, dynamic>> save() async {
+        await tester.ensureVisible(find.byKey(const Key('product.save')));
+        await tester.tap(find.byKey(const Key('product.save')));
+        await tester.pumpAndSettle();
+        return api.bodies['PATCH /api/admin/products/2']!
+            as Map<String, dynamic>;
+      }
+
+      Future<void> type(String key, String text) async {
+        await tester.ensureVisible(find.byKey(Key('product.$key')));
+        await tester.enterText(find.byKey(Key('product.$key')), text);
+      }
+
+      expect(await save(), isNot(contains('attributes')));
+
+      await type('bfsa', ' BF-1 ');
+      await tester.ensureVisible(find.byKey(const Key('upload.cert_doc')));
+      await tester.tap(find.byKey(const Key('upload.cert_doc')));
+      await tester.pumpAndSettle();
+      expect((await save())['attributes'], saved);
+
+      // Save er por server er notun value-i bhitti: muchle key jay, origin bodlale {bn, en}.
+      await type('bfsa', '');
+      await type('origin_en', 'Dinajpur district');
+      await type('cert_name', '');
+      await tester.ensureVisible(
+        find.byKey(const Key('upload.cert_doc.remove')),
+      );
+      await tester.tap(find.byKey(const Key('upload.cert_doc.remove')));
+      await tester.pumpAndSettle();
+      expect((await save())['attributes'], {
+        'origin': {'bn': 'Dinajpur', 'en': 'Dinajpur district'},
+        'shelf': '6 month',
+        'certification': {'since': 2020},
+      });
     },
   );
 

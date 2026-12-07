@@ -299,6 +299,25 @@ void main() {
       }
     });
 
+    testServer('utpadoner jayga ar BFSA number: bhasha onujayi, escape, na thakle kichu na (10.16 item 8)', (t) async {
+      t.pumpComponent(site({}));
+      var res = await t.request('/p/honey');
+      final info = res.document!.querySelector('#product-info')!;
+      expect(info.text, contains('উৎপাদনের জায়গা: নওগাঁ <b>'));
+      expect(info.text, contains('BFSA নম্বর: BF-<i>1'));
+      expect(info.querySelector('b, i'), isNull);
+
+      // Purono lekha origin o; khali bfsa te line na.
+      res = await t.request('/p/ghee');
+      expect(res.document!.querySelector('#product-info')!.text, 'উৎপাদনের জায়গা: পাবনা');
+
+      expect((await t.request('/p/red-rice')).document!.querySelector('#product-info'), isNull);
+
+      t.pumpComponent(site({}, locale: 'en'));
+      res = await t.request('/en/p/honey');
+      expect(res.document!.querySelector('#product-info')!.text, contains('Origin: Naogaon'));
+    });
+
     testServer('ochena product → 404', (t) async {
       t.pumpComponent(site({}));
       final res = await t.request('/p/nai');
