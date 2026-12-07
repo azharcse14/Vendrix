@@ -34,6 +34,12 @@ jobs:
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -shellcheck= -pyflakes=
       - name: deploy.yml er niyom
         run: ruby .github/deploy-test.rb
+      # Caddyfile ar server script er proman (13.3, 13.7): secret, root ba OrbStack lage na. Puro ops-test na.
+      - name: caddy-test ar ops-test (local)
+        run: |
+          go install github.com/caddyserver/caddy/v2/cmd/caddy@v2.11.9
+          PATH="$(go env GOPATH)/bin:$PATH" bash scripts/caddy-test.sh
+          bash scripts/ops-test.sh local
       - name: race
         working-directory: backend
         run: go test -race -count=1 ./...
