@@ -36,6 +36,7 @@ app_env() {
     echo "APP_ENV=staging"
     echo "DATABASE_URL=postgres://shop_app:apppw@127.0.0.1:5432/shop?sslmode=disable"
     echo "ADMIN_ORIGINS=https://$admin"
+    echo "API_PUBLIC_URL=https://$api"
     for k in JASPR_INTERNAL_SECRET OTP_SECRET RECOVERY_SECRET CONFIRM_SECRET PRINT_SECRET PREVIEW_SECRET CREDENTIALS_KEY TOTP_KEY; do
       echo "$k=$(openssl rand -base64 32)"
     done

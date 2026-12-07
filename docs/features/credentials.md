@@ -12,7 +12,7 @@ CLI:
 
 1. `run` → `runCredentials` (`cmd/api/main.go`): `set`, `--shop`, `--provider` check; tarpor `config.Load(lookup, config.Credentials)` (`DATABASE_URL`, `CREDENTIALS_KEY` base64 e 32 byte).
 2. Stdin theke secret (`MaxSecret`, 64 KB). Stdin, karon argument shell history ar process list e dekha jay.
-3. `shop.SetCredential`: secret JSON object kina, slug theke `shops.id`, `saveCredential`. Provider er list database er CHECK e.
+3. `shop.SetCredential`: secret JSON object kina, `checkSecret` (`sslcommerz` er akar), slug theke `shops.id`, `saveCredential`. Provider er list database er CHECK e.
 4. Log e shudhu shop ar provider; secret kothao na. CLI audit ba alert lekhe na.
 
 Admin API (`AdminSession` → `RequireRole("owner")`, shop shudhu session theke):
@@ -22,7 +22,7 @@ Admin API (`AdminSession` → `RequireRole("owner")`, shop shudhu session theke)
 | `GET /api/admin/credentials` | `{items: [{provider, updated_at}]}`, provider er kram e, `no-store`; secret column pora-i hoy na |
 | `PUT /api/admin/credentials/{provider}` | body-i secret JSON object → `204` |
 
-`PUT` er kram: `PutCredential` age provider (`providers` list, CHECK er eki sat ta), tarpor body (`http.MaxBytesReader`, 64 KB), tarpor object kina (khali ba `{}` na). `setCredential`: ek tx e `saveCredential` → audit `credential.set` (`entity_type` `credential`, `entity_id` NULL, `after {provider}`) → `alert.security` job (`{provider, staff_id}`, `dedupe_key` nai). Ekta fail korle tinta-i rollback.
+`PUT` er kram: `PutCredential` age provider (`providers` list, CHECK er eki sat ta), tarpor body (`http.MaxBytesReader`, 64 KB), tarpor object kina (khali ba `{}` na) ar `checkSecret`. `sslcommerz` er akar (8.9): `{"store_id": "...", "store_passwd": "...", "sandbox": true}`; `ParseSSLCommerz`: duita string faka na, `sandbox` boolean-i lagbe; onno provider e akar check nai. `setCredential`: ek tx e `saveCredential` → audit `credential.set` (`entity_type` `credential`, `entity_id` NULL, `after {provider}`) → `alert.security` job (`{provider, staff_id}`, `dedupe_key` nai). Ekta fail korle tinta-i rollback.
 
 Encrypt (`saveCredential`): `auth.Seal` (AES-GCM, random nonce, AAD = `shop_id:provider:key_version`), `(shop_id, provider)` e upsert.
 
@@ -59,6 +59,7 @@ Ei kram e poro:
 | Secret log, audit, job, response ba database e plain na (11.8 item 9, 12.2) | `PutCredential`, `setCredential` | `TestAdminCredentialIntegration` |
 | Shudhu owner (11.2) | `AdminRoutes` | `TestAdminRouteRoles`, `TestAdminCredentialIntegration` |
 | Owner shudhu nijer shop er row dekhe ar bodlay (Rule 3) | `AdminRoutes`, `credentialList`, `upsertCredential` | `TestSettingsIsolationIntegration` |
+| `sslcommerz`: `store_id`, `store_passwd`, boolean `sandbox` na thakle save na, CLI ar API duitay (8.9) | `ParseSSLCommerz`, `checkSecret` | `TestSetCredentialIntegration`, `TestAdminCredentialIntegration` |
 | Porar ek-i helper: row er `key_version`, na thakle `ErrNoCredential`, onno row er ciphertext e error (2.2, 11.8 item 9) | `Credential` | `TestCredentialReadIntegration` |
 | Screen: write-only, pathanor por muche, object na hole pathay na, `413`/`400`/`404`; tab shudhu owner (11.2, 11.8 item 9) | `CredentialsPage`, `CredentialsCubit`, `SettingsShell` | `admin/test/features/settings/credentials_test.dart` → `submit: object body PUT, lekha muche, list abar`, `JSON object na ba khali: pathay na, lekha thake`, `$name: bhul dekhay, secret tobu muche`, `submit er por Ctrl+Z e secret ferot ase na`, `set kora provider e overwrite: confirm, na bolle PUT nai`, `credential tab: $role`, `provider er list backend er providers er hubohu` |
 

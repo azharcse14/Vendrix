@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"vendrix/backend/internal/audit"
 	"vendrix/backend/internal/auth"
@@ -43,11 +44,46 @@ func secretObject(secret []byte) map[string]any {
 	return obj
 }
 
+// SSLCommerz (8.9): sslcommerz secret er akar. Log ba error e dibe na.
+type SSLCommerz struct {
+	StoreID     string
+	StorePasswd string
+	Sandbox     bool
+}
+
+var errSSLCommerzShape = errors.New(`sslcommerz: {"store_id":"...","store_passwd":"...","sandbox":true ba false} dao`)
+
+// ParseSSLCommerz: tin field-i lagbe; sandbox na thakle ba boolean na hole error, karon default dhore nile
+// bhul host e asol ba test credential jeto.
+func ParseSSLCommerz(secret []byte) (SSLCommerz, error) {
+	var in struct {
+		StoreID     string `json:"store_id"`
+		StorePasswd string `json:"store_passwd"`
+		Sandbox     *bool  `json:"sandbox"`
+	}
+	if json.Unmarshal(secret, &in) != nil || strings.TrimSpace(in.StoreID) == "" || strings.TrimSpace(in.StorePasswd) == "" || in.Sandbox == nil {
+		return SSLCommerz{}, errSSLCommerzShape
+	}
+	return SSLCommerz{StoreID: in.StoreID, StorePasswd: in.StorePasswd, Sandbox: *in.Sandbox}, nil
+}
+
+// checkSecret: provider er nijer akar, jodi thake (save er shomoy; CLI ar admin API).
+func checkSecret(provider string, secret []byte) error {
+	if provider != "sslcommerz" {
+		return nil
+	}
+	_, err := ParseSSLCommerz(secret)
+	return err
+}
+
 // SetCredential (3.8, `shop-api credentials set`): secret JSON object, slug er shop e provider er row upsert.
 // Error e secret thake na.
 func SetCredential(ctx context.Context, d *sql.DB, key []byte, slug, provider string, secret []byte) error {
 	if secretObject(secret) == nil {
 		return errors.New("secret JSON object dao (jemon {\"api_key\":\"...\"})")
+	}
+	if err := checkSecret(provider, secret); err != nil {
+		return err
 	}
 	shopID, err := shopIDBySlug(ctx, d, slug)
 	if errors.Is(err, sql.ErrNoRows) {

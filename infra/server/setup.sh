@@ -62,7 +62,7 @@ env_file() { # $1 = naam, $2 = group, $3 = mode, $4 = comment; man thakle hat de
   chown "root:$2" "$f"
   chmod "$3" "$f"
 }
-env_file api root 600 "shop-api (13.5): APP_ENV, DATABASE_URL (shop_app), secret"
+env_file api root 600 "shop-api (13.5): APP_ENV, DATABASE_URL (shop_app), API_PUBLIC_URL, secret"
 env_file web root 600 "shop-web (13.5): API_BASE_URL, JASPR_INTERNAL_SECRET, IMAGE_BASE_URL ..."
 env_file migrate root 600 "deploy er migrate: APP_ENV, MIGRATE_DATABASE_URL (shop_owner; sheshe &lock_timeout=5s, jate DDL live traffic na atkay)"
 env_file deploy root 600 "deploy er Cloudflare cache purge: CF_ZONE_ID, CF_API_TOKEN (shudhu Cache Purge onumoti); production e lagbei"

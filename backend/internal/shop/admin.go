@@ -51,7 +51,7 @@ func (h *Handlers) PutCredential(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// {} o bad: kajer secret er upore faka bosh-to
-	if len(secretObject(secret)) == 0 {
+	if len(secretObject(secret)) == 0 || checkSecret(provider, secret) != nil {
 		h.reply(w, r, nil, invalidSettings{"secret": "invalid"})
 		return
 	}

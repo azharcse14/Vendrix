@@ -52,6 +52,7 @@ type Config struct {
 	R2AccessKeyID       string
 	R2SecretAccessKey   string
 	AlertWebhookURL     string // ALERT_WEBHOOK_URL: admin alert (13.8); khali hole alert shudhu log e
+	APIPublicURL        string // API_PUBLIC_URL: gateway er return ar IPN er base (8.9); local e default
 }
 
 // turnstileTestSecrets: Cloudflare er dummy secret (pass, fail, spent); shudhu local e (v1.20).
@@ -152,6 +153,13 @@ func Load(lookup func(string) (string, bool), cmd Command) (Config, error) {
 			}
 		default:
 			bad("STORAGE %q ochena (r2 ba local)", c.Storage)
+		}
+		c.APIPublicURL = get("API_PUBLIC_URL")
+		if c.APIPublicURL == "" && c.Env == "local" {
+			c.APIPublicURL = "http://127.0.0.1:8080"
+		}
+		if err := origin(c.APIPublicURL, c.Env); err != nil {
+			bad("API_PUBLIC_URL: %v", err)
 		}
 		c.AlertWebhookURL = get("ALERT_WEBHOOK_URL")
 		if c.AlertWebhookURL != "" {
