@@ -4,7 +4,7 @@ Design: 7.2, 7.5, 7.7, 7.8, 8.14, 11.9 · Milestone: M9 · Code: `backend/intern
 
 ## Ki kore
 
-Delivered product e customer order er token diye rating (1–5), naam ar comment dey; 30 din porjonto ekoi form e bodlay. Product er rating shathe shathe bodlay. Product er review list public (`GET /api/products/{slug}/reviews`); review page er data order er token diye (`GET /api/orders/{token}/reviews`), ar order view er `can_review`. Owner/admin review lukay ba abar dekhay (`/api/admin/reviews`); delete ba reply nai. Admin screen `/reviews` ([admin-app.md](admin-app.md)); website: `/order/{token}/review` er JS chhara form ([website-pages.md](website-pages.md) item 12).
+Delivered product e customer order er token diye rating (1–5), naam ar comment dey; 30 din porjonto ekoi form e bodlay. Product er rating shathe shathe bodlay. Product er review list public (`GET /api/products/{slug}/reviews`); review page er data order er token diye (`GET /api/orders/{token}/reviews`), ar order view er `can_review`. Owner/admin review lukay ba abar dekhay (`/api/admin/reviews`); delete ba reply nai. Admin screen `/reviews` ([admin-app.md](admin-app.md)); website: `/order/{token}/review` er JS chhara form ([website-pages.md](website-pages.md) item 12), product page e prothom 20 review (item 4).
 
 ## Kivabe kaj kore
 
@@ -31,6 +31,7 @@ Ei kram e poro:
 | `store.go` → `adminRows`, `lockByID`, `updateHidden` | Admin er SQL; list ar PATCH er row ek query theke |
 | `internal/order/view.go` → `ViewByToken` | Order view er `can_review` |
 | `website/lib/pages/review.dart` → `ReviewPage`; `services/bff.dart` → `/_/review/{token}` | Customer er page ar form forward |
+| `website/lib/pages/product.dart` → `_reviews` | Product page er public list |
 | `cmd/api/router.go` | `review.NewHandlers(d, log).Routes(mux, public)` ar `.AdminRoutes(mux, staff)` |
 
 ## Niyom ar tar test

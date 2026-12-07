@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/server.dart';
 import 'package:shared/shared.dart';
@@ -11,12 +13,13 @@ import '../components/trust.dart';
 import '../components/variant_picker.dart';
 import '../components/wishlist_button.dart';
 import 'cart.dart';
+import 'review.dart';
 import 'status.dart';
 import '../seo/json_ld.dart';
 import '../seo/meta.dart';
 
 /// Product (`/p/{slug}`, 10.1, 10.5): gallery, naam, rating, certificate badge, variant chip ar dam (API theke, Rule 1),
-/// trust (shudhu shotto, 10.5 v1.38 item 3), description `<details>` e (JS chhara).
+/// trust (shudhu shotto, 10.5 v1.38 item 3), description ar review `<details>` e (JS chhara, 10.14 item 4).
 /// Cart e add (10.12 item 4): JS chhara `form#cart-add` (`variant_id` radio/hidden, `quantity`) `POST /_/cart/items`,
 /// mobile e bottom nav er bodole niche sticky bar (dam + variant + button), [AddToCart] JS e. Heart: guest e
 /// shuru te off (`wl` JS e, page public cache), login e `GET /api/wishlist` theke (page already `private`).
@@ -38,6 +41,17 @@ class ProductPage extends AsyncStatelessComponent {
     final wished = api?.token == null
         ? null
         : WishlistRepository(api!).wishlist().then((l) => {for (final c in l) c.id}, onError: (_) => <int>{});
+    // Product er shathe parallel; fail hole shudhu review er ongsho nai.
+    // ponytail: shudhu prothom 20, "aro" link ba `?rpage=` na (10.14 item 4); lagle API paged-i ache.
+    final reviewList = ReviewRepository(site.catalog.api)
+        .forProduct(slug, limit: 20)
+        .then<Page<PublicReview>?>(
+          (r) => r,
+          onError: (Object e) {
+            stderr.writeln('reviews: $e');
+            return null;
+          },
+        );
     final Product product;
     try {
       product = await site.catalog.product(slug);
@@ -45,6 +59,7 @@ class ProductPage extends AsyncStatelessComponent {
       return pageError(context, e);
     }
     final saved = (await wished)?.contains(product.id) ?? false;
+    final reviews = await reviewList;
     final variants = product.variants;
     final selected = defaultVariant(variants);
 
@@ -123,10 +138,33 @@ class ProductPage extends AsyncStatelessComponent {
               ]),
               div(classes: 'mt-2 space-y-2', plainText(product.description)),
             ]),
+          if (reviews != null && reviews.items.isNotEmpty) _reviews(site, reviews),
         ]),
       ]),
     ]);
   }
+
+  Component _reviews(Site site, Page<PublicReview> reviews) => details(id: 'product-reviews', classes: 'card', [
+    summary(classes: 'min-h-11 cursor-pointer content-center', [
+      h2(classes: 'inline text-lg', [
+        .text(site.t('review.list', {'count': site.number(reviews.total)})),
+      ]),
+    ]),
+    ul(classes: 'mt-2 divide-y divide-line', [
+      for (final r in reviews.items)
+        li(classes: 'space-y-1 py-3', [
+          div(classes: 'flex flex-wrap items-center justify-between gap-2', [
+            span([.text(r.reviewerName)]),
+            span(classes: 'text-sm text-muted', [.text(site.date(r.createdAt))]),
+          ]),
+          div(classes: 'text-sm', [
+            span(attributes: {'aria-hidden': 'true'}, [.text('${'★' * r.rating} ')]),
+            .text(starsText(site, r.rating)),
+          ]),
+          if (r.comment case final c?) div(classes: 'space-y-2 break-words', plainText(c)),
+        ]),
+    ]),
+  ]);
 
   Component _cartForm(Site site, Product product, Variant selected) {
     final variants = product.variants;
