@@ -97,9 +97,10 @@ func runServe(ctx context.Context, lookup func(string) (string, bool), log *slog
 		"cart.cleanup":     cart.CleanupJob(database),
 		"inventory.expire": inventory.ExpireJob(database),
 	})
+	maps.Copy(handlers, order.DeadlineAlertJobs(log, hook))
 	w := jobs.NewWorker(database, log, handlers)
 	w.Alert = hook
-	w.Recurring = append(w.Recurring, inventory.ScheduleExpire)
+	w.Recurring = append(w.Recurring, inventory.ScheduleExpire, order.ScheduleDeadlineAlerts)
 	wctx, stopWorker := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() { w.Run(wctx); close(done) }()
