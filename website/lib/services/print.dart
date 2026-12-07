@@ -121,3 +121,9 @@ Future<PrintData> loadPrint(ApiClient api, String kind, String token) async {
     pickList: j['pick_list'] is Map<String, dynamic> ? PickList.fromJson(j['pick_list'] as Map<String, dynamic>) : null,
   );
 }
+
+/// `GET /api/orders/{token}/invoice` (11.10 item 7): mask kora invoice ar order er bhasha.
+Future<({Invoice invoice, String locale})> loadOrderInvoice(ApiClient api, String token) async {
+  final j = await api.get('/api/orders/$token/invoice') as Map<String, dynamic>;
+  return (invoice: Invoice.fromJson(j), locale: field<String>(j, 'locale'));
+}

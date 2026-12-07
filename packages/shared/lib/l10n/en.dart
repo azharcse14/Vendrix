@@ -224,6 +224,8 @@ const en = {
   'order.done.signup':
       'Order faster next time: log in with just your mobile number.',
   'order.done.view': 'See order details',
+  'order.invoice': 'View invoice',
+  'invoice.hint': 'To print or save as PDF, choose "Print" from your browser menu.',
   'order.title': 'Order {number}',
   'order.placed_at': 'Placed on {date}',
   'order.status': 'Status',

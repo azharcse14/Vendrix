@@ -45,25 +45,27 @@ class PrintPage extends AsyncStatelessComponent {
     final title = site.t('print.$kind');
     return div(classes: thermal ? 'paper-80mm' : 'paper-a4', [
       SeoHead(title: title, noindex: true),
-      // @page class diye scope hoy na, tai page-i dey (CSP style-src 'unsafe-inline').
-      Document.head(
-        children: [
-          Component.element(
-            tag: 'style',
-            attributes: const {'data-print': ''},
-            children: [RawText(thermal ? '@page{size:80mm auto;margin:3mm}' : '@page{size:A4;margin:12mm}')],
-          ),
-        ],
-      ),
+      pageSize(thermal: thermal),
       p(classes: 'notice mb-4 max-w-none print:hidden', [.text(site.t('print.hint'))]),
       ...switch (kind) {
         'packing_slip' => [for (final s in data.slips) _slip(site, title, s)],
-        'invoice' => [for (final v in data.invoices) _invoice(site, title, v)],
+        'invoice' => [for (final v in data.invoices) invoiceSheet(site, title, v)],
         _ => [_pickList(site, title, data.pickList!)],
       },
     ]);
   }
 }
+
+/// Kagoj er map: @page class diye scope hoy na, tai page-i dey (CSP style-src 'unsafe-inline').
+Component pageSize({bool thermal = false}) => Document.head(
+  children: [
+    Component.element(
+      tag: 'style',
+      attributes: const {'data-print': ''},
+      children: [RawText(thermal ? '@page{size:80mm auto;margin:3mm}' : '@page{size:A4;margin:12mm}')],
+    ),
+  ],
+);
 
 // Ek order/list ek kagoje.
 Component _sheet(List<Component> children) =>
@@ -129,7 +131,8 @@ Component _slip(Site site, String title, Slip s) => _sheet([
   ]),
 ]);
 
-Component _invoice(Site site, String title, Invoice v) => _sheet([
+/// Ek order er invoice (staff er print ar customer er `/invoice/{token}`).
+Component invoiceSheet(Site site, String title, Invoice v) => _sheet([
   _shopHead(site, title, v.orderNumber),
   p(classes: 'text-sm', [
     .text(site.t('order.placed_at', {'date': site.date(v.placedAt)})),
@@ -139,7 +142,8 @@ Component _invoice(Site site, String title, Invoice v) => _sheet([
     // Ekoi hole abar na.
     if (v.recipientName != v.customerName || v.recipientPhone != v.customerPhone)
       row(site.t('order.recipient'), '${v.recipientName}, ${v.recipientPhone}'),
-    row(site.t('order.address'), '${v.address}, ${v.area}, ${v.district}'),
+    // Customer er invoice e line nai (mask).
+    row(site.t('order.address'), [v.address, v.area, v.district].where((x) => x.isNotEmpty).join(', ')),
     row(site.t('order.payment'), site.t('order.payment.${v.paymentMethod}')),
     row(site.t('print.payment_status'), site.t('print.payment_status.${v.paymentStatus}')),
   ]),

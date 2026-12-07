@@ -442,6 +442,7 @@ func TestSessionRouteKind(t *testing.T) {
 		{"guest print (ochena token)", "GET", "/api/print?kind=packing_slip&token=x", "", "", 404, "not_found"},
 		{"guest order view (ochena token)", "GET", "/api/orders/x", "", "", 404, "not_found"},
 		{"staff token Bearer order view e", "GET", "/api/orders/x", "staff-token", "", 401, "unauthenticated"},
+		{"guest invoice (ochena token)", "GET", "/api/orders/x/invoice", "", "", 404, "not_found"},
 		{"guest track (body nai)", "POST", "/api/orders/track", "", "", 400, "validation_failed"},
 		{"guest me/orders", "GET", "/api/me/orders", "", "", 401, "unauthenticated"},
 		{"staff cookie me/orders e", "GET", "/api/me/orders", "", "staff-token", 401, "unauthenticated"},

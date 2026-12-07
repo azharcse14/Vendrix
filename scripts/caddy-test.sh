@@ -172,7 +172,7 @@ req "$shop" "/_/orders/$secret/cancel?lang=en" -X POST >/dev/null
 req "$shop" "/_/confirm/$secret" -X POST >/dev/null
 req "$shop" "/_/review/$secret?lang=en" -X POST >/dev/null
 req "www.$shop" "/confirm/$secret" >/dev/null
-for p in "/api/orders/$secret" "/api/orders/$secret/cancel" "/api/orders/$secret/reviews" "/api/confirm/$secret"; do req "$apid" "$p" >/dev/null; done
+for p in "/api/orders/$secret" "/api/orders/$secret/cancel" "/api/orders/$secret/reviews" "/api/orders/$secret/invoice" "/api/confirm/$secret"; do req "$apid" "$p" >/dev/null; done
 # upstream bondho: error log o uri dey
 kill "$upstream"; wait "$upstream" 2>/dev/null || true
 has "shop: upstream down e 502" "$(req "$shop" "/down-shop?$q")" " 502"
@@ -182,7 +182,7 @@ has "shop: preview upstream down e 502" "$(req "$shop" "/_/preview?$q" "${cookie
 for p in "/order/$secret" "/en/confirm/$secret" "/_/orders/$secret/cancel" "/_/confirm/$secret" "/_/review/$secret"; do
   has "shop: token path down e 502 (${p%%$secret*})" "$(req "$shop" "$p")" " 502"
 done
-for p in "/api/orders/$secret/cancel" "/api/orders/$secret/reviews" "/api/confirm/$secret" "/api/admin/orders/12"; do
+for p in "/api/orders/$secret/cancel" "/api/orders/$secret/reviews" "/api/orders/$secret/invoice" "/api/confirm/$secret" "/api/admin/orders/12"; do
   has "api: path down e 502 (${p%%$secret*})" "$(req "$apid" "$p")" " 502"
 done
 kill "$proxy"; wait "$proxy" 2>/dev/null || true # log flush
@@ -201,7 +201,7 @@ for want in '/order/REDACTED"' '/order/REDACTED/done"' '/en/order/REDACTED"' '/e
   has "access log: $want" "$access" "$want"
 done
 for want in '/order/REDACTED"' '/en/confirm/REDACTED' '/_/orders/REDACTED/cancel' '/_/confirm/REDACTED' \
-  '/api/orders/REDACTED/cancel' '/_/review/REDACTED"' '/api/orders/REDACTED/reviews' '/api/confirm/REDACTED' '/api/admin/orders/12'; do
+  '/api/orders/REDACTED/cancel' '/_/review/REDACTED"' '/api/orders/REDACTED/reviews' '/api/orders/REDACTED/invoice' '/api/confirm/REDACTED' '/api/admin/orders/12'; do
   has "error log: $want" "$errors" "$want"
 done
 if leak=$(grep -E "$secret|$phone" <<<"$log"); then bad "log e token/q nai" "$(head -n 3 <<<"$leak" | cut -c1-300)"; else ok "log e token/q nai"; fi

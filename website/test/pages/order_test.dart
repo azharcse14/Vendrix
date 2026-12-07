@@ -208,6 +208,16 @@ void main() {
       expect(doc.querySelector('a[href="/en/order/$tok/review"]'), isNotNull);
     });
 
+    test('invoice er link (/en shoho), cancelled e na (10.16 item 4)', () async {
+      var (_, _, doc) = await page('/order/$tok');
+      expect(doc.querySelector('a[href="/invoice/$tok"]')!.text, t.t('order.invoice'));
+      (_, _, doc) = await page('/en/order/$tok');
+      expect(doc.querySelector('a[href="/en/invoice/$tok"]'), isNotNull);
+      status = 'cancelled';
+      (_, _, doc) = await page('/order/$tok');
+      expect(doc.querySelector('a[href="/invoice/$tok"]'), isNull);
+    });
+
     test('can_cancel false: cancel form na; cancelled e lekha', () async {
       canCancel = false;
       status = 'cancelled';

@@ -13,6 +13,7 @@ import 'pages/confirm.dart';
 import 'pages/contact.dart';
 import 'pages/faq.dart';
 import 'pages/home.dart';
+import 'pages/invoice.dart';
 import 'pages/login.dart';
 import 'pages/order.dart';
 import 'pages/policy.dart';
@@ -53,6 +54,7 @@ class App extends StatelessComponent {
           ...both('/order/:token', (s) => OrderPage(s.params['token']!, s.queryParams)),
           ...both('/order/:token/done', (s) => OrderPage(s.params['token']!, s.queryParams, done: true)),
           ...both('/order/:token/review', (s) => ReviewPage(s.params['token']!, s.queryParams)),
+          ...both('/invoice/:token', (s) => InvoicePage(s.params['token']!)),
           ...both('/confirm/:token', (s) => ConfirmPage(s.params['token']!, s.queryParams)),
           ...both('/track', (_) => const TrackPage()),
           ...both('/complaint', (s) => ComplaintPage(s.queryParams)),

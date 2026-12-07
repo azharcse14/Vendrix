@@ -222,7 +222,7 @@ type InvoiceItem struct {
 	LineTotal int64 `json:"line_total"`
 }
 
-// Invoice: puro order (shudhu shop er staff).
+// Invoice: puro order (staff er print e; customer er jonno InvoiceByToken mask kore).
 type Invoice struct {
 	OrderNumber    string        `json:"order_number"`
 	PlacedAt       time.Time     `json:"placed_at"`
@@ -364,6 +364,49 @@ func loadInvoices(ctx context.Context, d *sql.DB, shopID int64, ids []int64) ([]
 		out = append(out, v)
 	}
 	return out, nil
+}
+
+// TokenInvoice: customer er invoice (7.5, 11.10 item 7); page er bhasha order er `locale`.
+type TokenInvoice struct {
+	Invoice
+	Locale string `json:"locale"`
+}
+
+// InvoiceByToken: public_token diye (Rule 11); order view er moto mask, link forward hote pare (12.2 Data 8).
+// Cancelled ba ochena token ErrNotFound.
+func InvoiceByToken(ctx context.Context, d *sql.DB, shopID int64, token string) (TokenInvoice, error) {
+	var v TokenInvoice
+	var id int64
+	err := d.QueryRowContext(ctx, `SELECT id, locale FROM orders WHERE shop_id = $1 AND public_token = $2`, shopID, token).
+		Scan(&id, &v.Locale)
+	if errors.Is(err, sql.ErrNoRows) {
+		return v, ErrNotFound
+	}
+	if err != nil {
+		return v, err
+	}
+	list, err := loadInvoices(ctx, d, shopID, []int64{id})
+	if err != nil {
+		return v, err
+	}
+	if len(list) == 0 {
+		return v, ErrNotFound
+	}
+	v.Invoice = list[0]
+	v.CustomerPhone, v.RecipientPhone, v.Address = maskPhone(v.CustomerPhone), maskPhone(v.RecipientPhone), ""
+	return v, nil
+}
+
+// ViewInvoice: GET /api/orders/{token}/invoice.
+func (h *Handlers) ViewInvoice(w http.ResponseWriter, r *http.Request) {
+	s, _ := httpx.ShopFrom(r.Context())
+	v, err := InvoiceByToken(r.Context(), h.db, s.ID, r.PathValue("token"))
+	w.Header().Set("Cache-Control", "no-store")
+	if err != nil {
+		h.transitionError(w, r, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, v)
 }
 
 func scanItems(ctx context.Context, d *sql.DB, query string, each func(func(...any) error) error, args ...any) error {

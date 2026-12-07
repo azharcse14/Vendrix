@@ -191,6 +191,8 @@ class OrderPage extends AsyncStatelessComponent {
           ),
         ]),
       ]),
+      if (!cancelled)
+        a(href: site.href('/invoice/$token'), classes: 'btn btn-secondary w-full', [.text(site.t('order.invoice'))]),
       if (o.canReview)
         a(href: site.href('/order/$token/review'), classes: 'btn btn-primary w-full', [.text(site.t('review.title'))]),
       if (o.canCancel)

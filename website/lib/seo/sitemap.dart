@@ -10,7 +10,7 @@ import '../services/locale.dart';
 import '../services/settings_cache.dart';
 
 // robots e block (10.4 item 5); token page `X-Robots-Tag` o pabe (tader milestone e).
-const _blocked = ['/search', '/cart', '/checkout', '/account', '/order', '/confirm', '/print'];
+const _blocked = ['/search', '/cart', '/checkout', '/account', '/order', '/confirm', '/invoice', '/print'];
 
 /// Shop er `sitemap.xml` (10.4): home, category (tree er shob), product (`/api/products` 100 kore page), policy ar support page;
 /// [english] hole protiti tar `/en` o.

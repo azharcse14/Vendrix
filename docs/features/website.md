@@ -35,7 +35,7 @@ Ei kram e poro:
 | `website/lib/services/render.dart` → `renderPage`, `resolvePage` | Request → page, status (404/503), `Document` |
 | `website/lib/components/site.dart` → `Site` | Request er shop, bhasha, lekha |
 | `website/lib/app.dart` → `App` | Route (`/en` shoho), router 404 |
-| `website/lib/components/layout.dart` → `Layout` | Header, bottom nav, footer (`/print/` e na) |
+| `website/lib/components/layout.dart` → `Layout` | Header, bottom nav, footer (`/print/`, `/invoice/` e na, `isPaperPage`) |
 | `website/lib/pages/status.dart` → `StatusPage`, `StatusKind`, `pageError` | 404, bondho, error page; page er API bhul |
 | `website/lib/services/link.dart` → `safeLink` | Admin er link check |
 | `website/lib/services/theme.dart` → `themeCss`, `fontPreload`, `fontFiles` | `:root` variable ar `@font-face` |
@@ -80,7 +80,7 @@ Ei kram e poro:
 | `styles.css` minify ≤ 30 KB, gzip ≤ 7 KB; base e focus ring (`--color-focus`), `accent-color`, `prefers-reduced-motion` (10.5, 10.7 v1.38) | `website/tailwind.css` | `website/test/styles_test.dart` → `test('styles.css budget ar base (10.5, 10.7 v1.38)')` |
 | Icon: protiti naam inline SVG `0 0 24 24`, `currentColor`, `fill=none`, `aria-hidden`; 14 naam (plan 3.4 er 12 + `chevronRight`, `heart`); class bodlano jay (10.5 v1.38 item 1) | `Icon`, `Icons` | `website/test/components/icon_test.dart` → `group('Icon (10.5 v1.38 item 1: Lucide inline SVG)')` |
 | UI te Bangla okkhor shorasori na, lekha key theke (Rule 4, 9.8) | `scripts/check-rules.sh` | `bash scripts/check-rules.sh` |
-| Print page (`/print/*`): site er header/footer/nav ar cart count call na; Jaspr er client `<script>` HTML theke bad (404 o); token page header (10.1, 11.6) | `Layout`, `renderPage` (`_noClientScript`) | `website/test/pages/print_test.dart` → `group('Print page /print/{kind}?token= (10.1, 11.6, 11.7 item 8)')` |
+| Kagoj er page (`/print/*`, `/invoice/*`; `isPaperPage`): site er header/footer/nav ar cart count call na; Jaspr er client `<script>` HTML theke bad (404 o); token page header (10.1, 11.6) | `Layout`, `renderPage` (`_noClientScript`) | `website/test/pages/print_test.dart` → `group('Print page /print/{kind}?token= (10.1, 11.6, 11.7 item 8)')` |
 | Env nai ba bhul hole server uthe na; `TURNSTILE_SITE_KEY` lage (13.5, 10.11) | `Config.fromEnv` | `website/test/services/api_test.dart` → `group('Config (13.5)')` |
 
 ## Data

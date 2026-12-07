@@ -17,6 +17,12 @@ final _cartPage = RegExp(r'^(en/)?(cart|checkout)$');
 /// Token page (`/order/`, `/confirm/`, `/invoice/`, `/print/`, `/en` shoho); [path] shelf er `url.path` (`/` chhara).
 bool isTokenPage(String path) => _tokenPage.hasMatch(path);
 
+// Kagoj er page: staff er print ar customer er invoice.
+final _paper = RegExp(r'^(print/|(en/)?invoice/)');
+
+/// Kagoj er page (client JS, site er chrome, draft preview na); [path] shelf er `url.path`.
+bool isPaperPage(String path) => _paper.hasMatch(path);
+
 /// `/track` ba `/en/track`; [path] shelf er `url.path`.
 bool isTrackPage(String path) => _track.hasMatch(path);
 

@@ -62,6 +62,7 @@ func (h *Handlers) Routes(mux *http.ServeMux, wrap func(http.Handler) http.Handl
 	mux.Handle("POST /api/orders", wrap(http.HandlerFunc(h.Place)))
 	mux.Handle("GET /api/orders/{token}", wrap(http.HandlerFunc(h.View)))
 	mux.Handle("POST /api/orders/{token}/cancel", wrap(http.HandlerFunc(h.Cancel)))
+	mux.Handle("GET /api/orders/{token}/invoice", wrap(http.HandlerFunc(h.ViewInvoice)))
 	// track: public er upore client IP te minute e 10 (7.8); number + phone guess atkate
 	mux.Handle("POST /api/orders/track", wrap(httpx.RateLimit(10, time.Minute)(http.HandlerFunc(h.Track))))
 	mux.Handle("GET /api/confirm/{confirm_token}", wrap(http.HandlerFunc(h.ConfirmView)))

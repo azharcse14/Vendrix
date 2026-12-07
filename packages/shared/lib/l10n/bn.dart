@@ -219,6 +219,8 @@ const bn = {
   'order.done.signup':
       'পরের বার দ্রুত অর্ডার করতে শুধু মোবাইল নম্বর দিয়ে লগইন করুন।',
   'order.done.view': 'অর্ডারের বিস্তারিত দেখুন',
+  'order.invoice': 'ইনভয়েস দেখুন',
+  'invoice.hint': 'প্রিন্ট বা PDF করতে ব্রাউজারের মেনু থেকে "প্রিন্ট" বেছে নিন।',
   'order.title': 'অর্ডার {number}',
   'order.placed_at': 'অর্ডারের তারিখ {date}',
   'order.status': 'অবস্থা',

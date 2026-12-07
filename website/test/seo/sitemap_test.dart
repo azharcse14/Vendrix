@@ -87,7 +87,7 @@ void main() {
 
     test('robots: 10.4 er path block (duita bhasha), sitemap er link', () {
       final txt = robotsTxt('https://shop.test');
-      for (final p in ['/search', '/cart', '/checkout', '/account', '/order', '/confirm', '/print']) {
+      for (final p in ['/search', '/cart', '/checkout', '/account', '/order', '/confirm', '/invoice', '/print']) {
         expect(txt, contains('Disallow: $p\n'));
         expect(txt, contains('Disallow: /en$p\n'));
       }

@@ -148,7 +148,7 @@ Future<Response> renderPage(
     }
   }
   // Print kagoj e draft naam jabe na.
-  final token = request.url.path.startsWith('print/') ? null : parseCookies(request.headers['cookie'])[previewCookie];
+  final token = isPaperPage(request.url.path) ? null : parseCookies(request.headers['cookie'])[previewCookie];
   final page = await resolvePage(
     request.headers['host'] ?? '',
     '/${request.url.path}',
@@ -181,7 +181,7 @@ Future<Response> renderPage(
       body: page.site,
     ),
   );
-  if (request.url.path.startsWith('print/')) return _noClientScript(res, page);
+  if (isPaperPage(request.url.path)) return _noClientScript(res, page);
   if (page.status == 200 && page.headers.isEmpty) return res;
   // Router er 404 (`NotFound`) render e status dey; tai shudhu 200 hole amader status boshe.
   return Response(
@@ -191,7 +191,7 @@ Future<Response> renderPage(
   );
 }
 
-// Jaspr protiti page e client script dey; print page e JS na (10.1 token page, 11.6), tai tag bad.
+// Jaspr protiti page e client script dey; kagoj er page e JS na (10.1 token page, 11.6), tai tag bad.
 final _clientScript = RegExp(r'<script src="/[^"]*\.client\.dart\.js" defer></script>');
 
 Future<Response> _noClientScript(Response res, ResolvedPage page) async {
