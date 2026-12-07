@@ -4,7 +4,7 @@ Design: 8.9, 12.2, 13.5 · Milestone: M10 · Code: `backend/internal/payment`
 
 ## Ki kore
 
-Shop `payment_methods` e `sslcommerz` chalu korle (credential row lagbe) customer online order dite pare: checkout `payment_url` dey, fail hole ba tab bondho hole `POST /api/orders/{token}/pay` e abar cheshta (M10 step 2). Taka asha dhora `Service.Validate` e (step 3), IPN ar return route diye (step 4). **Ekhono nai**: reconcile, auto-cancel er handler ar refund API (step 5–6), website er pay button (step 7); tai production e chalu kora jabe na.
+Shop `payment_methods` e `sslcommerz` chalu korle (credential row lagbe) customer online order dite pare: checkout `payment_url` dey, fail hole ba tab bondho hole `POST /api/orders/{token}/pay` e abar cheshta (M10 step 2). Taka asha dhora `Service.Validate` e (step 3), IPN ar return route diye (step 4); IPN na ashle `payment.reconcile` job dhore, 30 minute e unpaid order auto-cancel (step 5). **Ekhono nai**: refund API (step 6), website er pay button (step 7); tai production e chalu kora jabe na.
 
 ## Kivabe kaj kore
 
@@ -25,7 +25,7 @@ Validation (`Service.Validate(tranID, status, valID)`; IPN, success return ar re
    - order age-i `paid`/`partially_refunded`/`refunded`: `duplicate` refund (ei payment, puro amount).
    - na hole `payment_status = 'paid'`; order `cancelled` hole `late_payment` refund.
    - na hole `sms.paid`; `risk_level = 1` hole `pending`-i (staff confirm kore), na hole `TransitionOrder(pending → confirmed, system)`.
-6. Alert (`slog` `payment alert: …`, commit er por; pathano M12): amount mismatch, `tran_id` mismatch, `risk review`, `late_payment`, `duplicate`.
+6. Alert (`Service.alert`, commit er por): `slog` `payment alert: …` ar `ALERT_WEBHOOK_URL` ([ops.md](ops.md)): amount mismatch, `tran_id` mismatch, `risk review`, `late_payment`, `duplicate`; reconcile er `IPN chhara reconcile e paid` ar `30 minute er purono initiated`. Webhook e ek payment er ek alert process e ekbar; text e shudhu shop, order, payment id.
 
 Return `true` shudhu jei call row `succeeded` korlo.
 
@@ -35,6 +35,14 @@ IPN ar return (7.7; shop middleware chhara, client IP te mile minute e 120):
 2. `POST /api/payments/sslcommerz/ipn`: `Validate`; `200`, ochena `tran_id` `404`, onno error `500` (SSLCommerz abar pathay).
 3. `GET`/`POST .../return/{result}`: `success` e `Validate` (fail holeo log kore cholte thake), `fail`/`cancel` e DB bodlay na; `303 https://<primary domain>[/en]/order/{public_token}/done?payment=<result>`, `no-store`. Ochena `tran_id` ba result `404`.
 4. `POST .../return/{result}` customer er browser theke SSLCommerz er page diye ashe, tai CrossOriginProtection bypass (4.2); IPN e bypass nai (server call, `Origin` thake na).
+
+Job (`jobs.go`; `cmd/api/main.go` register kore):
+
+1. `payment.reconcile` (10 minute e ekta, platform job): `reconcile_after <= now()` er payment (local `cancelled` o), purono age max 20; run er 40 second par hole notun ta na.
+2. Protitir `check`: Transaction Query, `VALID`/`VALIDATED` attempt er `val_id` diye `Validate`.
+3. `reschedule`: row toiri howar 15 minute, 1, 6, 24 ghonta er porer dhap, tarpor `NULL`; call fail (gateway, credential, Validation) hole 1 ghonta por. `succeeded` ba mismatch (`NULL`) row chhoy na.
+4. `order.auto_cancel_unpaid` (checkout er 30 minute por): order `pending`, online, unpaid na hole kichu na (risk hold paid, tai chhoy na). `succeeded` na shob payment ekbar `check` (call mile 45 second). Call fail e error (retry, 6 attempt); order 2 ghontar purono hole fail holeo cancel.
+5. Cancel `order.CancelUnpaid`: lock er por abar unpaid dekhe `TransitionOrder(cancelled, system)`: fulfillment, stock, coupon ferot, `sms.cancelled`.
 
 Gateway client:
 
@@ -55,6 +63,9 @@ Ei kram e poro:
 | `backend/internal/payment/handler.go` → `Handlers`, `NewHandlers`, `Routes`, `Pay` | `/pay` route ar limit |
 | `handler.go` → `IPN`, `Return`, `gatewayForm`; `store.go` → `donePage` | Gateway er ferot ar redirect |
 | `backend/cmd/api/router.go` → `newHandler` | Return er CrossOriginProtection bypass |
+| `backend/internal/payment/jobs.go` → `ScheduleReconcile`, `JobHandlers`, `reconcile`, `check`, `autoCancel`; `store.go` → `duePayments`, `reschedule`, `unpaidPayments` | Reconcile ar auto-cancel |
+| `backend/internal/order/payable.go` → `CancelUnpaid` | Unpaid order cancel |
+| `backend/internal/payment/service.go` → `alert` | Payment alert (13.8) |
 | `backend/internal/payment/service.go` → `Service`, `Start`, `Checkout` | Payment shuru |
 | `backend/internal/payment/service.go` → `Validate`, `valid` | Validation step 1–7 |
 | `backend/internal/payment/store.go` → `orderByToken`, `newPayment`, `sessionData`, `paymentByTran`, `lockPayment`, `failPayment`, `succeedPayment` | Query |
@@ -91,6 +102,11 @@ Ei kram e poro:
 | Fake return (bhul ba onno payment er `val_id`), failed IPN, `fail`/`cancel` → payment bodlay na (14.2 test 6i) | `Return`, `Validate` | `TestFakeReturnIntegration` |
 | Return `303` done page (`/en`), gateway fail eo; ochena `tran_id`/result `404` (8.9) | `Return`, `donePage` | `TestReturnRedirectIntegration` |
 | Shudhu return POST cross-site e chole, IPN browser theke `403` (4.2) | `newHandler` | `TestCrossOrigin` |
+| IPN na ashle reconcile paid kore, alert; shomoy na hole call na (14.2 test 6g) | `reconcile`, `check` | `TestReconcilePaysIntegration` |
+| Purono tab (local `cancelled`) o reconcile (14.2 test 6h) | `duePayments` | `TestReconcileOldTabIntegration` |
+| Dhap 15m/1h/6h/24h → `NULL`, call fail e 1h, mismatch `NULL`; purono `initiated` alert ekbar; ek run e 20; job 10 minute e ekta (8.9, 13.8) | `reschedule`, `ScheduleReconcile`, `alert` | `TestReconcileScheduleIntegration` |
+| Auto-cancel: age reconcile, stock/coupon ferot; paid, risk hold, COD te na; lock er por abar; fail e retry, 2 ghontay cancel (8.9, 14.2 test 26) | `autoCancel`, `CancelUnpaid` | `TestAutoCancelUnpaidIntegration` |
+| IPN × `/pay` × auto-cancel ekshathe deadlock na (14.2 test 30) | `lockPayment`, `LockPayable`, `CancelUnpaid` | `TestPaymentPayIPNRaceIntegration` |
 
 ## Data
 
@@ -98,7 +114,8 @@ Ei kram e poro:
 
 ## Bhul hole ki hoy
 
-- Validation fail (gateway, credential, DB): error, kichu likha na; IPN `500` bole abar ashe, reconcile dhore (step 5).
+- Validation fail (gateway, credential, DB): error, kichu likha na; IPN `500` bole abar ashe, reconcile dhore.
+- Reconcile e gateway fail: log `payment reconcile`, 1 ghonta por abar. Worker ek goroutine, tai run (max 1 minute) er shomoy onno job opekkha kore.
 - Session fail: order thake, `payment_url: null`, log e `payment session` (secret chhara).
 - Credential nai: `shop.ErrNoCredential`. Akar bhul ba production e sandbox: error, secret chhara.
 - Gateway call fail: `sslcommerz session|validation|query: ...`; URL (tate `store_passwd`) error e thake na. Session er `failedreason` error e jay (200 okkhor, password `***`).

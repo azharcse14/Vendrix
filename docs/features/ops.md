@@ -64,7 +64,7 @@ Notun table nai. `alert.security`, `alert.new_order` `jobs` row ([jobs.md](jobs.
 
 - Alert er text bairer service e jay: phone, naam, thikana, token, handler er error dibe na (12.2).
 - `alert.security` e notun field lagle `SecurityAlertJob` e hate jog koro; na hole webhook e jay na.
-- Payment er alert (validation fail, purono `initiated`, IPN) M10 er sathe: `Webhook.Go`/`Send` diye.
+- Payment er alert (validation mismatch, purono `initiated`, IPN chhara paid ...) `payment.Service.alert` theke `Webhook.Go` diye ([payment.md](payment.md)).
 
 ## Proshno-uttor
 

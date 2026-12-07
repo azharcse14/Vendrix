@@ -42,7 +42,7 @@ Notun feature: [_template.md](_template.md) copy, tarpor ei index ar niche-r cod
 | Review: create ar 30 din e edit, product er rating, list, moderation | [review.md](review.md) | 7.2, 7.5, 7.7, 7.8, 8.14, 11.9 | M9 | cholche (API, delivered SMS, website review page ar product er list, admin `/reviews`; browser proman baki) |
 | Complaint: public form, admin status | [complaint.md](complaint.md) | 7.2, 7.7, 7.8, 11.10, 12.1 | M11 | cholche (API, website `/complaint`; admin screen baki) |
 | Privacy request: export, delete (anonymize) | [privacy.md](privacy.md) | 7.3, 7.7, 11.10, 12.1 | M11 | cholche (request, export, delete API; website page ar admin screen baki) |
-| Payment: SSLCommerz client, shuru, `/pay` | [payment.md](payment.md) | 7.5, 8.9, 12.2, 13.5 | M10 | cholche (shuru, `/pay`, validation, IPN, return; job, refund baki) |
+| Payment: SSLCommerz client, shuru, `/pay` | [payment.md](payment.md) | 7.5, 8.9, 12.2, 13.5 | M10 | cholche (shuru, `/pay`, validation, IPN, return, reconcile, auto-cancel; refund baki) |
 | Doc er pahara (docsync) | [doc-sync.md](doc-sync.md) | 4.7, 14.2 test 28 | M0 | chalu |
 
 ## Code map (backend)

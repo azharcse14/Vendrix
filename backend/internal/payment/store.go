@@ -99,3 +99,59 @@ func succeedPayment(ctx context.Context, tx *sql.Tx, p payment, t Transaction, r
 		WHERE shop_id = $1 AND id = $2`, p.shopID, p.id, string(t.ValID), string(t.BankTranID), risk, storeAmount, string(raw))
 	return err
 }
+
+// attempt: reconcile er jonno payment. stale = 30 minute er purono initiated (13.8).
+type attempt struct {
+	payment
+	tranID string
+	stale  bool
+}
+
+func attempts(rows *sql.Rows, err error) ([]attempt, error) {
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []attempt
+	for rows.Next() {
+		var a attempt
+		if err := rows.Scan(&a.id, &a.shopID, &a.orderID, &a.tranID, &a.stale); err != nil {
+			return nil, err
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+// duePayments: shob shop er (Rule 3 er chhar: platform job; protiti row nijer shop_id niye jay), purono age.
+func duePayments(ctx context.Context, d *sql.DB, limit int) ([]attempt, error) {
+	return attempts(d.QueryContext(ctx, `SELECT id, shop_id, order_id, tran_id,
+		status = 'initiated' AND created_at < now() - interval '30 minutes'
+		FROM payments WHERE reconcile_after <= now() AND provider = 'sslcommerz'
+		ORDER BY reconcile_after LIMIT $1`, limit))
+}
+
+// reschedule: row toiri howar 15 minute, 1, 6, 24 ghonta er porer dhap, tarpor NULL; callFailed e 1 ghonta por.
+// Ei majhe succeeded ba mismatch (NULL) hole chhoy na.
+func reschedule(ctx context.Context, d *sql.DB, p payment, callFailed bool) error {
+	_, err := d.ExecContext(ctx, `UPDATE payments SET updated_at = now(), reconcile_after = CASE WHEN $3 THEN now() + interval '1 hour'
+		ELSE (SELECT payments.created_at + step
+			FROM unnest(ARRAY['15 minutes', '1 hour', '6 hours', '24 hours']::interval[]) step
+			WHERE payments.created_at + step > now() ORDER BY step LIMIT 1) END
+		WHERE shop_id = $1 AND id = $2 AND status <> 'succeeded' AND reconcile_after IS NOT NULL`, p.shopID, p.id, callFailed)
+	return err
+}
+
+// unpaidPayments: order pending, online ar unpaid na hole sql.ErrNoRows. old = 2 ghontar purono; payment gulo notun age.
+func unpaidPayments(ctx context.Context, d *sql.DB, shopID, orderID int64) (bool, []attempt, error) {
+	var old bool
+	if err := d.QueryRowContext(ctx, `SELECT placed_at < now() - interval '2 hours' FROM orders
+		WHERE shop_id = $1 AND id = $2 AND status = 'pending' AND payment_method <> 'cod'
+		  AND payment_status IN ('pending', 'unpaid')`, shopID, orderID).Scan(&old); err != nil {
+		return false, nil, err
+	}
+	list, err := attempts(d.QueryContext(ctx, `SELECT id, shop_id, order_id, tran_id, false FROM payments
+		WHERE shop_id = $1 AND order_id = $2 AND provider = 'sslcommerz' AND status <> 'succeeded'
+		ORDER BY id DESC`, shopID, orderID))
+	return old, list, err
+}

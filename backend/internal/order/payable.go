@@ -40,6 +40,19 @@ func LockPayable(ctx context.Context, tx *sql.Tx, shopID, orderID int64) (int64,
 	return total, nil
 }
 
+// CancelUnpaid (order.auto_cancel_unpaid, 8.9): lock er por-o pending, online ar unpaid hole cancel (system). Paid
+// (risk hold o), confirm ba cancel hoye gele kichu na.
+func CancelUnpaid(ctx context.Context, tx *sql.Tx, shopID, orderID int64) error {
+	o, err := lockOrder(ctx, tx, shopID, orderID)
+	if err != nil {
+		return err
+	}
+	if o.status != Pending || o.method == "cod" || (o.payStatus != "pending" && o.payStatus != "unpaid") {
+		return nil
+	}
+	return transitionOrder(ctx, tx, shopID, o, Cancelled, By{Actor: System}, "auto_cancel_unpaid")
+}
+
 // PaymentOutcome: validated taka order e ki korlo (8.9 "Validation" step 5–7).
 type PaymentOutcome string
 

@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"log/slog"
 	"strconv"
+	"sync"
 
+	"vendrix/backend/internal/alert"
 	"vendrix/backend/internal/db"
 	"vendrix/backend/internal/order"
 )
@@ -20,6 +22,18 @@ type Service struct {
 	Client *Client
 	Key    []byte
 	Env    string
+	Alert  *alert.Webhook // nil hole shudhu log
+	sent   sync.Map       // webhook e jawa alert er lekha
+}
+
+// alert (13.8): log protibar; webhook e ek process e ek payment er ek alert ekbar (return URL unauthenticated ar
+// reconcile ekoi row barbar dekhe). Text e shudhu id (12.2).
+func (s *Service) alert(ctx context.Context, p payment, what string, attrs ...any) {
+	s.Log.WarnContext(ctx, "payment alert: "+what, append([]any{"shop_id", p.shopID, "order_id", p.orderID, "payment_id", p.id}, attrs...)...)
+	text := fmt.Sprintf("payment alert: %s (shop %d, order %d, payment %d)", what, p.shopID, p.orderID, p.id)
+	if _, sent := s.sent.LoadOrStore(text, true); !sent {
+		s.Alert.Go(text)
+	}
 }
 
 // Start (8.9 "Shuru"): tx e order lock + notun payment row, commit er por (kono lock chhara) Session call.
@@ -99,7 +113,7 @@ func (s *Service) Validate(ctx context.Context, tranID, status, valID string) (b
 		return false, nil
 	}
 	if string(t.TranID) != tranID {
-		log.WarnContext(ctx, "payment alert: tran_id mismatch")
+		s.alert(ctx, p, "tran_id mismatch")
 		return false, nil
 	}
 	amount, ok := ParseAmount(string(t.Amount))
@@ -143,10 +157,10 @@ func (s *Service) Validate(ctx context.Context, tranID, status, valID string) (b
 	// alert commit er por (13.8; pathano M12)
 	switch {
 	case !match:
-		log.WarnContext(ctx, "payment alert: amount mismatch", "amount", fmt.Sprintf("%.20q", t.Amount),
+		s.alert(ctx, p, "amount mismatch", "amount", fmt.Sprintf("%.20q", t.Amount),
 			"currency", fmt.Sprintf("%.10q", t.Currency), "chai", p.amount)
 	case applied && out != order.PaymentPaid:
-		log.WarnContext(ctx, "payment alert: "+string(out), "amount", p.amount)
+		s.alert(ctx, p, string(out), "amount", p.amount)
 	}
 	return applied, nil
 }

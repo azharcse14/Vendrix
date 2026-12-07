@@ -28,6 +28,7 @@ import (
 	"vendrix/backend/internal/jobs"
 	"vendrix/backend/internal/notify"
 	"vendrix/backend/internal/order"
+	"vendrix/backend/internal/payment"
 	"vendrix/backend/internal/shop"
 	"vendrix/backend/migrations"
 )
@@ -99,9 +100,12 @@ func runServe(ctx context.Context, lookup func(string) (string, bool), log *slog
 	})
 	maps.Copy(handlers, order.DeadlineAlertJobs(log, hook))
 	handlers["alert.inventory"] = inventory.AlertJob(database, log, hook)
+	pay := &payment.Service{DB: database, Log: log, Client: payment.NewClient(cfg.APIPublicURL), Key: cfg.CredentialsKey,
+		Env: cfg.Env, Alert: hook}
+	maps.Copy(handlers, pay.JobHandlers())
 	w := jobs.NewWorker(database, log, handlers)
 	w.Alert = hook
-	w.Recurring = append(w.Recurring, inventory.ScheduleExpire, inventory.ScheduleAlert, order.ScheduleDeadlineAlerts)
+	w.Recurring = append(w.Recurring, payment.ScheduleReconcile, inventory.ScheduleExpire, inventory.ScheduleAlert, order.ScheduleDeadlineAlerts)
 	wctx, stopWorker := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() { w.Run(wctx); close(done) }()

@@ -120,7 +120,7 @@ func newHandler(cfg config.Config, log *slog.Logger, d *sql.DB, health pinger) (
 	ch.Routes(mux, func(h http.Handler) http.Handler { return public(optCustomer(h)) })
 	ch.WishlistRoutes(mux, func(h http.Handler) http.Handler { return public(customer(h)) })
 	// checkout (7.5): cart er moto owner
-	pay := &payment.Service{DB: d, Log: log, Client: payment.NewClient(cfg.APIPublicURL), Key: cfg.CredentialsKey, Env: cfg.Env}
+	pay := &payment.Service{DB: d, Log: log, Client: payment.NewClient(cfg.APIPublicURL), Key: cfg.CredentialsKey, Env: cfg.Env, Alert: hook}
 	oh := order.NewHandlers(d, log, order.Guard{Turnstile: ts, OTPSecret: cfg.OTPSecret, ConfirmSecret: cfg.ConfirmSecret, PrintSecret: cfg.PrintSecret, OTPIP: otpIP,
 		StartPayment: pay.Checkout, OnlineMin: payment.MinAmount, OnlineMax: payment.MaxAmount})
 	oh.Alert = hook

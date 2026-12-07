@@ -241,7 +241,8 @@ func TestAutoCancelUnpaidIntegration(t *testing.T) {
 	cod := f.decode(f.do("POST", "a.com", "/api/orders", f.cart(rice), "k-cod-00000000000000000000",
 		body(orderOpt{method: "cod", area: "Dhanmondi", phone: "01711000051", total: 56000})), http.StatusCreated)
 	codID := f.id(`SELECT id FROM orders WHERE public_token = $1`, cod.Token)
-	if err := f.autoCancel(codID); err != nil || f.str(`SELECT status FROM orders WHERE id = $1`, codID) != "pending" || len(f.queried) != n {
+	before := f.str(`SELECT status FROM orders WHERE id = $1`, codID) // risk onujayi pending ba confirmed
+	if err := f.autoCancel(codID); err != nil || f.str(`SELECT status FROM orders WHERE id = $1`, codID) != before || before == "cancelled" || len(f.queried) != n {
 		t.Errorf("COD: %v, query %d", err, len(f.queried)-n)
 	}
 
