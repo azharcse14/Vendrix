@@ -62,6 +62,12 @@ func newFx(t *testing.T) *fx {
 		id, ok := ids[strings.TrimSuffix(domain, ".com")]
 		return httpx.Shop{ID: id, Status: "active"}, ok, nil
 	}))
+	// admin: cookie er value = shop er slug (role check TestAdminRouteRoles e)
+	review.NewHandlers(f.d, log).AdminRoutes(mux, httpx.AdminSession(log, func(ctx context.Context, tok string) (st httpx.Staff, err error) {
+		st = httpx.Staff{ShopID: ids[tok], Role: "owner"}
+		err = f.d.QueryRowContext(ctx, `SELECT id FROM staff WHERE shop_id = $1`, st.ShopID).Scan(&st.ID)
+		return st, err
+	}))
 	f.srv = httpx.ClientIP("")(httpx.JSONErrors(mux))
 	return f
 }
@@ -338,6 +344,40 @@ func TestReviewConcurrentIntegration(t *testing.T) {
 		}
 		if got := f.rating(p); got != [2]int{4 * (round + 1), round + 1} {
 			t.Errorf("rating %v", got)
+		}
+	}
+
+	// edit × hide: je kramei hok, product er rating = dekha jawa review er jog (8.14 item 10)
+	op, ov := f.product("oil")
+	o := f.order("delivered", nil, ov)
+	f.want("create", f.post(body(o, op, 3, "", "R")), 201, "")
+	review := f.id(`SELECT id FROM reviews WHERE order_id = $1`, o.id)
+	for round := range 10 {
+		var wg sync.WaitGroup
+		start := make(chan struct{})
+		for i := range 8 {
+			wg.Go(func() {
+				<-start
+				var r resp
+				if i%2 == 0 {
+					r = f.post(body(o, op, 1+(round+i/2)%5, "", "R"))
+				} else {
+					r = f.patch("a", review, map[string]any{"is_hidden": i%4 == 1})
+				}
+				if r.code != 200 {
+					t.Errorf("edit x hide: %d %v", r.code, r.out)
+				}
+			})
+		}
+		close(start)
+		wg.Wait()
+		want := [2]int{}
+		if err := f.d.QueryRow(`SELECT COALESCE(sum(rating), 0), count(*) FROM reviews WHERE product_id = $1 AND NOT is_hidden`,
+			op).Scan(&want[0], &want[1]); err != nil {
+			t.Fatal(err)
+		}
+		if got := f.rating(op); got != want {
+			t.Fatalf("round %d: rating %v, chai %v", round, got, want)
 		}
 	}
 }
