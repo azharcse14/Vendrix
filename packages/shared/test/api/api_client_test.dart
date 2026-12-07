@@ -787,6 +787,8 @@ void main() {
               'delivery_deadline': null,
               'can_cancel': true,
               'can_review': false,
+              'payment_status': 'unpaid',
+              'can_pay': false,
             },
             '/api/confirm/CT' when r.method == 'GET' => summary,
             '/api/confirm/CT' => {'status': 'confirmed'},

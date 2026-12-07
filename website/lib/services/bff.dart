@@ -47,6 +47,10 @@ class BffRoute {
   /// `?lang=` theke (10.13 item 7). null = Referer theke.
   final String Function(Match)? page;
 
+  /// Payment er form (10.15 item 3): 2xx er `payment_url` gateway hole shekhane `303`, na hole mil theke ei page e
+  /// (bhasha prefix chhara). null = shadharon route.
+  final String Function(Match)? payFail;
+
   /// BffRoute.
   const BffRoute(
     this.methods,
@@ -58,6 +62,7 @@ class BffRoute {
     this.bools = const {},
     this.formDone,
     this.page,
+    this.payFail,
   });
 }
 
@@ -147,6 +152,13 @@ final bffRoutes = <BffRoute>[
     RegExp(r'^/_/orders/([A-Za-z0-9_-]+)/cancel$'),
     (m) => '/api/orders/${m[1]}/cancel',
     page: (m) => '/order/${m[1]}',
+  ),
+  BffRoute(
+    {'POST'},
+    RegExp(r'^/_/orders/([A-Za-z0-9_-]+)/pay$'),
+    (m) => '/api/orders/${m[1]}/pay',
+    page: (m) => '/order/${m[1]}',
+    payFail: (m) => '/order/${m[1]}/done?payment=fail',
   ),
   BffRoute(
     {'POST'},
@@ -356,12 +368,14 @@ Middleware bff(Config cfg, http.Client client, List<BffRoute> routes) =>
         final back = Uri.parse(referer);
         final done = route.formDone;
         final locale = localeOf(back.path).locale;
-        final to = ok
+        final to = ok && route.payFail != null
+            ? _gatewayUrl(res.body) ?? localePath(locale, route.payFail!(match))
+            : ok
             ? (done == null ? back : Uri.parse(localePath(locale, done)))
             : res.statusCode == 401
             ? Uri.parse(localePath(locale, '/login')).replace(queryParameters: {'next': '$back'})
             : back.replace(queryParameters: {...back.queryParameters, 'error': _code(res.body)});
-        return Response(303, headers: {'location': to.toString(), ...personal});
+        return Response(303, headers: {'location': '$to', ...personal});
       }
       return Response(
         res.statusCode,
@@ -399,6 +413,16 @@ String _sameOriginPath(String? referer, String host) {
     if (r.path.firstMatch(path) case final m?) return (r, m);
   }
   return (null, null);
+}
+
+// Go o host dekhe; ekhane abar, karon browser ke bahire pathachhi.
+String? _gatewayUrl(String body) {
+  try {
+    if (jsonDecode(body) case {'payment_url': final String url} when isGatewayUrl(url)) return url;
+  } on FormatException {
+    // JSON na: fail page
+  }
+  return null;
 }
 
 String _code(String body) {

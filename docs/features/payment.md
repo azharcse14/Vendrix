@@ -4,7 +4,7 @@ Design: 8.9, 12.2, 13.5 · Milestone: M10 · Code: `backend/internal/payment`
 
 ## Ki kore
 
-Shop `payment_methods` e `sslcommerz` chalu korle (credential row lagbe) customer online order dite pare: checkout `payment_url` dey, fail hole ba tab bondho hole `POST /api/orders/{token}/pay` e abar cheshta (M10 step 2). Taka asha dhora `Service.Validate` e (step 3), IPN ar return route diye (step 4); IPN na ashle `payment.reconcile` job dhore, 30 minute e unpaid order auto-cancel (step 5). **Ekhono nai**: refund API (step 6), website er pay button (step 7); tai production e chalu kora jabe na.
+Shop `payment_methods` e `sslcommerz` chalu korle (credential row lagbe) customer online order dite pare: checkout `payment_url` dey, fail hole ba tab bondho hole `POST /api/orders/{token}/pay` e abar cheshta (M10 step 2). Taka asha dhora `Service.Validate` e (step 3), IPN ar return route diye (step 4); IPN na ashle `payment.reconcile` job dhore, 30 minute e unpaid order auto-cancel (step 5). Website: checkout theke gateway te redirect, order/done page e obostha ar pay button (step 7, [website-pages.md](website-pages.md) item 11–12, [website.md](website.md) BFF ar CSP). **Ekhono nai**: refund API (step 6); tai production e chalu kora jabe na.
 
 ## Kivabe kaj kore
 

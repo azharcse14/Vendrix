@@ -88,6 +88,50 @@ Component timeline(Site site, List<OrderEvent> history) => ol(classes: 'ml-1.5',
     ),
 ]);
 
+// Online order er payment er lekha (10.15 item 2); COD ba taka thik thakle null. [result] gateway theke ferot er
+// `?payment=`: shudhu lekha bachai, paid kina shudhu API (8.9 "Return URL").
+String? _payNote(Order o, String? result) {
+  if (o.paymentMethod == 'cod') return null;
+  final due = o.paymentStatus == 'unpaid' || o.paymentStatus == 'pending';
+  if (o.displayStatus == 'cancelled') {
+    if (due) return 'order.pay.not_completed';
+    return o.paymentStatus == 'refunded' ? null : 'order.pay.refund';
+  }
+  if (!due) return null;
+  return switch (result) {
+    'success' => 'order.pay.checking',
+    'fail' => 'order.pay.failed',
+    'cancel' => 'order.pay.cancelled',
+    _ => 'order.pay.due',
+  };
+}
+
+// Obostha, lekha ar JS chhara pay button (BFF gateway te `303`, 10.15 item 3). COD e kichu na.
+List<Component> _payment(Site site, String token, Order o, String? result) {
+  if (o.paymentMethod == 'cod') return const [];
+  final note = _payNote(o, result);
+  return [
+    dl(classes: 'card text-left', [
+      row(site.t('print.payment_status'), site.t('print.payment_status.${o.paymentStatus}')),
+    ]),
+    if (note != null)
+      p(
+        classes: 'notice notice-warning max-w-none text-left',
+        attributes: {'role': 'status'},
+        [.text(site.t(note))],
+      ),
+    // Auto poll na; customer nije abar dekhe.
+    if (note == 'order.pay.checking')
+      a(href: site.href('/order/$token/done?payment=success'), classes: 'btn btn-secondary w-full', [
+        .text(site.t('order.pay.check_again')),
+      ]),
+    if (o.canPay)
+      form(action: tokenFormAction(site, '/_/orders/$token/pay'), method: FormMethod.post, [
+        button(type: ButtonType.submit, classes: 'btn btn-primary w-full', [.text(site.t('order.pay.button'))]),
+      ]),
+  ];
+}
+
 /// `/order/{token}` ar `/order/{token}/done` (10.1, 10.6, 10.13 item 4): `GET /api/orders/{token}` er mask kora data
 /// (8.19 item 6). Order page e `can_cancel` hole JS chhara cancel form (`/_/orders/{token}/cancel`); done page e
 /// number, SMS er kotha (confirm button na, 8.10). Header (`no-referrer`, `noindex`, `private, no-store`) middleware e.
@@ -126,12 +170,17 @@ class OrderPage extends AsyncStatelessComponent {
           p(classes: 'mx-auto text-sm text-muted', [.text(site.t('track.number'))]),
           p(classes: 'mx-auto font-heading text-3xl tracking-wide', [.text(o.orderNumber)]),
         ]),
+        ..._payment(site, token, o, query['payment']),
         // `pending` COD = confirm lagbe (8.7); link shudhu SMS e (8.10).
         p(
           classes: 'notice max-w-none text-left',
           attributes: {'role': 'status'},
           [
-            .text(site.t(o.displayStatus == 'pending' ? 'order.done.confirm_sms' : 'order.done.sms')),
+            .text(
+              site.t(
+                o.paymentMethod == 'cod' && o.displayStatus == 'pending' ? 'order.done.confirm_sms' : 'order.done.sms',
+              ),
+            ),
           ],
         ),
         div(classes: 'flex flex-col gap-3 sm:flex-row sm:justify-center', [
@@ -166,6 +215,7 @@ class OrderPage extends AsyncStatelessComponent {
             .text(site.t('order.deadline', {'date': site.date(deadline)})),
           ]),
       ]),
+      ..._payment(site, token, o, null),
       if (o.history.isNotEmpty)
         section(classes: 'card', [
           h2(classes: 'mb-3 text-xl', [.text(site.t('track.history'))]),

@@ -259,6 +259,13 @@ class OrderRepository {
     {'reason': ?reason}, // server JSON body chay, khali hole-o `{}`
   );
 
+  /// `POST /api/orders/{token}/pay`; gateway er URL, shuru na hole null (8.9). Redirect er age `isGatewayUrl`.
+  Future<String?> pay(String token) async => field(
+    (await api.send('POST', '/api/orders/${Uri.encodeComponent(token)}/pay'))
+        as Map<String, dynamic>,
+    'payment_url',
+  );
+
   /// `POST /api/orders/track` (number ar phone body te, URL e na).
   Future<TrackedOrder> track(String number, String phone) async =>
       TrackedOrder.fromJson(

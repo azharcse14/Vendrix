@@ -179,6 +179,12 @@ class Order extends ConfirmSummary {
   /// Review page e dewar moto kichu ache (8.14 item 8).
   final bool canReview;
 
+  /// `payment_status` (8.8) ar `/pay` kora jabe kina (7.5).
+  final String paymentStatus;
+
+  /// [paymentStatus].
+  final bool canPay;
+
   /// JSON theke.
   Order.fromJson(super.j)
     : recipientName = field(j, 'recipient_name'),
@@ -190,6 +196,8 @@ class Order extends ConfirmSummary {
       canCancel = field(j, 'can_cancel'),
       history = objects(j, 'history', OrderEvent.fromJson),
       canReview = field(j, 'can_review'),
+      paymentStatus = field(j, 'payment_status'),
+      canPay = field(j, 'can_pay'),
       super.fromJson();
 }
 

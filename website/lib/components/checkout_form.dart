@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:jaspr/jaspr.dart';
 import 'package:shared/api/api_client.dart';
 import 'package:shared/format/money.dart' show formatTakaDigits;
+import 'package:shared/validation/gateway.dart';
 import 'package:universal_web/js_interop.dart';
 import 'package:universal_web/web.dart' as web;
 
@@ -38,6 +39,15 @@ String newIdempotencyKey() {
 /// OTP code 6 ASCII digit (8.2). Khali code e submit hole `otp_code` jay na, Go abar Turnstile chay.
 bool otpCodeOk(String code) => RegExp(r'^[0-9]{6}$').hasMatch(code);
 
+/// `201` er por kothay (10.15 item 1): gateway er `payment_url`, na hole done page; uttor bhanga hole null.
+String? afterOrder(Object? res, String orderBase) {
+  if (res case {'public_token': final String token} when RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(token)) {
+    final url = res['payment_url'];
+    return url is String && isGatewayUrl(url) ? url : '$orderBase$token/done';
+  }
+  return null;
+}
+
 /// `validation_failed` er `fields` key → form er field: quote e `phone`, `district`, `area` (7.5), order e hubohu.
 String checkoutField(String key) =>
     const {'phone': 'customer.phone', 'district': 'address.district', 'area': 'address.area'}[key] ?? key;
@@ -62,7 +72,7 @@ class IdempotencyKeys {
 
 /// `/checkout` er `form#checkout` (10.13 item 1; saved address bachle field bhore, 10.16 item 2): district/area/coupon/payment/phone bodlale `/_/checkout/quote`
 /// (total shudhu quote theke, Rule 1), submit JSON e `/_/checkout` (`Idempotency-Key`), `409 otp_required` e
-/// `#checkout-otp`, `price_changed` e notun total, `201` e `<orderBase><token>/done`. Lekha server e render
+/// `#checkout-otp`, `price_changed` e notun total, `201` e [afterOrder]. Lekha server e render
 /// (`[data-error]`, `[data-otp-text]`); client er data shudhu digit ar path.
 @client
 class CheckoutForm extends StatefulComponent {
@@ -286,9 +296,9 @@ class _CheckoutFormState extends State<CheckoutForm> {
         },
         headers: {'Idempotency-Key': _keys.keyFor(hashed)},
       );
-      if (res case {'public_token': final String token} when RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(token)) {
+      if (afterOrder(res, component.orderBase) case final to?) {
         // _busy thake jate abar submit na hoy.
-        web.window.location.assign('${component.orderBase}$token/done');
+        web.window.location.assign(to);
         return;
       }
       _error('internal');

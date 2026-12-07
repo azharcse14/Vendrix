@@ -224,8 +224,19 @@ const en = {
   'order.done.signup':
       'Order faster next time: log in with just your mobile number.',
   'order.done.view': 'See order details',
+  'order.pay.button': 'Pay now',
+  'order.pay.due': 'Payment is not complete yet.',
+  'order.pay.failed': 'The payment did not go through. You can try again.',
+  'order.pay.cancelled': 'You cancelled the payment. You can try again.',
+  'order.pay.checking':
+      'We are checking your payment. If money was taken, do not pay again yet.',
+  'order.pay.check_again': 'Check again',
+  'order.pay.not_completed': 'Payment for this order was not completed.',
+  'order.pay.refund':
+      'We received your payment for this cancelled order. It will be refunded.',
   'order.invoice': 'View invoice',
-  'invoice.hint': 'To print or save as PDF, choose "Print" from your browser menu.',
+  'invoice.hint':
+      'To print or save as PDF, choose "Print" from your browser menu.',
   'order.title': 'Order {number}',
   'order.placed_at': 'Placed on {date}',
   'order.status': 'Status',

@@ -19,4 +19,5 @@ export 'models/review.dart';
 export 'models/settings.dart';
 export 'models/user.dart';
 export 'theme/tokens.dart';
+export 'validation/gateway.dart';
 export 'validation/phone.dart';
