@@ -85,6 +85,10 @@ func ForToken(ctx context.Context, d *sql.DB, shopID int64, token string) ([]Ite
 // clean (8.14 item 9): trim, max rune, control/bidi na. ZWJ/ZWNJ chole: Bangla lekhay lage (র‍্যা).
 func clean(s string, max int, newline bool) (string, bool) {
 	s = strings.TrimSpace(s)
+	// Shudhu ZWJ/ZWNJ/space mane khali: public e naam chhara review dekhato.
+	if strings.TrimFunc(s, func(r rune) bool { return unicode.IsSpace(r) || r == '\u200c' || r == '\u200d' }) == "" {
+		s = ""
+	}
 	bad := strings.IndexFunc(s, func(r rune) bool {
 		if r == '\n' && newline || r == '‌' || r == '‍' {
 			return false

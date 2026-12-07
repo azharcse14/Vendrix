@@ -73,7 +73,7 @@ Ei kram e poro:
 ## Bodlanor age mone rakho
 
 - Review row bodlano mane `products` er rating o, ek tx e. Lock er kram order → review → product.
-- Control/bidi bad, kintu ZWJ/ZWNJ chole (Bangla juktakkhor).
+- Control/bidi bad, kintu ZWJ/ZWNJ chole (Bangla juktakkhor). Shudhu ZWJ/ZWNJ/space holey khali dhora hoy (`clean`): naam `400`, comment `NULL`.
 - `ForOrder` er `can_review` ar `Save` er shorto ek-i thakte hobe (30 din er shorto `lockReview` ar `ForOrder` duitatei lekha); ekta bodlale duita.
 - `visibleProduct` er shorto `catalog.productBySlug` er sathe milate hobe.
 - Success response e review ba order er ID jog koro na (Rule 11).

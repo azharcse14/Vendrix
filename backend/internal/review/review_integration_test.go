@@ -203,6 +203,7 @@ func TestReviewCreateIntegration(t *testing.T) {
 		{"rating", body(o, p, "5", "", "R")},
 		{"product_id", body(o, 0, 5, "", "R")},
 		{"reviewer_name", body(o, p, 5, "", "   ")},
+		{"reviewer_name", body(o, p, 5, "", "\u200d \u200c\u200d")}, // dekha jay emon kichu nai
 		{"reviewer_name", body(o, p, 5, "", strings.Repeat("ক", 51))},
 		{"reviewer_name", body(o, p, 5, "", "a\nb")},
 		{"reviewer_name", body(o, p, 5, "", "a‮b")},
