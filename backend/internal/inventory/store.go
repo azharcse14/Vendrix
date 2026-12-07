@@ -206,14 +206,15 @@ type VariantRow struct {
 }
 
 // listVariants: batch_remaining/next_expiry = remaining > 0 er batch; q = SKU ba naam (bn/en; NFC, chhoto-boro
-// haat na); low = stock <= low_stock_at; vendor scope. Count ar page query er WHERE ek (static SQL, Rule 12).
-func listVariants(ctx context.Context, d *sql.DB, shopID int64, vendor any, q string, low bool, page, limit int) ([]VariantRow, int64, error) {
+// haat na); low = stock <= low_stock_at; expiring = ids er variant (expiringVariants); vendor scope. Count ar page
+// query er WHERE ek (static SQL, Rule 12).
+func listVariants(ctx context.Context, d *sql.DB, shopID int64, vendor any, q string, low, expiring bool, ids []int64, page, limit int) ([]VariantRow, int64, error) {
 	var total int64
 	if err := d.QueryRowContext(ctx, `SELECT count(*) FROM product_variants v JOIN products p ON p.shop_id = v.shop_id AND p.id = v.product_id
 	WHERE v.shop_id = $1 AND ($2::bigint IS NULL OR v.vendor_id = $2)
 	  AND ($3 = '' OR strpos(lower(normalize(v.sku || ' ' || COALESCE(p.name->>'bn', '') || ' ' || COALESCE(p.name->>'en', ''))),
 		lower(normalize($3::text))) > 0)
-	  AND (NOT $4 OR v.stock <= v.low_stock_at)`, shopID, vendor, q, low).Scan(&total); err != nil {
+	  AND (NOT $4 OR v.stock <= v.low_stock_at) AND (NOT $5 OR v.id = ANY($6::bigint[]))`, shopID, vendor, q, low, expiring, ids).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 	rows, err := d.QueryContext(ctx, `SELECT v.id, v.product_id, p.name, v.options, v.sku, v.stock, v.low_stock_at,
@@ -223,8 +224,8 @@ func listVariants(ctx context.Context, d *sql.DB, shopID int64, vendor any, q st
 	WHERE v.shop_id = $1 AND ($2::bigint IS NULL OR v.vendor_id = $2)
 	  AND ($3 = '' OR strpos(lower(normalize(v.sku || ' ' || COALESCE(p.name->>'bn', '') || ' ' || COALESCE(p.name->>'en', ''))),
 		lower(normalize($3::text))) > 0)
-	  AND (NOT $4 OR v.stock <= v.low_stock_at)
-		ORDER BY v.id LIMIT $5 OFFSET $6`, shopID, vendor, q, low, limit, (page-1)*limit)
+	  AND (NOT $4 OR v.stock <= v.low_stock_at) AND (NOT $5 OR v.id = ANY($6::bigint[]))
+		ORDER BY v.id LIMIT $7 OFFSET $8`, shopID, vendor, q, low, expiring, ids, limit, (page-1)*limit)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -239,6 +240,42 @@ func listVariants(ctx context.Context, d *sql.DB, shopID int64, vendor any, q st
 		out = append(out, r)
 	}
 	return out, total, rows.Err()
+}
+
+// AlertCounts: low stock variant ar expiry kache batch er shonkhya; dashboard ar alert.inventory duitai eta.
+// vendor 0 = shob, > 0 nijer, -1 = kichu na.
+func AlertCounts(ctx context.Context, d *sql.DB, shopID, vendor int64) (low, expiring int64, err error) {
+	if err := d.QueryRowContext(ctx, `SELECT count(*) FROM product_variants WHERE shop_id = $1
+		AND ($2::bigint = 0 OR vendor_id = $2) AND stock <= low_stock_at`, shopID, vendor).Scan(&low); err != nil {
+		return 0, 0, err
+	}
+	_, expiring, err = expiringVariants(ctx, d, shopID, vendor)
+	return low, expiring, err
+}
+
+// expiringVariants (11.10 item 9): expiry kache = remaining > 0 batch, expiry_date shop er aj theke
+// aj + inventory.expiry_alert_days (default 7); batch_expiry off e kichu na. ids = tar variant, batches = batch gona.
+func expiringVariants(ctx context.Context, d *sql.DB, shopID, vendor int64) (ids []int64, batches int64, err error) {
+	rows, err := d.QueryContext(ctx, `SELECT b.variant_id, count(*) FROM inventory_batches b
+		JOIN product_variants v ON v.shop_id = b.shop_id AND v.id = b.variant_id
+		JOIN shop_settings ss ON ss.shop_id = b.shop_id
+		JOIN (SELECT id, (now() AT TIME ZONE timezone)::date d FROM shops) s ON s.id = b.shop_id
+		WHERE b.shop_id = $1 AND ($2::bigint = 0 OR v.vendor_id = $2) AND b.quantity_remaining > 0
+			AND coalesce(ss.published->'features' ? 'batch_expiry', false)
+			AND b.expiry_date BETWEEN s.d AND s.d + coalesce((ss.published->'inventory'->>'expiry_alert_days')::int, 7)
+		GROUP BY b.variant_id`, shopID, vendor)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, n int64
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, 0, err
+		}
+		ids, batches = append(ids, id), batches+n
+	}
+	return ids, batches, rows.Err()
 }
 
 // listBatches: variant er batch (FIFO kram); variant scope e na hole ErrNotFound.

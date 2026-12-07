@@ -3,7 +3,10 @@ package inventory
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"log/slog"
 
+	"vendrix/backend/internal/alert"
 	"vendrix/backend/internal/db"
 	"vendrix/backend/internal/jobs"
 )
@@ -57,6 +60,28 @@ func ExpireJob(d *sql.DB) jobs.Handler {
 			}
 		}
 		return nil
+	}
+}
+
+// ScheduleAlert (8.17 alert.inventory): protiti shop e shop er timezone er ajker 08:00; dine ekta (dedupe_key).
+func ScheduleAlert(ctx context.Context, d *sql.DB) error {
+	_, err := d.ExecContext(ctx, `INSERT INTO jobs (shop_id, kind, payload, dedupe_key, run_at, max_attempts)
+		SELECT s.id, 'alert.inventory', '{}', 'alert.inventory:' || s.id || ':' || to_char(t.d, 'YYYY-MM-DD'),
+			(t.d + time '08:00') AT TIME ZONE s.timezone, 5
+		FROM shops s CROSS JOIN LATERAL (SELECT (now() AT TIME ZONE s.timezone)::date d) t
+		ON CONFLICT (dedupe_key) DO NOTHING`)
+	return err
+}
+
+// AlertJob (alert.inventory): shop er low stock ar expiry kache er shonkhya, log ar webhook; duitai 0 hole na.
+func AlertJob(d *sql.DB, log *slog.Logger, hook *alert.Webhook) jobs.Handler {
+	return func(ctx context.Context, j jobs.Job) error {
+		low, expiring, err := AlertCounts(ctx, d, j.ShopID, 0)
+		if err != nil || (low == 0 && expiring == 0) {
+			return err
+		}
+		log.WarnContext(ctx, "alert.inventory", "shop_id", j.ShopID, "low_stock", low, "expiring", expiring)
+		return hook.Send(ctx, fmt.Sprintf("inventory: low stock %d, expiry kache %d (shop %d)", low, expiring, j.ShopID))
 	}
 }
 

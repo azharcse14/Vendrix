@@ -15,6 +15,8 @@ Admin (owner, admin, staff, vendor_owner, vendor_staff) `/inventory` e variant k
 5. `jobs.go` → `ScheduleExpire` (worker er `Recurring`, protiti slot e): `batch_expiry` on protiti shop e shop er timezone er ajker 00:10 e `inventory.expire` (`dedupe_key` `inventory.expire:<shop>:<shop er tarikh>`, dine ekta). `ExpireJob`: `BatchExpiry` off hole kichu na; `shopToday`, `expiry_date < aj AND quantity_remaining > 0` er variant gulo, protiti variant alada tx e (`expireVariant`): `lockVariant`, batch `id` kram e `FOR UPDATE`, `takeBatch` (0), `addStock(−LEAST(qty, stock))`, movement `expired` (staff chhara; 0 hole movement na). Miss kora din o dhore (self-heal), abar chalale kichu pay na.
 6. **Reconcile** (11.8 item 5; `store.go` → `Reconcile`): [store settings](store-settings.md) er `goLive` publish/rollback er tx e dake, shudhu `batch_expiry` off → on hole. Batch ache emon shob variant `id` kram e `FOR UPDATE`, tarpor ek query te `sum(batch remaining) - stock - open qty` (open qty = `open` fulfillment er active item, pending order shoho); beshi thakle `fifo` (`Allocate` er ek-i code, kintu expire batch shoho, tai age expire gulo) theke komay. `variant.stock` ar movement bodlay na; `[]Reduced{variant_id, qty}` audit e `after.batch_reduced`.
 7. List: `Variants` (`listVariants`: `batch_remaining`, `next_expiry`), `Batches` (`listBatches`, FIFO kram), `Movements` (`listMovements`, batch er `cost_price` join); `hideCost` staff/vendor_staff e `cost_price` muche.
+8. `?expiring=1` (11.10 item 9): `expiringVariants` er variant (remaining > 0 batch, `expiry_date` shop er aj theke aj + `inventory.expiry_alert_days` (default 7); `batch_expiry` off e khali); `low`, `q` er sathe AND.
+9. `alert.inventory` (8.17): `ScheduleAlert` protiti shop e shop er timezone er 08:00 (`dedupe_key` `alert.inventory:<shop>:<tarikh>`), `AlertJob` `AlertCounts` (low stock variant, expiry kache batch; dashboard o eta) niye `slog.Warn` ar webhook; duitai 0 hole kichu na. Text e shudhu shonkhya ar shop id.
 
 ## Code er map
 
@@ -25,7 +27,8 @@ Ei kram e poro:
 | `backend/internal/inventory/handler.go` → `Routes`, `CreateBatch`, `Adjust`, `Variants`, `Batches`, `Movements`, `fail` | HTTP, input check, error map |
 | `backend/internal/inventory/service.go` → `CreateBatch`, `Adjust`, `Variants`, `Batches`, `Movements`, `hideCost`, `vendorScope` | Niyom, transaction, audit |
 | `backend/internal/inventory/store.go` → `lockVariant`, `lockBatch`, `Allocate`, `fifo`, `Reconcile`, `BatchExpiry`, `insertBatch`, `movement`, `listVariants`, `listBatches`, `listMovements` | SQL (static, Rule 12) |
-| `backend/internal/inventory/jobs.go` → `ScheduleExpire`, `ExpireJob`, `expireVariant` | `inventory.expire` job |
+| `backend/internal/inventory/jobs.go` → `ScheduleExpire`, `ExpireJob`, `expireVariant`, `ScheduleAlert`, `AlertJob` | `inventory.expire` ar `alert.inventory` job |
+| `backend/internal/inventory/store.go` → `AlertCounts`, `expiringVariants` | Low stock ar expiry kache er shorto |
 | `backend/cmd/api/router.go` | `inventory.NewHandlers(d, log).Routes(mux, staff)` |
 | `backend/cmd/api/main.go` → `runServe` | `inventory.expire` handler ar `Recurring` e `ScheduleExpire` |
 
@@ -34,6 +37,7 @@ Ei kram e poro:
 | Niyom (design section) | Code e kothay | Test |
 |---|---|---|
 | Variant khoja: `q` naam (bn/en) ba SKU, `low=1` = `stock <= low_stock_at`, `batch_remaining`, `next_expiry`, dam nai; vendor role nijer (11.7 item 1, Rule 13) | `listVariants`, `Variants` | `TestInventoryVariantsIntegration` |
+| `expiring=1` filter ar `alert.inventory`: shop timezone 08:00 dine ekta, `expiry_alert_days` er shima, 0 hole alert na (8.17, 11.10 item 9) | `ScheduleAlert`, `AlertJob`, `AlertCounts`, `expiringVariants` | `TestInventoryAlertIntegration` |
 | `staff`/`vendor_staff` e batch ar movement e `cost_price` nai, purchase e pathate pare (11.7 item 1) | `hideCost` | `TestInventoryVariantsIntegration`, `TestBatchCreateIntegration`, `TestInventoryAdjustIntegration` |
 | Batch: received = remaining, `variant.stock + qty`, movement `purchase` `batch_id` shoho, audit, ek tx; expiry ≥ harvest, expiry shop er ajker age na (8.12, 11.7 item 2) | `CreateBatch` | `TestBatchCreateIntegration` |
 | Adjust shudhu komano (`change < 0`), reason `wastage`/`adjust`, note 1–500; stock er beshi `409 out_of_stock {available}`, kichu likha na (11.7 item 2) | `Adjust` (handler + service) | `TestInventoryAdjustIntegration` |
@@ -52,7 +56,7 @@ Ei kram e poro:
 
 ## Bhul hole ki hoy
 
-- Bhul body/query: `400 validation_failed` + `fields` (`variant_id`, `quantity` 1–1,000,000, `cost_price`, `batch_code` max 64, `harvest_date`, `expiry_date` (`invalid` ba `expired`), `change`, `reason`, `note`, `batch_id` (off e `batch_expiry_off`), `q` max 100, `low`).
+- Bhul body/query: `400 validation_failed` + `fields` (`variant_id`, `quantity` 1–1,000,000, `cost_price`, `batch_code` max 64, `harvest_date`, `expiry_date` (`invalid` ba `expired`), `change`, `reason`, `note`, `batch_id` (off e `batch_expiry_off`), `q` max 100, `low`, `expiring`).
 - Variant/batch nai, onno shop ba onno vendor er: `404 not_found`.
 - Stock ba batch e kom: `409 out_of_stock` `details {available}`; transaction rollback, kichu likha na.
 - `inventory.expire` e DB error: oi variant er tx rollback, job retry (8.17); ager variant gulo hoye geche, abar chalale bad pore.

@@ -155,8 +155,19 @@ func logAudit(ctx context.Context, tx *sql.Tx, st httpx.Staff, action, entity st
 }
 
 // Variants, Batches, Movements: list (vendor scope; staff/vendor_staff e cost_price na).
-func Variants(ctx context.Context, d *sql.DB, st httpx.Staff, q string, low bool, page, limit int) ([]VariantRow, int64, error) {
-	return listVariants(ctx, d, st.ShopID, vendorScope(st), q, low, page, limit)
+func Variants(ctx context.Context, d *sql.DB, st httpx.Staff, q string, low, expiring bool, page, limit int) ([]VariantRow, int64, error) {
+	var ids []int64
+	if expiring {
+		var vendor int64
+		if st.VendorID != nil {
+			vendor = *st.VendorID
+		}
+		var err error
+		if ids, _, err = expiringVariants(ctx, d, st.ShopID, vendor); err != nil {
+			return nil, 0, err
+		}
+	}
+	return listVariants(ctx, d, st.ShopID, vendorScope(st), q, low, expiring, ids, page, limit)
 }
 
 func Batches(ctx context.Context, d *sql.DB, st httpx.Staff, variantID int64, page, limit int) ([]Batch, int64, error) {

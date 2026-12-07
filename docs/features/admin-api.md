@@ -15,7 +15,7 @@ Owner/admin shop er customer (account) er list (order count, mot kena) ar detail
 5. `POST /api/admin/blocked-phones {phone, reason?}`: phone normalize (Rule 6), reason trim max 200 (khali = `NULL`). `block`: `INSERT ... ON CONFLICT DO NOTHING`; notun hole `201` + audit `customer.block`, already thakle `200` ager row (write/audit na).
 6. `DELETE /api/admin/blocked-phones {phone}` (phone URL/access log e na): `unblock` muchle audit `customer.unblock`, na thakleo `204`.
 7. Audit (`Handlers.audit`): `entity_type` `customer`, `entity_id` oi phone er user (na thakle 0), `before`/`after` e `{reason, phone_masked}` (`phone.Mask`, shesh 3 digit; guest phone er unblock o chena jay); puro phone kokhono na (12.2, 11.7 item 13 x).
-8. `GET /api/admin/dashboard` (shob role; `order.AdminDashboard` → `LoadDashboard`, ek query, v1.46): `date` shop er timezone e aj (Rule 5); `orders`/`sales` aj placed, cancelled bad, `sales` e online unpaid bad (COD ba `paid`/`partially_refunded`/`refunded`); `pending` = COD `pending` (je kono din); `to_pack` = confirmed order er `open` fulfillment; `low_stock` = `stock <= low_stock_at` (`/inventory/variants?low=1` er moto); `expiring` = `batch_expiry` on e `quantity_remaining > 0` ar `expiry_date` aj … aj + `inventory.expiry_alert_days` (default 7), off e 0; `deadline_soon` order list er tab er moto. Vendor role (`scope`): nijer fulfillment ache emon order, `sales` nijer fulfillment `total` (cancelled fulfillment bad), nijer variant.
+8. `GET /api/admin/dashboard` (shob role; `order.AdminDashboard` → `LoadDashboard`, v1.46; `low_stock`/`expiring` `inventory.AlertCounts` theke): `date` shop er timezone e aj (Rule 5); `orders`/`sales` aj placed, cancelled bad, `sales` e online unpaid bad (COD ba `paid`/`partially_refunded`/`refunded`); `pending` = COD `pending` (je kono din); `to_pack` = confirmed order er `open` fulfillment; `low_stock` = `stock <= low_stock_at` (`/inventory/variants?low=1` er moto); `expiring` = `batch_expiry` on e `quantity_remaining > 0` ar `expiry_date` aj … aj + `inventory.expiry_alert_days` (default 7), off e 0; `deadline_soon` order list er tab er moto. Vendor role (`scope`): nijer fulfillment ache emon order, `sales` nijer fulfillment `total` (cancelled fulfillment bad), nijer variant.
 
 ## Code er map
 
@@ -28,6 +28,7 @@ Ei kram e poro:
 | `backend/internal/customer/store.go` → `listCustomers`, `customerDetail`, `listBlocked`, `block`, `unblock`, `userByPhone` | SQL (protiti query `shop_id`) |
 | `backend/internal/customer/customer_integration_test.go` | Asol Postgres e test |
 | `backend/internal/order/dashboard.go` → `AdminDashboard`, `LoadDashboard`, `Dashboard` | Dashboard er count |
+| `backend/internal/inventory/store.go` → `AlertCounts` | `low_stock`, `expiring` (`alert.inventory` er sathe ek shorto, [inventory](inventory.md)) |
 
 ## Niyom ar tar test
 

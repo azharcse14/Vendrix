@@ -62,7 +62,7 @@ func list[T any](h *Handlers, w http.ResponseWriter, r *http.Request, page, limi
 	httpx.WriteJSON(w, http.StatusOK, httpx.NewPaged(items, page, limit, total))
 }
 
-// Variants: GET /api/admin/inventory/variants?q=&low=&page=&limit= (11.7 item 1).
+// Variants: GET /api/admin/inventory/variants?q=&low=&expiring=&page=&limit= (11.7 item 1, 11.10 item 9).
 func (h *Handlers) Variants(w http.ResponseWriter, r *http.Request) {
 	page, limit, ok := httpx.Page(w, r)
 	if !ok {
@@ -77,8 +77,13 @@ func (h *Handlers) Variants(w http.ResponseWriter, r *http.Request) {
 		invalid(w, r, "low", "invalid")
 		return
 	}
+	expiring := r.URL.Query().Get("expiring")
+	if expiring != "" && expiring != "0" && expiring != "1" {
+		invalid(w, r, "expiring", "invalid")
+		return
+	}
 	st, _ := httpx.StaffFrom(r.Context())
-	items, total, err := Variants(r.Context(), h.db, st, q, low == "1", page, limit)
+	items, total, err := Variants(r.Context(), h.db, st, q, low == "1", expiring == "1", page, limit)
 	list(h, w, r, page, limit, items, total, err)
 }
 
