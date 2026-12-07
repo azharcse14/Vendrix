@@ -73,6 +73,7 @@ http://:$web {
   # BFF er 303 er Location e token (10.13 item 7), session shesh hole login er next param e
   header /_/confirm/* Location "/confirm/SECRETTOKEN"
   header /_/orders/* Location "/login?next=%2Forder%2FSECRETTOKEN"
+  header /_/review/* Location "/order/SECRETTOKEN/review"
   respond "web real={header.X-Real-IP} client={header.X-Client-IP} auth={header.X-Internal-Auth};"
 }
 http://:$api {
@@ -169,18 +170,19 @@ for p in "/order/$secret" "/order/$secret/done" "/en/order/$secret" "/en/order/$
 done
 req "$shop" "/_/orders/$secret/cancel?lang=en" -X POST >/dev/null
 req "$shop" "/_/confirm/$secret" -X POST >/dev/null
+req "$shop" "/_/review/$secret?lang=en" -X POST >/dev/null
 req "www.$shop" "/confirm/$secret" >/dev/null
-for p in "/api/orders/$secret" "/api/orders/$secret/cancel" "/api/confirm/$secret"; do req "$apid" "$p" >/dev/null; done
+for p in "/api/orders/$secret" "/api/orders/$secret/cancel" "/api/orders/$secret/reviews" "/api/confirm/$secret"; do req "$apid" "$p" >/dev/null; done
 # upstream bondho: error log o uri dey
 kill "$upstream"; wait "$upstream" 2>/dev/null || true
 has "shop: upstream down e 502" "$(req "$shop" "/down-shop?$q")" " 502"
 has "api: upstream down e 502" "$(req "$apid" "/down-api?$q")" " 502"
 has "api: preview upstream down e 502" "$(req "$apid" "/api/settings/preview?$q" "${cookie[@]}")" " 502"
 has "shop: preview upstream down e 502" "$(req "$shop" "/_/preview?$q" "${cookie[@]}")" " 502"
-for p in "/order/$secret" "/en/confirm/$secret" "/_/orders/$secret/cancel" "/_/confirm/$secret"; do
+for p in "/order/$secret" "/en/confirm/$secret" "/_/orders/$secret/cancel" "/_/confirm/$secret" "/_/review/$secret"; do
   has "shop: token path down e 502 (${p%%$secret*})" "$(req "$shop" "$p")" " 502"
 done
-for p in "/api/orders/$secret/cancel" "/api/confirm/$secret" "/api/admin/orders/12"; do
+for p in "/api/orders/$secret/cancel" "/api/orders/$secret/reviews" "/api/confirm/$secret" "/api/admin/orders/12"; do
   has "api: path down e 502 (${p%%$secret*})" "$(req "$apid" "$p")" " 502"
 done
 kill "$proxy"; wait "$proxy" 2>/dev/null || true # log flush
@@ -195,11 +197,11 @@ has "access log: preview request ache" "$access" '/_/preview?keep=KEPT'
 has "error log: preview er 502 ache" "$errors" '/api/settings/preview?keep=KEPT'
 for want in '/order/REDACTED"' '/order/REDACTED/done"' '/en/order/REDACTED"' '/en/order/REDACTED/done?keep=KEPT' \
   '/order/REDACTED/review' '/confirm/REDACTED"' '/en/confirm/REDACTED' '/invoice/REDACTED' '//order//REDACTED' \
-  '/login?keep=NEXT' '/account/orders?keep=ACC' '/_/orders/REDACTED/cancel?lang=en' '/_/confirm/REDACTED'; do
+  '/login?keep=NEXT' '/account/orders?keep=ACC' '/_/orders/REDACTED/cancel?lang=en' '/_/confirm/REDACTED' '/_/review/REDACTED?lang=en'; do
   has "access log: $want" "$access" "$want"
 done
 for want in '/order/REDACTED"' '/en/confirm/REDACTED' '/_/orders/REDACTED/cancel' '/_/confirm/REDACTED' \
-  '/api/orders/REDACTED/cancel' '/api/confirm/REDACTED' '/api/admin/orders/12'; do
+  '/api/orders/REDACTED/cancel' '/_/review/REDACTED"' '/api/orders/REDACTED/reviews' '/api/confirm/REDACTED' '/api/admin/orders/12'; do
   has "error log: $want" "$errors" "$want"
 done
 if leak=$(grep -E "$secret|$phone" <<<"$log"); then bad "log e token/q nai" "$(head -n 3 <<<"$leak" | cut -c1-300)"; else ok "log e token/q nai"; fi

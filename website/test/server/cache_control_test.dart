@@ -78,7 +78,15 @@ void main() {
 
     test('token page (10.1): cookie chhara-o private, no-store, page er nijer header bodle', () async {
       const tok = 'QWERTYUIOPASDFGHJKLZXCVBNM';
-      for (final p in ['/order/$tok', '/order/$tok/done', '/en/order/$tok', '/confirm/$tok', '/en/confirm/$tok']) {
+      for (final p in [
+        '/order/$tok',
+        '/order/$tok/done',
+        '/order/$tok/review',
+        '/en/order/$tok/review',
+        '/en/order/$tok',
+        '/confirm/$tok',
+        '/en/confirm/$tok',
+      ]) {
         expect(await run(p), 'private, no-store', reason: p);
         final res = Response.ok('', headers: {'cache-control': 'public, max-age=60'});
         expect(await run(p, response: res), 'private, no-store', reason: p);

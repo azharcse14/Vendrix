@@ -50,6 +50,7 @@ void main() {
   };
   var status = 'pending';
   var canCancel = true;
+  var canReview = false;
   var orders = <Map<String, dynamic>>[];
   late List<http.Request> seen;
   final api = MockClient((r) async {
@@ -68,7 +69,7 @@ void main() {
         'delivery_charge': 6000,
         'delivery_deadline': '2026-11-21T04:00:00Z',
         'can_cancel': canCancel,
-        'can_review': false,
+        'can_review': canReview,
         'history': [
           {'status': 'pending', 'at': '2026-11-16T04:00:00Z'},
           {'status': 'confirmed', 'at': '2026-11-16T05:00:00Z'},
@@ -115,6 +116,7 @@ void main() {
   setUp(() {
     status = 'pending';
     canCancel = true;
+    canReview = false;
     orders = [
       {
         'order_number': 'VX-100002',
@@ -194,6 +196,16 @@ void main() {
       final (_, _, doc) = await page('/en/order/$tok');
       expect(doc.querySelector('form[action="/_/orders/$tok/cancel?lang=en"]'), isNotNull);
       expect(doc.body!.text, contains('Red rice'));
+    });
+
+    test('can_review hole review page er link (/en shoho), na hole na (10.14 item 2)', () async {
+      var (_, _, doc) = await page('/order/$tok');
+      expect(doc.querySelector('a[href="/order/$tok/review"]'), isNull);
+      canReview = true;
+      (_, _, doc) = await page('/order/$tok');
+      expect(doc.querySelector('a[href="/order/$tok/review"]')!.text, t.t('review.title'));
+      (_, _, doc) = await page('/en/order/$tok');
+      expect(doc.querySelector('a[href="/en/order/$tok/review"]'), isNotNull);
     });
 
     test('can_cancel false: cancel form na; cancelled e lekha', () async {
