@@ -30,6 +30,11 @@ func (h *Handlers) AdminRoutes(mux *http.ServeMux, staff httpx.Middleware) {
 	mux.Handle("GET /api/admin/refunds", admin(h.refunds))
 	mux.Handle("GET /api/admin/payments", admin(h.payments))
 	mux.Handle("PATCH /api/admin/payments/{id}/settlement", admin(h.settle))
+	mux.Handle("GET /api/admin/cod-settlements/unsettled", admin(h.unsettled))
+	mux.Handle("GET /api/admin/cod-settlements", admin(h.settlements))
+	mux.Handle("POST /api/admin/cod-settlements", admin(h.createSettlement))
+	mux.Handle("GET /api/admin/cod-settlements/{id}", admin(h.getSettlement))
+	mux.Handle("PATCH /api/admin/cod-settlements/{id}", admin(h.updateSettlement))
 }
 
 // cleanText: trim kora lekha min–max rune. NUL Postgres TEXT e 500 dey, tai age atkano.
@@ -258,7 +263,11 @@ func (h *Handlers) settle(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handlers) adminError(w http.ResponseWriter, r *http.Request, err error) {
 	var field order.FieldError
+	var settled settledError
 	switch {
+	case errors.As(err, &settled):
+		httpx.WriteError(w, r, http.StatusConflict, httpx.ErrorBody{Code: "invalid_transition",
+			Details: map[string]any{"shipment_id": settled.shipmentID}})
 	case errors.As(err, &field):
 		invalid(w, r, string(field))
 	case errors.Is(err, order.ErrNotFound):

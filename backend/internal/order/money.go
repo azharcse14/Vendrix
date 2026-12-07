@@ -18,6 +18,9 @@ type Querier interface {
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
+// ValidCarrier: shipments ar cod_settlements er carrier (11.7 item 5).
+func ValidCarrier(c string) bool { return slices.Contains(carriers, c) }
+
 // refundLeft: order er aro koto ferot deoya jay = duplicate chhara succeeded payment + delivered cod_amount −
 // refund (failed bad); duplicate payment ar tar refund ei hishab er baire. Caller order lock dhore ache.
 func refundLeft(ctx context.Context, tx *sql.Tx, shopID, orderID int64) (int64, error) {
@@ -167,7 +170,7 @@ func FinishRefund(ctx context.Context, tx *sql.Tx, shopID, refundID int64, statu
 
 // RefundRows (GET /refunds, order detail): pending age (purono theke), baki notun age. 0/"" = filter ba limit na.
 func RefundRows(ctx context.Context, q Querier, shopID, orderID, id int64, status string, limit, offset int) ([]json.RawMessage, int64, error) {
-	return jsonRows(q.QueryContext(ctx, `SELECT jsonb_build_object('id', r.id, 'order_id', r.order_id, 'order_number', o.order_number,
+	return JSONRows(q.QueryContext(ctx, `SELECT jsonb_build_object('id', r.id, 'order_id', r.order_id, 'order_number', o.order_number,
 			'fulfillment_id', r.fulfillment_id, 'payment_id', r.payment_id, 'amount', r.amount, 'method', r.method, 'kind', r.kind,
 			'status', r.status, 'reason', r.reason, 'provider_ref', r.provider_ref, 'created_at', r.created_at), count(*) OVER ()
 		FROM refunds r JOIN orders o ON o.shop_id = r.shop_id AND o.id = r.order_id
@@ -178,7 +181,7 @@ func RefundRows(ctx context.Context, q Querier, shopID, orderID, id int64, statu
 
 // PaymentRows (GET /payments: succeeded; order detail: oi order er shob attempt), notun age. raw, val_id na.
 func PaymentRows(ctx context.Context, q Querier, shopID, orderID int64, status string, unsettled bool, limit, offset int) ([]json.RawMessage, int64, error) {
-	return jsonRows(q.QueryContext(ctx, `SELECT jsonb_build_object('id', p.id, 'order_id', p.order_id, 'order_number', o.order_number,
+	return JSONRows(q.QueryContext(ctx, `SELECT jsonb_build_object('id', p.id, 'order_id', p.order_id, 'order_number', o.order_number,
 			'tran_id', p.tran_id, 'bank_tran_id', p.bank_tran_id, 'status', p.status, 'amount', p.amount, 'store_amount', p.store_amount,
 			'risk_level', p.risk_level, 'created_at', p.created_at, 'settled_at', p.settled_at, 'settlement_ref', p.settlement_ref),
 			count(*) OVER ()
@@ -188,8 +191,8 @@ func PaymentRows(ctx context.Context, q Querier, shopID, orderID int64, status s
 		ORDER BY p.id DESC LIMIT NULLIF($5::int, 0) OFFSET $6`, shopID, orderID, status, unsettled, limit, offset))
 }
 
-// jsonRows: (jsonb, count(*) OVER ()) er list; items khali holeo [] (null na).
-func jsonRows(r *sql.Rows, err error) ([]json.RawMessage, int64, error) {
+// JSONRows: (jsonb, count(*) OVER ()) er list; items khali holeo [] (null na).
+func JSONRows(r *sql.Rows, err error) ([]json.RawMessage, int64, error) {
 	if err != nil {
 		return nil, 0, err
 	}

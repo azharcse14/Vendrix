@@ -1,6 +1,6 @@
-# Payment: SSLCommerz
+# Payment: SSLCommerz, refund, COD settlement
 
-Design: 8.9, 12.2, 13.5 · Milestone: M10 · Code: `backend/internal/payment`
+Design: 7.7, 8.8, 8.9, 11.10, 12.2, 13.5 · Milestone: M10, M11 · Code: `backend/internal/payment`
 
 ## Ki kore
 
@@ -53,6 +53,13 @@ Refund ar settlement (`admin.go`; shudhu owner/admin, `no-store`, shop session t
 5. `GET /api/admin/orders/{id}` (`order.moneyDetail`): shop staff `payment_risk`, `shipments`; owner/admin `payments`, `refunds`; vendor role kichu na.
 6. Audit: `refund.create`, `refund.update`, `payment.settlement` (karon ba phone na).
 
+COD settlement (`cod.go`; shudhu owner/admin; 11.10 item 1): courier ba rider er jama dewa taka shipment dhore mela.
+
+1. `GET /api/admin/cod-settlements/unsettled?carrier=&page=`: kono settlement e na thaka `delivered` (`cod_amount > 0`) ar `returned` parcel.
+2. `POST /api/admin/cod-settlements {carrier, reference?, received_at, note?, amount, fee, items: [{shipment_id, collected, fee}]}` → `201`. Server mele: `fee` = item fee er jog, `amount` = `collected` er jog − `fee`, `amount ≥ 0`; item 1–200, ek shipment ekbar. Ek tx: shipment row `FOR UPDATE` (`id` kram), tarpor age settled kina; status mile na ba settled `409 invalid_transition` + `details {shipment_id}`, onno carrier `400 fields.items`, onno shop `404`. `returned` e `collected` 0; `delivered` e `cod_amount` er beshi na, kom hole `note`.
+3. `GET /api/admin/cod-settlements?carrier=&page=` (notun age), `GET .../{id}` (`note`, `items`). `short` = `delivered` e `cod_amount − collected`.
+4. `PATCH .../{id}`: header ar item er taka puro notun kore; shipment gulo ager-i (`400 fields.items`), carrier bodol, delete nai. Audit `cod_settlement.create`, `cod_settlement.update` (before/after taka; `reference`, `note` na). `orders.payment_status` bodlay na.
+
 Gateway client:
 
 1. `LoadCredential`: `shop.Credential` (`sslcommerz` row decrypt) → `shop.ParseSSLCommerz`; `APP_ENV=production` e `sandbox: true` hole error.
@@ -81,6 +88,7 @@ Ei kram e poro:
 | `backend/internal/order/payable.go` → `canPay`, `LockPayable` | Payable kina (view er `can_pay` o) |
 | `backend/internal/order/payable.go` → `PaymentReceived`, `PaymentOutcome` | Taka ashle order: paid, confirm, late/duplicate refund, `sms.paid` |
 | `backend/internal/payment/admin.go` → `AdminRoutes`, `createRefund`, `finishRefund`, `refunds`, `payments`, `settle`, `pastDate`, `logAudit`, `adminError` | Admin er refund ar settlement route |
+| `backend/internal/payment/cod.go` → `createSettlement`, `updateSettlement`, `codBody.check`, `lockShipments`, `checkTaka`, `settlementRows`, `unsettledRows`, `codList`; `order/money.go` → `ValidCarrier`, `JSONRows` | COD settlement |
 | `backend/internal/order/money.go` → `CreateRefund`, `FinishRefund`, `refundLeft`, `addRefund`, `RefundRows`, `PaymentRows`, `moneyDetail` | Refund er shima, `payment_status`, list, order detail |
 | `backend/internal/payment/gateway.go` → `LoadCredential` | Shop er credential, production e sandbox na |
 | `gateway.go` → `Client`, `NewClient`, `Session`, `Validate`, `Query`, `call` | Gateway call |
@@ -120,10 +128,11 @@ Ei kram e poro:
 | IPN × `/pay` × auto-cancel ekshathe deadlock na (14.2 test 30) | `lockPayment`, `LockPayable`, `CancelUnpaid` | `TestPaymentPayIPNRaceIntegration` |
 | Refund: shima, method, `pending` theke ekbar (parallel o), `provider_ref`, `payment_status`, duplicate, `sms.refund`, audit, role, shop, order detail (7.7, 8.8 v1.66) | `CreateRefund`, `FinishRefund`, `moneyDetail` | `TestRefundRecordIntegration`, `TestRefundSMSLength`, `TestAdminRouteRoles`, `TestAdminWriteAuditIntegration` |
 | Settlement: shudhu `succeeded`, tarikh bhobishyote na, ager man audit e (7.7) | `settle` | `TestSettlementIntegration` |
+| COD settlement: jog mile, duibar/parallel `409`, onno carrier/shop, returned e shudhu fee, kom hole note, edit e ekoi shipment, audit, role (11.10 item 1) | `createSettlement`, `updateSettlement` | `TestCODSettlementIntegration`, `TestAdminRouteRoles`, `TestAdminWriteAuditIntegration` |
 
 ## Data
 
-`shop_credentials` (`sslcommerz`); `payments` (`tran_id`, `amount`, `status`, `reconcile_after`); `orders` (`status`, `payment_status`); `refunds` (`late_payment`, `duplicate`); `jobs`. Notun migration nai.
+`shop_credentials` (`sslcommerz`); `payments` (`tran_id`, `amount`, `status`, `reconcile_after`); `orders` (`status`, `payment_status`); `refunds`; `cod_settlements`, `cod_settlement_items` (`shipment_id UNIQUE`), `shipments` (pora ar lock); `jobs`. Notun migration nai.
 
 ## Bhul hole ki hoy
 
