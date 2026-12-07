@@ -23,6 +23,7 @@ import (
 	"vendrix/backend/internal/alert/alerttest"
 	"vendrix/backend/internal/auth"
 	"vendrix/backend/internal/cart"
+	"vendrix/backend/internal/complaint"
 	"vendrix/backend/internal/coupon"
 	customeradmin "vendrix/backend/internal/customer"
 	"vendrix/backend/internal/dbtest"
@@ -139,11 +140,12 @@ func newCheckout(t *testing.T) *checkoutFx {
 	oh.MeRoutes(mux, func(h http.Handler) http.Handler { return public(login(h)) })
 	// admin (M7a): staff context test e request e (httpx.WithStaff); RequireRole handler e
 	oh.AdminRoutes(mux, func(h http.Handler) http.Handler { return h })
-	// zone, coupon, customer admin (TestAdminShopIsolationIntegration)
+	// zone, coupon, customer, complaint admin (TestAdminShopIsolationIntegration)
 	noMW := func(h http.Handler) http.Handler { return h }
 	shipping.NewHandlers(f.d, log).AdminRoutes(mux, noMW)
 	coupon.NewHandlers(f.d, log).AdminRoutes(mux, noMW)
 	customeradmin.NewHandlers(f.d, log).AdminRoutes(mux, noMW)
+	complaint.NewHandlers(f.d, log, ts).AdminRoutes(mux, noMW)
 	// login (14.2 test 11: guest order → OTP login → /api/me/orders)
 	ah := auth.NewHandlers(f.d, log, otpSecret, ts, func(ctx context.Context, tx *sql.Tx, shopID, userID int64, key, locale string) (any, error) {
 		return cart.Merge(ctx, tx, shopID, userID, key, locale)

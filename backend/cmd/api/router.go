@@ -13,6 +13,7 @@ import (
 	"vendrix/backend/internal/auth"
 	"vendrix/backend/internal/cart"
 	"vendrix/backend/internal/catalog"
+	"vendrix/backend/internal/complaint"
 	"vendrix/backend/internal/config"
 	"vendrix/backend/internal/coupon"
 	customeradmin "vendrix/backend/internal/customer"
@@ -104,6 +105,10 @@ func newHandler(cfg config.Config, log *slog.Logger, d *sql.DB, health pinger) (
 	cuh.AddressRoutes(mux, func(h http.Handler) http.Handler { return public(customer(h)) })
 	review.NewHandlers(d, log).Routes(mux, public) // optCustomer na: Authorization pora hoy na (8.14 item 6)
 	review.NewHandlers(d, log).AdminRoutes(mux, staff)
+	cph := complaint.NewHandlers(d, log, ts)
+	cph.IPLimit.SetClock(limitClock)
+	cph.Routes(mux, public)
+	cph.AdminRoutes(mux, staff)
 	// cart (7.4, 8.4 item 2): Bearer thakle account cart (bhul/expire 401), na hole X-Cart-Key er guest cart
 	optCustomer := httpx.OptionalCustomer(log, auth.LookupSession(d))
 	ch := cart.NewHandlers(d, log)

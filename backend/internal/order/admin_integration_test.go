@@ -468,6 +468,13 @@ func TestAdminShopIsolationIntegration(t *testing.T) {
 	if n := f.count(`SELECT count(*) FROM delivery_zones WHERE charge = 1`) + f.count(`SELECT count(*) FROM coupons WHERE NOT is_active`); n != 0 {
 		t.Errorf("b bodleche %d", n)
 	}
+	// complaint (M11 step 7)
+	cm := s(f.id(`INSERT INTO complaints (shop_id, name, phone, message) VALUES ($1, 'C', $2, 'm') RETURNING id`, f.shop, userPhone))
+	wantErr(t, "complaint", f.adm(ob, "PATCH", "/api/admin/complaints/"+cm, map[string]string{"status": "in_progress"}),
+		http.StatusNotFound, "not_found")
+	if l := f.admJSON(ob, "GET", "/api/admin/complaints", nil, http.StatusOK); l["total"].(json.Number).String() != "0" {
+		t.Errorf("b er complaints: %v", l)
+	}
 	if n := f.count(`SELECT count(*) FROM order_notes`) + f.count(`SELECT count(*) FROM audit_logs`); n != 0 {
 		t.Errorf("note/audit %d", n)
 	}

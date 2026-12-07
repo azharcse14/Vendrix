@@ -40,6 +40,7 @@ Notun feature: [_template.md](_template.md) copy, tarpor ei index ar niche-r cod
 | Address book (customer) | [address.md](address.md) | 7.3, 11.10 | M11 | cholche (API; website page ar checkout e saved address baki) |
 | Admin app (Flutter web): login, TOTP, setup, router guard, role, theme, bhasha, build | [admin-app.md](admin-app.md) | 11.1–11.3, 11.7, 9.7, 9.8, 13.3 | M7b | cholche (login, setup, dashboard, order, packing, shipment, product, category, inventory, staff, coupon, zone, customer, audit; Safari proman baki) |
 | Review: create ar 30 din e edit, product er rating, list, moderation | [review.md](review.md) | 7.2, 7.5, 7.7, 7.8, 8.14, 11.9 | M9 | cholche (backend API; SMS, website, admin screen baki) |
+| Complaint: public form, admin status | [complaint.md](complaint.md) | 7.2, 7.7, 7.8, 11.10, 12.1 | M11 | cholche (API; website page ar admin screen baki) |
 | Payment: SSLCommerz gateway client ar credential | [payment.md](payment.md) | 8.9, 12.2, 13.5 | M10 | cholche (client; payment row, route, job baki) |
 | Doc er pahara (docsync) | [doc-sync.md](doc-sync.md) | 4.7, 14.2 test 28 | M0 | chalu |
 
@@ -70,6 +71,7 @@ Notun feature: [_template.md](_template.md) copy, tarpor ei index ar niche-r cod
 | `backend/internal/inventory` | Admin stock: variant khoja, batch, adjust (wastage), movement, FIFO `Allocate`, `inventory.expire` job | [inventory.md](inventory.md) |
 | `backend/internal/order` | Status er state machine (pure) ar DB transition/cancel, checkout quote ar order create, risk flag/OTP, COD confirm, order view/track/me, order job, admin order (list/detail/transition/note), pack/undo/edit/shipment/return, pick list, print link, admin dashboard | [order-status.md](order-status.md), [checkout.md](checkout.md), [fulfillment.md](fulfillment.md), [print.md](print.md), [admin-api.md](admin-api.md) |
 | `backend/internal/review` | Review create/edit, public ar token list, admin hide/unhide, `products.rating_sum/review_count` | [review.md](review.md) |
+| `backend/internal/complaint` | Public complaint form (`POST /api/complaints`), admin list ar status | [complaint.md](complaint.md) |
 | `backend/internal/payment` | SSLCommerz client (session, validation, query), amount, credential pora | [payment.md](payment.md) |
 | `backend/internal/phone` | Phone normalize | [phone.md](phone.md) |
 | `backend/internal/docsync` | Doc er test | [doc-sync.md](doc-sync.md) |

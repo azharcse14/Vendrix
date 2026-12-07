@@ -513,6 +513,8 @@ var adminRoutes = map[string]routeRoles{
 	"PATCH /api/admin/coupons/{id}":        {roles: shopAdmin},
 	"GET /api/admin/reviews":               {roles: shopAdmin},
 	"PATCH /api/admin/reviews/{id}":        {roles: shopAdmin},
+	"GET /api/admin/complaints":            {roles: shopAdmin},
+	"PATCH /api/admin/complaints/{id}":     {roles: shopAdmin},
 	"GET /api/admin/customers":             {roles: shopAdmin},
 	"GET /api/admin/customers/{id}":        {roles: shopAdmin},
 	"GET /api/admin/blocked-phones":        {roles: shopAdmin},
