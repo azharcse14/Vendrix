@@ -53,6 +53,7 @@ class ProductPage extends AsyncStatelessComponent {
     final images = [for (final im in product.images) ?site.images.url(im.storageKey, 1280)];
     final cert = _certificate(site, product);
     final trust = shopTrust(site);
+    final info = _info(site, product);
     return div(classes: 'px-4 py-4', [
       SeoHead(
         title: seo['title'] is String && (seo['title'] as String).isNotEmpty ? seo['title'] as String : product.name,
@@ -84,6 +85,10 @@ class ProductPage extends AsyncStatelessComponent {
                 const Icon(Icons.certified, classes: 'size-4 shrink-0'),
                 .text(site.t('product.certified', {'name': cert})),
               ]),
+            ]),
+          if (info.isNotEmpty)
+            ul(id: 'product-info', classes: 'space-y-1 text-sm text-muted', [
+              for (final line in info) li([.text(line)]),
             ]),
           if (selected == null)
             p(classes: 'text-lg text-muted', [.text(site.t('product.out_of_stock'))])
@@ -211,6 +216,21 @@ String? _certificate(Site site, Product product) {
     _ => '',
   };
   return name.trim().isEmpty ? null : name.trim();
+}
+
+/// Utpadoner jayga ar BFSA number (12.1, 10.16 item 8). `origin` `{bn,en}` ba purono lekha.
+List<String> _info(Site site, Product product) {
+  String text(Object? v) => switch (v) {
+    final String s => s.trim(),
+    final Map<String, dynamic> m => LocalizedText.fromJson(m).of(site.locale).trim(),
+    _ => '',
+  };
+  final origin = text(product.attributes['origin']);
+  final bfsa = text(product.attributes['bfsa_number']);
+  return [
+    if (origin.isNotEmpty) site.t('product.origin', {'place': origin}),
+    if (bfsa.isNotEmpty) site.t('product.bfsa', {'number': bfsa}),
+  ];
 }
 
 // Add e ashte pare emon code; lekha server e, client shudhu dekhay.

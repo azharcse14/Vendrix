@@ -244,6 +244,7 @@ void main() {
       await tester.ensureVisible(
         find.byKey(const Key('upload.cert_doc.remove')),
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('upload.cert_doc.remove')));
       await tester.pumpAndSettle();
       expect((await save())['attributes'], {

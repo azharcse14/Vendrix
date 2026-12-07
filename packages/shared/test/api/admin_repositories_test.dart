@@ -446,6 +446,7 @@ void main() {
       'description': <String, Object>{},
       'unit': 'piece',
       'variable_weight': false,
+      'attributes': <String, Object>{},
       'search_keywords': '',
       'is_active': true,
     };

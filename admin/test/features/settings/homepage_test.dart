@@ -45,6 +45,7 @@ Map<String, Object?> _product(int id, String slug) => {
   'unit': 'kg',
   'variable_weight': false,
   'search_keywords': '',
+  'attributes': <String, Object>{},
   'is_active': true,
   'variants': <Object?>[],
   'images': <Object?>[],

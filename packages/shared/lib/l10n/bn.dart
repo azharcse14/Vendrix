@@ -84,6 +84,8 @@ const bn = {
   'product.out_of_stock': 'স্টকে নেই',
   'product.per_kg': '/ কেজি',
   'product.discount': '{percent}% ছাড়',
+  'product.origin': 'উৎপাদনের জায়গা: {place}',
+  'product.bfsa': 'BFSA নম্বর: {number}',
   'product.certified': 'সনদ: {name}',
   'product.no_image': 'ছবি নেই',
   'product.choose': 'ধরন বেছে নিন',

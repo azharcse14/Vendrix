@@ -654,6 +654,9 @@ void main() {
           isEmpty,
         ],
       );
+      expect(p.attributes, {
+        'origin': 'Dinajpur',
+      }); // PATCH e hubohu ferot (11.10)
     });
 
     test('AdminProduct detail: variant (taka int poisha, options), chobi', () {

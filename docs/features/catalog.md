@@ -19,6 +19,8 @@ Website/app shop er category tree, product list (filter, sort, paging, search) a
 9. Variant (`CreateVariant`, `UpdateVariant`): `variantInput.check` (`sku`, `price` poisha ≥ 0, `options` er lekha); `stock` field nai (ochena field `400`; stock M7 er batch/adjust e, 8.12). `createVariant` `shop_id` ar `vendor_id` product theke ney (Rule 13).
 10. DB error `writeErr` e (shudhu `categories_`, `products_`, `product_variants_` constraint; baki jemon audit er staff FK `500`): unique `sku` → `409 sku_taken`, unique `slug` → `409 slug_taken`; FK/CHECK → `400 validation_failed` (`constraintField` field dey); nai → `404`.
 
+`products.attributes` (6.7) er `origin`, `bfsa_number`, `certification` server e shudhu "JSON object" check hoy (11.10 item 11); admin form e likhe ([admin-app.md](admin-app.md)), website escape kore dekhay ([website-pages.md](website-pages.md)). `PATCH` e `attributes` dile puro object bodlay.
+
 ## Code er map
 
 Ei kram e poro:

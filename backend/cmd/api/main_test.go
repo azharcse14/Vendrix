@@ -422,6 +422,12 @@ func TestSessionRouteKind(t *testing.T) {
 		{"guest me/orders", "GET", "/api/me/orders", "", "", 401, "unauthenticated"},
 		{"staff cookie me/orders e", "GET", "/api/me/orders", "", "staff-token", 401, "unauthenticated"},
 		{"customer me/orders", "GET", "/api/me/orders", "cust-token", "", 200, ""},
+		{"guest addresses", "GET", "/api/me/addresses", "", "", 401, "unauthenticated"},
+		{"staff cookie addresses e", "GET", "/api/me/addresses", "", "staff-token", 401, "unauthenticated"},
+		{"staff token Bearer addresses e", "POST", "/api/me/addresses", "staff-token", "", 401, "unauthenticated"},
+		{"guest address delete", "DELETE", "/api/me/addresses/1", "", "", 401, "unauthenticated"},
+		{"customer addresses", "GET", "/api/me/addresses", "cust-token", "", 200, ""},
+		{"customer address bodol (nai)", "DELETE", "/api/me/addresses/1", "cust-token", "", 404, "not_found"},
 		{"setup_pending logout", "POST", "/api/admin/auth/logout", "", "setup-token", 204, ""},
 		{"logout er por", "POST", "/api/admin/auth/totp/setup", "", "setup-token", 401, "unauthenticated"},
 	} {

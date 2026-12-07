@@ -170,7 +170,7 @@ GoRouter buildRouter(AuthBloc auth) => GoRouter(
         GoRoute(
           path: '/products/new',
           builder: (_, _) => BlocProvider(
-            create: (_) => ProductFormCubit(getIt())..load(),
+            create: (_) => ProductFormCubit(getIt(), getIt())..load(),
             child: const ProductFormPage(),
           ),
         ),
@@ -181,7 +181,8 @@ GoRouter buildRouter(AuthBloc auth) => GoRouter(
               state.pathParameters['id'],
             ), // new → :id e notun cubit
             create: (_) =>
-                ProductFormCubit(getIt(), id: _id(state, 'id'))..load(),
+                ProductFormCubit(getIt(), getIt(), id: _id(state, 'id'))
+                  ..load(),
             child: const ProductFormPage(),
           ),
         ),

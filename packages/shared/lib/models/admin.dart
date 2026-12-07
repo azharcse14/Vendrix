@@ -776,8 +776,8 @@ class AdminCategory {
       isActive = field(j, 'is_active');
 }
 
-/// Admin product (`to_jsonb` row, 6.7): list e [variants]/[images] khali, detail e shob. SEO ar `attributes` ekhon
-/// form e na (PATCH e na pathale bodlay na).
+/// Admin product (`to_jsonb` row, 6.7): list e [variants]/[images] khali, detail e shob. SEO ekhon form e na (PATCH e
+/// na pathale bodlay na).
 class AdminProduct {
   /// Id, vendor.
   final int id, vendorId;
@@ -800,6 +800,9 @@ class AdminProduct {
   /// Chobi (sort_order kram).
   final List<AdminImage> images;
 
+  /// `products.attributes` hubohu; PATCH e puro object bodlay, tai baki key shoho pathate hoy.
+  final Map<String, dynamic> attributes;
+
   /// JSON theke.
   AdminProduct.fromJson(Map<String, dynamic> j)
     : id = field(j, 'id'),
@@ -812,6 +815,7 @@ class AdminProduct {
       variableWeight = field(j, 'variable_weight'),
       searchKeywords = field(j, 'search_keywords'),
       isActive = field(j, 'is_active'),
+      attributes = _obj(j, 'attributes'),
       variants = objects(j, 'variants', AdminVariant.fromJson),
       images = objects(j, 'images', AdminImage.fromJson);
 }

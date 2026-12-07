@@ -34,8 +34,13 @@ final class ProductFormReady extends ProductFormState {
 /// abar load (variant/chobi er kram server er).
 class ProductFormCubit extends Cubit<ProductFormState> with SafeEmit {
   final AdminCatalogRepository repo;
+  final AdminUploadRepository uploads;
   int? id;
-  ProductFormCubit(this.repo, {this.id}) : super(ProductFormLoading());
+  ProductFormCubit(this.repo, this.uploads, {this.id})
+    : super(ProductFormLoading());
+
+  /// Certificate er chobi → `storage_key`; save na kora porjonto product e boshe na (11.10 item 11).
+  Future<String> upload(PickedFile f) => uploads.upload(f.bytes, f.name);
 
   Future<void> load() async {
     try {

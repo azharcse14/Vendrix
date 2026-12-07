@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import '../../../core/browser.dart';
 import '../../../core/l10n/locale_cubit.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/error_retry.dart';
+import '../../../core/widgets/image_field.dart';
 import '../bloc/product_form_cubit.dart';
 import '../widgets/variant_dialog.dart';
 
@@ -15,7 +18,54 @@ const units = ['piece', 'kg', 'gram', 'litre', 'ml', 'dozen', 'pack'];
 
 final _slug = RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$');
 
-/// `/products/new`, `/products/:id`: product form, save er por variant ar chobi. SEO/attributes ekhon na (M7b.md).
+/// `attributes` er value → bhasha onujayi lekha; purono data te shudhu string (bn dhora).
+Map<String, String> _texts(Object? v) => switch (v) {
+  final String s => {'bn': s},
+  final Map<String, dynamic> m => LocalizedText.fromJson(m).values,
+  _ => const {},
+};
+
+/// [current] er upor form er origin, BFSA, certificate boshay (11.10 item 11). Je field bodlay ni tar value hubohu
+/// thake (baki key o); khali korle key jay.
+Map<String, dynamic> mergeAttributes(
+  Map<String, dynamic> current, {
+  required String originBn,
+  required String originEn,
+  required String bfsa,
+  required String certName,
+  required String? certDoc,
+}) {
+  final out = {...current};
+  void set(Map<String, dynamic> m, String key, Object? value) =>
+      value == null ? m.remove(key) : m[key] = value;
+
+  final origin = _texts(current['origin']);
+  if (originBn != (origin['bn'] ?? '') || originEn != (origin['en'] ?? '')) {
+    set(
+      out,
+      'origin',
+      originBn.isEmpty && originEn.isEmpty
+          ? null
+          : {'bn': originBn, 'en': originEn},
+    );
+  }
+  if (bfsa != (current['bfsa_number'] ?? '')) {
+    set(out, 'bfsa_number', bfsa.isEmpty ? null : bfsa);
+  }
+  final cert = switch (current['certification']) {
+    final Map<String, dynamic> m => {...m},
+    _ => <String, dynamic>{},
+  };
+  final nameChanged = certName != (_texts(cert['name'])['bn'] ?? '');
+  if (nameChanged) set(cert, 'name', certName.isEmpty ? null : certName);
+  if (nameChanged || certDoc != cert['doc_key']) {
+    set(cert, 'doc_key', certDoc);
+    set(out, 'certification', cert.isEmpty ? null : cert);
+  }
+  return out;
+}
+
+/// `/products/new`, `/products/:id`: product form, save er por variant ar chobi. SEO ekhon na (M7b.md).
 class ProductFormPage extends StatelessWidget {
   const ProductFormPage({super.key});
 
@@ -71,10 +121,70 @@ class _ProductFormState extends State<_ProductForm> {
   late var _unit = p?.unit ?? 'piece';
   late var _variable = p?.variableWeight ?? false;
   late var _active = p?.isActive ?? true;
+  late final _attrs = p?.attributes ?? const <String, dynamic>{};
+  late final _originBn = TextEditingController(
+    text: _texts(_attrs['origin'])['bn'],
+  );
+  late final _originEn = TextEditingController(
+    text: _texts(_attrs['origin'])['en'],
+  );
+  late final _bfsa = TextEditingController(
+    text: _attrs['bfsa_number']?.toString(),
+  );
+  late final _certName = TextEditingController(
+    text: _texts(_cert?['name'])['bn'],
+  );
+  late String? _certDoc = _cert?['doc_key'] as String?;
+  var _uploading = false;
+  ApiError? _uploadError;
+
+  Map<String, dynamic>? get _cert => switch (_attrs['certification']) {
+    final Map<String, dynamic> m => m,
+    _ => null,
+  };
+
+  Future<void> _upload() async {
+    final c = context.read<ProductFormCubit>();
+    final f = await context.read<Browser>().pickFile();
+    if (f == null || !mounted) return;
+    setState(() {
+      _uploading = true;
+      _uploadError = null;
+    });
+    try {
+      final key = await c.upload(f);
+      if (mounted) setState(() => _certDoc = key);
+    } on ApiError catch (e) {
+      if (mounted) setState(() => _uploadError = e);
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  String? _uploadErrorText() {
+    final e = _uploadError;
+    if (e == null) return null;
+    // server `fields.file` e karon dey
+    final reason = e.status == 413 ? 'too_large' : e.fields['file'];
+    return reason == null
+        ? context.errorText(e)
+        : context.t('admin.field.$reason');
+  }
 
   @override
   void dispose() {
-    for (final c in [_nameBn, _nameEn, _slugC, _descBn, _descEn, _keywords]) {
+    for (final c in [
+      _nameBn,
+      _nameEn,
+      _slugC,
+      _descBn,
+      _descEn,
+      _keywords,
+      _originBn,
+      _originEn,
+      _bfsa,
+      _certName,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -85,6 +195,16 @@ class _ProductFormState extends State<_ProductForm> {
     final c = context.read<ProductFormCubit>();
     final router = GoRouter.maybeOf(context);
     final isNew = c.id == null;
+    // save er por state e notun product; initState er [p] na
+    final current = widget.s.product?.attributes ?? const <String, dynamic>{};
+    final attributes = mergeAttributes(
+      current,
+      originBn: _originBn.text.trim(),
+      originEn: _originEn.text.trim(),
+      bfsa: _bfsa.text.trim(),
+      certName: _certName.text.trim(),
+      certDoc: _certDoc,
+    );
     final ok = await c.save({
       'name': {'bn': _nameBn.text.trim(), 'en': _nameEn.text.trim()},
       'slug': _slugC.text.trim(),
@@ -94,6 +214,9 @@ class _ProductFormState extends State<_ProductForm> {
       'variable_weight': _variable,
       'search_keywords': _keywords.text.trim(),
       'is_active': _active,
+      // na bodlale pathay na (onno er bodol muche na jay)
+      if (jsonEncode(attributes) != jsonEncode(current))
+        'attributes': attributes,
     });
     if (ok && isNew) router?.go('/products/${c.id}');
   }
@@ -190,6 +313,18 @@ class _ProductFormState extends State<_ProductForm> {
                 : null,
           ),
           field('keywords', _keywords, 'admin.product.keywords'),
+          field('origin_bn', _originBn, 'admin.product.origin_bn'),
+          field('origin_en', _originEn, 'admin.product.origin_en'),
+          field('bfsa', _bfsa, 'admin.product.bfsa'),
+          field('cert_name', _certName, 'admin.product.cert_name'),
+          ImagePickField(
+            path: 'cert_doc',
+            label: context.t('admin.product.cert_doc'),
+            imageKey: _certDoc,
+            onUpload: widget.s.busy || _uploading ? null : _upload,
+            onRemove: _uploading ? null : () => setState(() => _certDoc = null),
+            error: _uploadErrorText(),
+          ),
           SwitchListTile(
             key: const Key('product.active'),
             contentPadding: EdgeInsets.zero,
@@ -202,7 +337,7 @@ class _ProductFormState extends State<_ProductForm> {
             alignment: AlignmentDirectional.centerStart,
             child: FilledButton(
               key: const Key('product.save'),
-              onPressed: widget.s.busy ? null : _save,
+              onPressed: widget.s.busy || _uploading ? null : _save,
               child: Text(context.t('admin.save')),
             ),
           ),

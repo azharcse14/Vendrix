@@ -86,6 +86,8 @@ const en = {
   'product.out_of_stock': 'Out of stock',
   'product.per_kg': '/ kg',
   'product.discount': '{percent}% off',
+  'product.origin': 'Origin: {place}',
+  'product.bfsa': 'BFSA number: {number}',
   'product.certified': 'Certified: {name}',
   'product.no_image': 'No image',
   'product.choose': 'Choose an option',
