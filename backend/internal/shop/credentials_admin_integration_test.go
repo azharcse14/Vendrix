@@ -89,7 +89,9 @@ func TestAdminCredentialIntegration(t *testing.T) {
 	}
 
 	// design er protiti provider DB CHECK e pass kore; list provider er kram e
-	for _, p := range []string{"sslcommerz", "bkash", "nagad", "steadfast", "pathao", "redx"} {
+	// 8.9 v1.66: sslcommerz er nijer shape
+	f.noContent(f.a, "PUT", base+"/sslcommerz", `{"store_id":"s","store_passwd":"`+marker+`","sandbox":true}`)
+	for _, p := range []string{"bkash", "nagad", "steadfast", "pathao", "redx"} {
 		f.noContent(f.a, "PUT", base+"/"+p, secret(p))
 	}
 	var names []string
@@ -126,6 +128,7 @@ func TestAdminCredentialIntegration(t *testing.T) {
 		"array": `[{"k":"` + marker + `"}]`, "JSON na": marker + "=1", "duita value": secret("a") + secret("b"), "kata": `{"api_key":"` + marker} {
 		fail(name, f.a, "PUT", base+"/sms", body, 400, `"secret":"invalid"`)
 	}
+	fail("sslcommerz sandbox chhara", f.a, "PUT", base+"/sslcommerz", `{"store_id":"s","store_passwd":"`+marker+`"}`, 400, `"secret":"invalid"`)
 	for _, role := range []string{"admin", "staff", "vendor_owner", "vendor_staff"} {
 		st := f.a
 		st.Role = role

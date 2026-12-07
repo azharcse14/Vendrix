@@ -67,6 +67,13 @@ func TestSetCredentialIntegration(t *testing.T) {
 		"JSON na":         {"sobujbazar", "sms", `token=x`, "JSON"},
 		"object na":       {"sobujbazar", "sms", `"x"`, "JSON"},
 		"khali":           {"sobujbazar", "sms", ``, "JSON"},
+		// 8.9 v1.66: sslcommerz er tin field, sandbox boolean (fail closed)
+		"store_id nai":     {"sobujbazar", "sslcommerz", `{"store_passwd":"p","sandbox":true}`, "store_id"},
+		"store_passwd nai": {"sobujbazar", "sslcommerz", `{"store_id":"s","sandbox":true}`, "store_passwd"},
+		"sandbox nai":      {"sobujbazar", "sslcommerz", `{"store_id":"s","store_passwd":"p"}`, "sandbox"},
+		"sandbox string":   {"sobujbazar", "sslcommerz", `{"store_id":"s","store_passwd":"p","sandbox":"true"}`, "sandbox"},
+		"sandbox null":     {"sobujbazar", "sslcommerz", `{"store_id":"s","store_passwd":"p","sandbox":null}`, "sandbox"},
+		"khali store_id":   {"sobujbazar", "sslcommerz", `{"store_id":" ","store_passwd":"p","sandbox":true}`, "store_id"},
 	}
 	for name, c := range cases {
 		err := SetCredential(ctx, d, testKey, c.slug, c.provider, []byte(c.secret))

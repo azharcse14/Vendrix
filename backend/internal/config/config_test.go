@@ -22,7 +22,8 @@ const totpKey = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
 // authEnv: serve er M4 secret (13.5).
 var authEnv = []string{"OTP_SECRET", secret, "TURNSTILE_SECRET", "0x4AAAAAAAreal-turnstile-secret", "TOTP_KEY", totpKey,
 	"RECOVERY_SECRET", secret, "CONFIRM_SECRET", secret, "PRINT_SECRET", secret, "PREVIEW_SECRET", secret, "CREDENTIALS_KEY", totpKey,
-	"R2_ACCOUNT_ID", "acc", "R2_BUCKET", "shop-media", "R2_ACCESS_KEY_ID", "KEYID", "R2_SECRET_ACCESS_KEY", "r2-secret"}
+	"R2_ACCOUNT_ID", "acc", "R2_BUCKET", "shop-media", "R2_ACCESS_KEY_ID", "KEYID", "R2_SECRET_ACCESS_KEY", "r2-secret",
+	"API_PUBLIC_URL", "https://api.tomarshop.com"}
 
 func TestLoadServe(t *testing.T) {
 	c, err := Load(env(append([]string{"APP_ENV", "production", "DATABASE_URL", "postgres://shop_app:x@127.0.0.1:5432/shop",
@@ -33,7 +34,7 @@ func TestLoadServe(t *testing.T) {
 	if c.Addr != "127.0.0.1:8080" || len(c.AdminOrigins) != 2 || c.AdminOrigins[1] != "https://admin2.tomarshop.com" {
 		t.Errorf("config: %+v", c)
 	}
-	if c.OTPSecret != secret || c.RecoverySecret != secret || c.ConfirmSecret != secret || c.PrintSecret != secret || c.PreviewSecret != secret || len(c.TOTPKey) != 32 || len(c.CredentialsKey) != 32 || c.TurnstileSecret == "" {
+	if c.OTPSecret != secret || c.RecoverySecret != secret || c.ConfirmSecret != secret || c.PrintSecret != secret || c.PreviewSecret != secret || len(c.TOTPKey) != 32 || len(c.CredentialsKey) != 32 || c.TurnstileSecret == "" || c.APIPublicURL != "https://api.tomarshop.com" {
 		t.Errorf("auth secret: %+v", c)
 	}
 	// local e http://localhost er admin cholbe, ADMIN_ORIGINS chhara-o
@@ -75,6 +76,9 @@ func TestLoadRejects(t *testing.T) {
 		{"production e ADMIN_ORIGINS nai", with("ADMIN_ORIGINS", ""), "ADMIN_ORIGINS nai"},
 		{"production e http origin", with("ADMIN_ORIGINS", "http://localhost:3001"), "https lagbe"},
 		{"origin e path", with("ADMIN_ORIGINS", "https://admin.x.com/app"), "path chhara"},
+		{"production e API_PUBLIC_URL nai", with("API_PUBLIC_URL", ""), "API_PUBLIC_URL"},
+		{"production e http API_PUBLIC_URL", with("API_PUBLIC_URL", "http://127.0.0.1:8080"), "API_PUBLIC_URL"},
+		{"API_PUBLIC_URL e path", with("API_PUBLIC_URL", "https://api.x.com/v1"), "API_PUBLIC_URL"},
 		{"OTP_SECRET nai", with("OTP_SECRET", ""), "OTP_SECRET"},
 		{"OTP_SECRET choto", with("OTP_SECRET", "short"), "OTP_SECRET"},
 		{"RECOVERY_SECRET nai", with("RECOVERY_SECRET", ""), "RECOVERY_SECRET"},
@@ -216,7 +220,7 @@ func TestRejectExampleSecrets(t *testing.T) {
 		return example(k)
 	}
 	_, err := Load(staging, Serve)
-	for _, k := range []string{"JASPR_INTERNAL_SECRET", "OTP_SECRET", "TOTP_KEY", "RECOVERY_SECRET", "CONFIRM_SECRET", "PRINT_SECRET", "PREVIEW_SECRET", "CREDENTIALS_KEY", "TURNSTILE_SECRET", "STORAGE"} {
+	for _, k := range []string{"JASPR_INTERNAL_SECRET", "OTP_SECRET", "TOTP_KEY", "RECOVERY_SECRET", "CONFIRM_SECRET", "PRINT_SECRET", "PREVIEW_SECRET", "CREDENTIALS_KEY", "TURNSTILE_SECRET", "STORAGE", "API_PUBLIC_URL"} {
 		if err == nil || !strings.Contains(err.Error(), k) {
 			t.Errorf("staging e env.example er %s: %v", k, err)
 		}
@@ -257,5 +261,20 @@ func TestLoadAlertWebhook(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "ALERT_WEBHOOK_URL") || strings.Contains(err.Error(), "SECRET") {
 			t.Errorf("%v: %v", bad, err)
 		}
+	}
+}
+
+// TestLoadAPIPublicURL (13.5, 8.9): local e default; staging e-o lagbei.
+func TestLoadAPIPublicURL(t *testing.T) {
+	load := func(appEnv string) (Config, error) {
+		kv := append(append([]string{}, authEnv...), "APP_ENV", appEnv, "DATABASE_URL", "postgres://a@h/db", "JASPR_INTERNAL_SECRET", secret,
+			"ADMIN_ORIGINS", "https://admin.x.com", "API_PUBLIC_URL", "")
+		return Load(env(kv...), Serve)
+	}
+	if c, err := load("local"); err != nil || c.APIPublicURL != "http://127.0.0.1:8080" {
+		t.Errorf("local default: %q %v", c.APIPublicURL, err)
+	}
+	if _, err := load("staging"); err == nil || !strings.Contains(err.Error(), "API_PUBLIC_URL") {
+		t.Errorf("staging: %v", err)
 	}
 }
