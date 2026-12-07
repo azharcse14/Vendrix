@@ -2,8 +2,10 @@ package order_test
 
 import (
 	"bytes"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -432,4 +434,43 @@ func TestEditThenReturnRefundIntegration(t *testing.T) {
 	if ret != total || edit+ret != paid {
 		t.Errorf("return refund %d (total %d), edit %d, paid %d", ret, total, edit, paid)
 	}
+}
+
+// TestDeliveredSMSIntegration (8.16 v1.65, M9 Q10): shipped → delivered er tx e sms.delivered ekta, payload
+// {order_id, fulfillment_id}, dedupe_key fulfillment dhore; link /order/<public_token>/review, order er locale,
+// translations override; pathanor shomoy fulfillment ar delivered na hole pathay na (job shesh).
+func TestDeliveredSMSIntegration(t *testing.T) {
+	f := newCheckout(t)
+	rice := f.variant("rice", 10000, 50)
+	st := f.staffAs("staff", 0)
+	oid, fs := f.seedOrder("cod", "unpaid", "confirmed", seedF{vendor: f.vnd, status: "shipped", items: [][2]int64{{rice, 1}}})
+	fid := fs[0]
+	sid := f.seedShipment(oid, fid, f.vnd, "booked", 10000)
+	f.admJSON(st, "PATCH", fmt.Sprintf("/api/admin/shipments/%d", sid), map[string]any{"status": "delivered"}, http.StatusOK)
+
+	if n := f.count(`SELECT count(*) FROM jobs WHERE kind = 'sms.delivered' AND shop_id = $1 AND dedupe_key = $2
+		AND payload = jsonb_build_object('order_id', $3::bigint, 'fulfillment_id', $4::bigint)`,
+		f.shop, fmt.Sprintf("sms.delivered:%d:%d", f.shop, fid), oid, fid); n != 1 {
+		t.Fatalf("sms.delivered job %d, chai 1", n)
+	}
+
+	sms := &smsLog{}
+	h := order.JobHandlers(f.d, sms, slog.New(slog.DiscardHandler), confirmSecret, nil)
+	link := "https://a.com/order/" + f.str(`SELECT public_token FROM orders WHERE id = $1`, oid) + "/review"
+	run := func(name string, want ...string) {
+		t.Helper()
+		if err := f.runJob(h, "sms.delivered", oid); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got := sms.take(); !slices.Equal(got, want) {
+			t.Errorf("%s: SMS %q, chai %q", name, got, want)
+		}
+	}
+	to := "+8801711000009|"
+	run("bn default", to+notify.OrderText("sms.delivered", "bn", nil, "দোকান", f.number(oid), link))
+	f.exec(`UPDATE orders SET locale = 'en' WHERE id = $1`, oid)
+	f.exec(`INSERT INTO translations (shop_id, locale, key, value) VALUES ($1, 'en', 'sms.delivered', 'Got {number}? {link}')`, f.shop)
+	run("en override", to+"Got "+f.number(oid)+"? "+link)
+	f.exec(`UPDATE order_fulfillments SET status = 'returned' WHERE id = $1`, fid)
+	run("returned er por")
 }

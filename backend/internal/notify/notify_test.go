@@ -77,12 +77,12 @@ func TestSendSMSJob(t *testing.T) {
 	}
 }
 
-// TestCheckSMS (8.16 v1.54): admin er sms.* override: chhoyta jana key; required placeholder na thakle
+// TestCheckSMS (8.16 v1.54): admin er sms.* override: shatta jana key; required placeholder na thakle
 // missing_placeholder, onno {...} invalid; namuna man boshiye otp ≤ 70 unit, baki ≤ 134 ba puro printable ASCII hole
 // ≤ 160, beshi hole too_long. Go er default 18 unit er shop naam e pass kore.
 func TestCheckSMS(t *testing.T) {
 	const shopBn, shopEn = "সবুজবাজার অর্গানিক", "Sobujbazar Organic" // duitai 18 unit
-	keys := []string{"sms.cancelled", "sms.order_confirm", "sms.order_placed", "sms.otp", "sms.shipped", "sms.total_changed"}
+	keys := []string{"sms.cancelled", "sms.delivered", "sms.order_confirm", "sms.order_placed", "sms.otp", "sms.shipped", "sms.total_changed"}
 	for locale, shop := range map[string]string{"bn": shopBn, "en": shopEn} {
 		def := SMSDefaults(locale)
 		if got := slices.Sorted(maps.Keys(def)); !slices.Equal(got, keys) {
@@ -112,6 +112,8 @@ func TestCheckSMS(t *testing.T) {
 		{"cancelled number nai", "sms.cancelled", "{shop}", "S", "missing_placeholder"},
 		{"shipped tracking nai", "sms.shipped", "{number} {link}", "S", "missing_placeholder"},
 		{"shipped link nai", "sms.shipped", "{number}{tracking}", "S", "missing_placeholder"},
+		{"delivered link nai", "sms.delivered", "{number}", "S", "missing_placeholder"},
+		{"delivered number nai", "sms.delivered", "{link}", "S", "missing_placeholder"},
 		{"total nai", "sms.total_changed", "{number}", "S", "missing_placeholder"},
 		{"total number nai", "sms.total_changed", "{total}", "S", "missing_placeholder"},
 		// otp: 6 digit code; ASCII holeo 70
@@ -170,6 +172,7 @@ func TestOrderSMSTemplateLength(t *testing.T) {
 		"sms.order_placed":  domain + "/order/" + token,
 		"sms.order_confirm": domain + "/confirm/" + token,
 		"sms.cancelled":     "",
+		"sms.delivered":     domain + "/order/" + token + "/review", // v1.65: review link 7 unit lomba
 	} {
 		bn, en := OrderText(key, "bn", nil, shopBn, number, link), OrderText(key, "en", nil, shopEn, number, link)
 		if n := len(utf16.Encode([]rune(bn))); n > 134 || !strings.Contains(bn, number) || !strings.Contains(bn, link) {
