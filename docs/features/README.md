@@ -37,6 +37,7 @@ Notun feature: [_template.md](_template.md) copy, tarpor ei index ar niche-r cod
 | Chobi upload ar storage (local, R2 SigV4) | [media.md](media.md) | 2.2, 7.7, 11.7, 12.2 | M7a | cholche (product chobi upload/order/delete; `POST /uploads` M8 e) |
 | Coupon | [coupon.md](coupon.md) | 8.13, 6.4, 8.19, 11.7 | M6, M7a | cholche (use, peek, release; quote, checkout ar cancel e; admin list/create/update) |
 | Admin: customer, phone block ar dashboard | [admin-api.md](admin-api.md) | 7.7, 11.2, 11.7 | M7a | cholche (customer list/detail, block/unblock, dashboard; staff [auth.md](auth.md), audit list [audit.md](audit.md)) |
+| Address book (customer) | [address.md](address.md) | 7.3, 11.10 | M11 | cholche (API; website page ar checkout e saved address baki) |
 | Admin app (Flutter web): login, TOTP, setup, router guard, role, theme, bhasha, build | [admin-app.md](admin-app.md) | 11.1–11.3, 11.7, 9.7, 9.8, 13.3 | M7b | cholche (login, setup, dashboard, order, packing, shipment, product, category, inventory, staff, coupon, zone, customer, audit; Safari proman baki) |
 | Review: create ar 30 din e edit, product er rating, list, moderation | [review.md](review.md) | 7.2, 7.5, 7.7, 7.8, 8.14, 11.9 | M9 | cholche (backend API; SMS, website, admin screen baki) |
 | Payment: SSLCommerz gateway client ar credential | [payment.md](payment.md) | 8.9, 12.2, 13.5 | M10 | cholche (client; payment row, route, job baki) |
@@ -65,7 +66,7 @@ Notun feature: [_template.md](_template.md) copy, tarpor ei index ar niche-r cod
 | `backend/internal/cart` | Cart: guest key, quantity niyom, cart API, merge, wishlist, `cart.cleanup`, checkout er line (`CheckoutLines`, `ClearVariants`) | [cart.md](cart.md) |
 | `backend/internal/shipping` | Delivery zone: lookup (area → district-wide), `GET /api/delivery-zones`, admin zone CRUD | [delivery-zone.md](delivery-zone.md) |
 | `backend/internal/coupon` | Coupon: atomic use, phone limit, karon, read-only peek, cancel e ferot, admin coupon | [coupon.md](coupon.md) |
-| `backend/internal/customer` | Admin customer list/detail, phone block/unblock | [admin-api.md](admin-api.md) |
+| `backend/internal/customer` | Admin customer list/detail, phone block/unblock; customer er address book (`/api/me/addresses`) | [admin-api.md](admin-api.md), [address.md](address.md) |
 | `backend/internal/inventory` | Admin stock: variant khoja, batch, adjust (wastage), movement, FIFO `Allocate`, `inventory.expire` job | [inventory.md](inventory.md) |
 | `backend/internal/order` | Status er state machine (pure) ar DB transition/cancel, checkout quote ar order create, risk flag/OTP, COD confirm, order view/track/me, order job, admin order (list/detail/transition/note), pack/undo/edit/shipment/return, pick list, print link, admin dashboard | [order-status.md](order-status.md), [checkout.md](checkout.md), [fulfillment.md](fulfillment.md), [print.md](print.md), [admin-api.md](admin-api.md) |
 | `backend/internal/review` | Review create/edit, public ar token list, admin hide/unhide, `products.rating_sum/review_count` | [review.md](review.md) |

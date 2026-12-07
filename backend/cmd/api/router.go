@@ -99,7 +99,9 @@ func newHandler(cfg config.Config, log *slog.Logger, d *sql.DB, health pinger) (
 	zh.Routes(mux, public)
 	zh.AdminRoutes(mux, staff)
 	coupon.NewHandlers(d, log).AdminRoutes(mux, staff)
-	customeradmin.NewHandlers(d, log).AdminRoutes(mux, staff)
+	cuh := customeradmin.NewHandlers(d, log)
+	cuh.AdminRoutes(mux, staff)
+	cuh.AddressRoutes(mux, func(h http.Handler) http.Handler { return public(customer(h)) })
 	review.NewHandlers(d, log).Routes(mux, public) // optCustomer na: Authorization pora hoy na (8.14 item 6)
 	review.NewHandlers(d, log).AdminRoutes(mux, staff)
 	// cart (7.4, 8.4 item 2): Bearer thakle account cart (bhul/expire 401), na hole X-Cart-Key er guest cart

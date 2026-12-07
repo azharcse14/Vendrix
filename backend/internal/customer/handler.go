@@ -43,7 +43,7 @@ func (h *Handlers) fail(w http.ResponseWriter, r *http.Request, err error) {
 		httpx.WriteError(w, r, http.StatusNotFound, httpx.ErrorBody{Code: "not_found"})
 		return
 	}
-	h.log.ErrorContext(r.Context(), "customer admin", "request_id", httpx.RequestIDFrom(r.Context()), "err", err)
+	h.log.ErrorContext(r.Context(), "customer", "request_id", httpx.RequestIDFrom(r.Context()), "err", err)
 	httpx.WriteError(w, r, http.StatusInternalServerError, httpx.ErrorBody{Code: "internal"})
 }
 
