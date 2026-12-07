@@ -104,10 +104,14 @@ func Track(ctx context.Context, d *sql.DB, shopID int64, number, phone string) (
 }
 
 // statusHistory (8.19 item 6): customer er jonno order er itihash. Link ar number + phone onno hate jete pare, tai
-// shudhu order level er status ar shomoy: actor, note ar fulfillment row select-i kora hoy na.
+// shudhu status ar shomoy (actor, note select-i na). Fulfillment row shudhu parcel ekta hole (v1.65), jate badge ar
+// timeline mile; ekadhik parcel e kon ta shipped bola jay na.
 func statusHistory(ctx context.Context, d *sql.DB, shopID, orderID int64) ([]Event, error) {
 	rows, err := d.QueryContext(ctx, `SELECT to_status, created_at FROM order_status_history
-		WHERE shop_id = $1 AND order_id = $2 AND fulfillment_id IS NULL AND from_status IS DISTINCT FROM to_status ORDER BY id`,
+		WHERE shop_id = $1 AND order_id = $2 AND from_status IS DISTINCT FROM to_status AND (fulfillment_id IS NULL
+			OR to_status IN ('shipped', 'delivered', 'returned') AND (SELECT count(*) FROM order_fulfillments
+				WHERE shop_id = $1 AND order_id = $2 AND status <> 'cancelled') = 1)
+		ORDER BY id`,
 		shopID, orderID)
 	if err != nil {
 		return nil, err
