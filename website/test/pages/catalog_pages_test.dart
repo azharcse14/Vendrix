@@ -224,10 +224,38 @@ void main() {
       expect(doc.querySelector('script:not([src]):not([type="application/ld+json"])'), isNull);
       // 10.5 v1.38: description `<details>` e (JS chhara khole), summary e l10n lekha.
       expect(doc.querySelector('details > summary')!.text, 'বিবরণ');
-      final paras = doc.querySelectorAll('details p');
+      final paras = doc.querySelector('details')!.querySelectorAll('p'); // prothom <details> = bibaron
       expect(paras.map((e) => e.text), ['প্রথম <script>x</script>দ্বিতীয়', 'তৃতীয়']);
       expect(paras.first.querySelectorAll('br'), hasLength(1));
       expect(doc.querySelector('nav.fixed'), isNull);
+    });
+
+    testServer('review: <details> e naam, star + lekha, tarikh, comment escape; prothom 20 (10.14 item 4)', (t) async {
+      requests.clear();
+      t.pumpComponent(site({}));
+      final doc = (await t.request('/p/red-rice')).document!;
+      final box = doc.querySelector('details#product-reviews')!;
+      expect(box.querySelector('summary h2')!.text, 'রিভিউ (২৪)');
+      final list = box.querySelectorAll('li');
+      expect(list, hasLength(20));
+      expect(list.first.text, contains('রহিম <i>'));
+      expect(list.first.text, contains('৪ তারা'));
+      expect(list.first.text, contains('১৬')); // tarikh shop er digit e
+      expect(list.first.text, contains('ভালো <b>চাল</b>'));
+      expect(list.first.querySelector('br'), isNotNull);
+      expect(box.querySelector('b, i'), isNull);
+      expect(box.querySelector('a'), isNull); // "aro" link na
+      final call = requests.singleWhere((u) => u.path == '/api/products/red-rice/reviews');
+      expect(call.queryParameters, {'limit': '20'});
+    });
+
+    testServer('review nai ba review API fail: ongsho nai, page 200 (10.14 item 4)', (t) async {
+      t.pumpComponent(site({}));
+      for (final path in ['/p/honey', '/p/ghee']) {
+        final res = await t.request(path);
+        expect(res.statusCode, 200, reason: path);
+        expect(res.document!.querySelector('#product-reviews'), isNull, reason: path);
+      }
     });
 
     testServer('heading order: h1 tarpor shudhu h2 (10.7 v1.38)', (t) async {

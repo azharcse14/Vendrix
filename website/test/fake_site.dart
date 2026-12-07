@@ -89,6 +89,25 @@ final fakeApi = MockClient((r) async {
           for (final k in ['a', 'b']) {'storage_key': 'shops/1/$k.jpg', 'alt': '', 'width': 800, 'height': 600},
         ],
       };
+    case '/api/products/red-rice/reviews':
+      // Mot 24, ek page e 20 (7.1); prothom tar comment e HTML ar newline.
+      body = {
+        'items': [
+          for (var i = 0; i < 20; i++)
+            {
+              'rating': i == 0 ? 4 : 5,
+              'comment': i == 0 ? 'ভালো <b>চাল</b>\nআবার নেব' : null,
+              'reviewer_name': i == 0 ? 'রহিম <i>' : 'ক্রেতা $i',
+              'created_at': '2026-11-16T04:00:00Z',
+            },
+        ],
+        'page': 1,
+        'limit': 20,
+        'total': 24,
+      };
+    case '/api/products/honey/reviews':
+      body = {'items': <Object>[], 'page': 1, 'limit': 20, 'total': 0};
+    // `ghee/reviews` nai: review API fail (404).
     case '/api/products/honey':
       // Ek variant, 20% chhar, certificate (6.x `attributes`).
       body = {
