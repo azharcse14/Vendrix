@@ -39,6 +39,28 @@ func (f *payFx) validation(w http.ResponseWriter, valID string) {
 	json.NewEncoder(w).Encode(res)
 }
 
+// query: fake Transaction Query API; attempts e deoa val_id er uttor gulo element.
+func (f *payFx) query(w http.ResponseWriter, tranID string) {
+	f.mu.Lock()
+	f.queried = append(f.queried, tranID)
+	hook, down := f.onQuery, f.down
+	f.mu.Unlock()
+	if hook != nil {
+		hook(tranID)
+	}
+	if down {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	element := []map[string]string{}
+	for _, v := range f.attempts[tranID] {
+		element = append(element, f.valid[v])
+	}
+	json.NewEncoder(w).Encode(map[string]any{"APIConnect": "DONE", "element": element})
+}
+
 func (f *payFx) tran(orderID int64) string {
 	f.t.Helper()
 	return f.str(`SELECT tran_id FROM payments WHERE order_id = $1 ORDER BY id DESC LIMIT 1`, orderID)

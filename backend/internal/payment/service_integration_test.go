@@ -44,6 +44,9 @@ type payFx struct {
 	valid      map[string]map[string]string // val_id → Validation er uttor; na thakle INVALID_TRANSACTION
 	asked      []string                     // protiti Validation call er val_id
 	onValidate func(valID string)           // uttor deoar age (gateway call cholche emon obostha)
+	attempts   map[string][]string          // tran_id → Transaction Query te dekhano val_id gulo
+	queried    []string                     // protiti Query call er tran_id
+	onQuery    func(tranID string)
 }
 
 func newPayFx(t *testing.T) *payFx {
@@ -74,8 +77,12 @@ func newPayFx(t *testing.T) *payFx {
 		t.Fatal(err)
 	}
 
-	f.valid = map[string]map[string]string{}
+	f.valid, f.attempts = map[string]map[string]string{}, map[string][]string{}
 	client := fakeClient(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "merchantTransID") {
+			f.query(w, r.URL.Query().Get("tran_id"))
+			return
+		}
 		if strings.HasPrefix(r.URL.Path, "/validator/") {
 			f.validation(w, r.URL.Query().Get("val_id"))
 			return
