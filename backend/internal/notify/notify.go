@@ -216,7 +216,7 @@ func SMSDefaults(locale string) map[string]string {
 
 // CheckSMS (8.16 v1.54): sms.* override er bhul ("missing_placeholder", "invalid", "too_long"), thik hole "".
 // key SMSDefaults er, shop = locale e shop er naam. Namuna man (13 number, 60 link, " (12)" tracking, lakh total)
-// boshiye: otp ≤ 70 UTF-16 unit, baki fitsSMS, karon beshi hole SMS er khoroch bare.
+// boshiye (sms.delivered er link "/review" shoho 67, v1.71): otp ≤ 70 UTF-16 unit, baki fitsSMS, karon beshi hole SMS er khoroch bare.
 func CheckSMS(key, locale, value, shop string) string {
 	required := smsRequired[key]
 	for _, p := range required {
@@ -229,8 +229,12 @@ func CheckSMS(key, locale, value, shop string) string {
 			return "invalid"
 		}
 	}
+	link := "https://" + strings.Repeat("x", 52)
+	if key == "sms.delivered" {
+		link += "/review"
+	}
 	t := strings.NewReplacer("{shop}", shop, "{code}", "123456", "{number}", "SBORG-1000001",
-		"{link}", "https://"+strings.Repeat("x", 52), "{tracking}", " (123456789012)",
+		"{link}", link, "{tracking}", " (123456789012)",
 		"{total}", taka(12345650, locale)).Replace(value)
 	if key == "sms.otp" && len(utf16.Encode([]rune(t))) > 70 || !fitsSMS(t) {
 		return "too_long"

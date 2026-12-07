@@ -1,6 +1,6 @@
 # Vendrix: puro system design ar build plan
 
-Version 1.70, 7 December 2026
+Version 1.71, 7 December 2026
 
 Ei document e ekta Bangladesh-based ecommerce platform er puro design ache: ki banano hobe, kon technology te, database kemon, API kemon, kon niyom mante hobe, ar kon order e banate hobe. Shuru hobe ekta organic food er dokan diye (single store), kintu ekoi code pore fashion, electronics er moto onno business eo chalano jabe. Design emon je pore ekoi code e **marketplace** (ek website e onek seller) ar **multi-tenant** (ek platform e onek alada dokan) chalano jay, kono boro rewrite chhara. Tin ta mode Section 1.6 e.
 
@@ -123,3 +123,4 @@ Niyom er lekha (8.x) ar code e kono parthokko dekhle age doc thik koro, tarpor c
 | 1.68 | 7 December 2026 | 9.3, 10.5 (MU2, user): website redesign e CSS motion (transform/opacity, reduced-motion e bondho, LCP e fade na), sticky header; MU er "animation na" bad |
 | 1.69 | 7 December 2026 | 8.16 (M9 step 4, Claude decide): `sms.delivered` er bn default theke "অর্ডার" bad (`sms.shipped` er moto); review link shoho draft lekha 134 unit chhariye jeto |
 | 1.70 | 7 December 2026 | 8.9 (M10 step 1): SSLCommerz er online amount shima 10.00 – 500000.00 BDT (public doc; sandbox e jachai baki) |
+| 1.71 | 7 December 2026 | 8.16 (M9 step 10, design review, Claude decide): `CheckSMS` e `sms.delivered` er namuna link 67 (age 60); asol review link onno order link er cheye `/review` (7) lomba, tai override save e pass kore-o 2 part hote parto |
