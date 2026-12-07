@@ -19,6 +19,11 @@ type Dashboard struct {
 	LowStock     int64  `json:"low_stock"`
 	Expiring     int64  `json:"expiring"`
 	DeadlineSoon int64  `json:"deadline_soon"`
+	// 11.10 item 8: vendor role e shob shomoy 0
+	ComplaintsDue  int64 `json:"complaints_due"`
+	RefundsOverdue int64 `json:"refunds_overdue"`
+	PrepaidLate    int64 `json:"prepaid_late"`
+	PrivacyPending int64 `json:"privacy_pending"`
 }
 
 // AdminDashboard: GET /api/admin/dashboard (shob role, vendor nijer).
@@ -36,7 +41,8 @@ func (h *Handlers) AdminDashboard(w http.ResponseWriter, r *http.Request) {
 // LoadDashboard: "aj" shop er timezone e (Rule 5). vendor 0 = shob, > 0 nijer fulfillment/variant, -1 = kichu na.
 // orders/sales aj placed, cancelled bad; sales e online unpaid na (bikri hoyni), vendor e nijer fulfillment er
 // total. pending = COD pending (confirm er opekkhay tab), to_pack = pick list er moto, deadline = order list tab
-// er moto, low stock ar expiring inventory.AlertCounts (alert.inventory er sathe ek).
+// er moto, low stock ar expiring inventory.AlertCounts (alert.inventory er sathe ek), complaint/refund/prepaid
+// er shorto shudhu Due te (alert job er sathe ek).
 func LoadDashboard(ctx context.Context, d *sql.DB, shopID, vendor int64) (Dashboard, error) {
 	var x Dashboard
 	err := d.QueryRowContext(ctx, `WITH sh AS (SELECT timezone tz, (now() AT TIME ZONE timezone)::date d FROM shops WHERE id = $1),
@@ -53,11 +59,26 @@ func LoadDashboard(ctx context.Context, d *sql.DB, shopID, vendor int64) (Dashbo
 		(SELECT count(*) FROM order_fulfillments f JOIN orders o ON o.shop_id = f.shop_id AND o.id = f.order_id
 			WHERE f.shop_id = $1 AND ($2::bigint = 0 OR f.vendor_id = $2) AND f.status = 'open' AND o.status = 'confirmed'),
 		(SELECT count(*) FROM mine WHERE delivery_deadline < now() + interval '24 hours'
-			AND display_status NOT IN ('delivered', 'returned', 'cancelled'))`, shopID, vendor).Scan(
-		&x.Date, &x.Orders, &x.Sales, &x.Pending, &x.ToPack, &x.DeadlineSoon)
+			AND display_status NOT IN ('delivered', 'returned', 'cancelled')),
+		(SELECT count(*) FROM privacy_requests WHERE shop_id = $1 AND $2::bigint = 0 AND status = 'pending')`, shopID, vendor).Scan(
+		&x.Date, &x.Orders, &x.Sales, &x.Pending, &x.ToPack, &x.DeadlineSoon, &x.PrivacyPending)
 	if err != nil {
 		return x, err
 	}
-	x.LowStock, x.Expiring, err = inventory.AlertCounts(ctx, d, shopID, vendor)
+	if x.LowStock, x.Expiring, err = inventory.AlertCounts(ctx, d, shopID, vendor); err != nil || vendor != 0 {
+		return x, err // vendor != 0: Due(0) shob shop, tai vendor er jonno daka-i na
+	}
+	// ponytail: item gulo ene gona; hajar hajar due item hole Due er SQL e count.
+	due, err := Due(ctx, d, shopID)
+	for _, it := range due {
+		switch it.Kind {
+		case DueComplaint:
+			x.ComplaintsDue++
+		case DueRefund:
+			x.RefundsOverdue++
+		case DuePrepaid:
+			x.PrepaidLate++
+		}
+	}
 	return x, err
 }

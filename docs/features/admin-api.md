@@ -1,6 +1,6 @@
 # Admin: customer, phone block ar dashboard
 
-Design: 7.7, 11.2, 11.7 item 12, 13 viii, 8.19 item 6, 12.2 · Milestone: M7a · Code: `backend/internal/customer`, `backend/internal/order/dashboard.go`
+Design: 7.7, 11.2, 11.7 item 12, 13 viii, 11.10 item 8, 8.19 item 6, 12.2 · Milestone: M7a · Code: `backend/internal/customer`, `backend/internal/order/dashboard.go`
 
 ## Ki kore
 
@@ -15,7 +15,7 @@ Owner/admin shop er customer (account) er list (order count, mot kena) ar detail
 5. `POST /api/admin/blocked-phones {phone, reason?}`: phone normalize (Rule 6), reason trim max 200 (khali = `NULL`). `block`: `INSERT ... ON CONFLICT DO NOTHING`; notun hole `201` + audit `customer.block`, already thakle `200` ager row (write/audit na).
 6. `DELETE /api/admin/blocked-phones {phone}` (phone URL/access log e na): `unblock` muchle audit `customer.unblock`, na thakleo `204`.
 7. Audit (`Handlers.audit`): `entity_type` `customer`, `entity_id` oi phone er user (na thakle 0), `before`/`after` e `{reason, phone_masked}` (`phone.Mask`, shesh 3 digit; guest phone er unblock o chena jay); puro phone kokhono na (12.2, 11.7 item 13 x).
-8. `GET /api/admin/dashboard` (shob role; `order.AdminDashboard` → `LoadDashboard`, v1.46; `low_stock`/`expiring` `inventory.AlertCounts` theke): `date` shop er timezone e aj (Rule 5); `orders`/`sales` aj placed, cancelled bad, `sales` e online unpaid bad (COD ba `paid`/`partially_refunded`/`refunded`); `pending` = COD `pending` (je kono din); `to_pack` = confirmed order er `open` fulfillment; `low_stock` = `stock <= low_stock_at` (`/inventory/variants?low=1` er moto); `expiring` = `batch_expiry` on e `quantity_remaining > 0` ar `expiry_date` aj … aj + `inventory.expiry_alert_days` (default 7), off e 0; `deadline_soon` order list er tab er moto. Vendor role (`scope`): nijer fulfillment ache emon order, `sales` nijer fulfillment `total` (cancelled fulfillment bad), nijer variant.
+8. `GET /api/admin/dashboard` (shob role; `order.AdminDashboard` → `LoadDashboard`, v1.46; `low_stock`/`expiring` `inventory.AlertCounts` theke): `date` shop er timezone e aj (Rule 5); `orders`/`sales` aj placed, cancelled bad, `sales` e online unpaid bad (COD ba `paid`/`partially_refunded`/`refunded`); `pending` = COD `pending` (je kono din); `to_pack` = confirmed order er `open` fulfillment; `low_stock` = `stock <= low_stock_at` (`/inventory/variants?low=1` er moto); `expiring` = `batch_expiry` on e `quantity_remaining > 0` ar `expiry_date` aj … aj + `inventory.expiry_alert_days` (default 7), off e 0; `deadline_soon` order list er tab er moto; `complaints_due`, `refunds_overdue`, `prepaid_late` = `order.Due` er item gona (alert job er ekoi shorto, 8.15 item 5, [jobs.md](jobs.md); 11.10 item 8), `privacy_pending` = `pending` `privacy_requests`; ei 4 ta vendor role e shob shomoy 0. Vendor role (`scope`): nijer fulfillment ache emon order, `sales` nijer fulfillment `total` (cancelled fulfillment bad), nijer variant.
 
 ## Code er map
 
@@ -40,11 +40,11 @@ Ei kram e poro:
 | Abar block `200` (write na), na thaka unblock `204`; onno shop er block muche na (v1.45) | `handler.go` → `Block`, `Unblock` | `TestAdminCustomerIntegration`, `TestAdminShopIsolationIntegration` |
 | Audit e puro phone na, `{reason, phone_masked}` (12.2) | `handler.go` → `audit`, `auditJSON` | `TestAdminCustomerIntegration` |
 | Shudhu owner/admin (11.2) | `AdminRoutes` | `TestAdminCustomerIntegration`, `TestAdminRouteRoles` |
-| Dashboard: shop timezone e aj, bikri e cancelled/online unpaid na, pending/pack/deadline je kono din, expiry `expiry_alert_days`, off e 0; vendor nijer (11.7 item 13 viii, v1.46, 14.2 test 14) | `order/dashboard.go` → `LoadDashboard` | `TestDashboardIntegration`, `TestAdminVendorIsolationIntegration` |
+| Dashboard: shop timezone e aj, bikri e cancelled/online unpaid na, pending/pack/deadline je kono din, expiry `expiry_alert_days`, off e 0; vendor nijer (11.7 item 13 viii, v1.46, 14.2 test 14); complaint/refund/prepaid/privacy count, vendor 0 (11.10 item 8) | `order/dashboard.go` → `LoadDashboard` | `TestDashboardIntegration`, `TestAdminVendorIsolationIntegration` |
 
 ## Data
 
-`users` (`phone`, `name`, `email`, `locale`, `deleted_at`), `orders` (`user_id`, `total`, `status`), `blocked_phones` (PK `(shop_id, phone)`, `reason`, `staff_id`, `created_at`), `audit_logs`; dashboard `orders`, `order_fulfillments`, `product_variants`, `inventory_batches`, `shop_settings.published` (`features`, `inventory.expiry_alert_days`). Migration lage na (`001`).
+`users` (`phone`, `name`, `email`, `locale`, `deleted_at`), `orders` (`user_id`, `total`, `status`), `blocked_phones` (PK `(shop_id, phone)`, `reason`, `staff_id`, `created_at`), `audit_logs`; dashboard `orders`, `order_fulfillments`, `product_variants`, `inventory_batches`, `shop_settings.published` (`features`, `inventory.expiry_alert_days`), `complaints`, `refunds`, `payments`, `privacy_requests`. Migration lage na (`001`).
 
 ## Bhul hole ki hoy
 

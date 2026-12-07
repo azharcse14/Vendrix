@@ -397,11 +397,11 @@ func TestAdminVendorIsolationIntegration(t *testing.T) {
 	for _, st := range []httpx.Staff{vo, vs} {
 		_, got := f.dashboard(st)
 		wantCounts(t, st.Role+" dashboard", got, map[string]int64{"orders": 1, "sales": 10000, "pending": 0, "to_pack": 1,
-			"low_stock": 1, "expiring": 0, "deadline_soon": 0})
+			"low_stock": 1, "expiring": 0, "deadline_soon": 0, "complaints_due": 0, "refunds_overdue": 0, "prepaid_late": 0, "privacy_pending": 0})
 	}
 	_, got := f.dashboard(f.staffAs("owner", 0))
 	wantCounts(t, "owner dashboard", got, map[string]int64{"orders": 2, "sales": 50000, "pending": 0, "to_pack": 3,
-		"low_stock": 2, "expiring": 0, "deadline_soon": 0})
+		"low_stock": 2, "expiring": 0, "deadline_soon": 0, "complaints_due": 0, "refunds_overdue": 0, "prepaid_late": 0, "privacy_pending": 0})
 
 	d := f.admJSON(vs, "GET", "/api/admin/orders/"+s(om), nil, http.StatusOK)
 	fs := d["fulfillments"].([]any)
