@@ -303,6 +303,44 @@ void main() {
     );
   });
 
+  group('PrivacyRequest (7.3)', () {
+    test(
+      'privacyRequests(): GET /api/me/privacy-requests er items; done_at null',
+      () async {
+        final api = ApiClient(
+          Uri.parse('http://api.test'),
+          MockClient((r) async {
+            expect(r.url.path, '/api/me/privacy-requests');
+            return json({
+              'items': [
+                {
+                  'kind': 'export',
+                  'status': 'done',
+                  'created_at': '2026-12-01T04:00:00Z',
+                  'done_at': '2026-12-02T04:00:00Z',
+                },
+                {
+                  'kind': 'delete',
+                  'status': 'pending',
+                  'created_at': '2026-12-03T04:00:00+06:00',
+                  'done_at': null,
+                },
+              ],
+            }, 200);
+          }),
+          token: 'T',
+        );
+        final items = await AccountRepository(api).privacyRequests();
+        expect(
+          [for (final r in items) (r.kind, r.status)],
+          [('export', 'done'), ('delete', 'pending')],
+        );
+        expect(items.first.doneAt, DateTime.utc(2026, 12, 2, 4));
+        expect(items.last.doneAt, isNull);
+      },
+    );
+  });
+
   group('Address (7.3)', () {
     test('addresses(): GET /api/me/addresses er items; label null', () async {
       final api = ApiClient(
