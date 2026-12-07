@@ -34,6 +34,7 @@ void registerServices(ApiClient api, Browser browser) => getIt
   ..registerSingleton(AdminCouponRepository(api))
   ..registerSingleton(AdminCustomerRepository(api))
   ..registerSingleton(AuditRepository(api))
+  ..registerSingleton(AdminReviewRepository(api))
   ..registerSingleton(AdminSettingsRepository(api))
   ..registerSingleton(AdminTranslationRepository(api))
   ..registerSingleton(AdminCredentialRepository(api))

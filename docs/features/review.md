@@ -4,7 +4,7 @@ Design: 7.2, 7.5, 7.7, 7.8, 8.14, 11.9 · Milestone: M9 · Code: `backend/intern
 
 ## Ki kore
 
-Delivered product e customer order er token diye rating (1–5), naam ar comment dey; 30 din porjonto ekoi form e bodlay. Product er rating shathe shathe bodlay. Product er review list public (`GET /api/products/{slug}/reviews`); review page er data order er token diye (`GET /api/orders/{token}/reviews`), ar order view er `can_review`. Owner/admin review lukay ba abar dekhay (`/api/admin/reviews`); delete ba reply nai. Website ar admin screen M9 er porer step.
+Delivered product e customer order er token diye rating (1–5), naam ar comment dey; 30 din porjonto ekoi form e bodlay. Product er rating shathe shathe bodlay. Product er review list public (`GET /api/products/{slug}/reviews`); review page er data order er token diye (`GET /api/orders/{token}/reviews`), ar order view er `can_review`. Owner/admin review lukay ba abar dekhay (`/api/admin/reviews`); delete ba reply nai. Admin screen `/reviews` ([admin-app.md](admin-app.md)); website er page M9 er porer step.
 
 ## Kivabe kaj kore
 
