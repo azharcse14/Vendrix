@@ -127,6 +127,10 @@ var orderDefault = map[string]map[string]string{
 		"bn": "{shop}: {number} পাঠানো হয়েছে{tracking}। {link}",
 		"en": "{shop}: Order {number} has shipped{tracking}. Track: {link}",
 	},
+	"sms.delivered": { // bn e "অর্ডার" na: review link lomba, 2 part e dhore na
+		"bn": "{shop}: {number} ডেলিভারি হয়েছে। রিভিউ দিন {link}",
+		"en": "{shop}: Order {number} delivered. Review: {link}",
+	},
 	"sms.total_changed": {
 		"bn": "{shop}: ওজন অনুযায়ী অর্ডার {number} এর মোট দাম {total}।",
 		"en": "{shop}: Order {number} final total after weighing: {total}.",
@@ -196,6 +200,7 @@ var smsRequired = map[string][]string{
 	"sms.cancelled":     {"{number}"},
 	"sms.shipped":       {"{number}", "{link}", "{tracking}"},
 	"sms.total_changed": {"{number}", "{total}"},
+	"sms.delivered":     {"{number}", "{link}"},
 }
 
 var placeholderRE = regexp.MustCompile(`\{[^{}]*\}`)

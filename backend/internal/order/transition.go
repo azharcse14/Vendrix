@@ -4,11 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 
 	"vendrix/backend/internal/coupon"
 	"vendrix/backend/internal/db"
 	"vendrix/backend/internal/httpx"
+	"vendrix/backend/internal/jobs"
 )
 
 // By: ke bodlay (history er actor_type/actor_id); Vendor e VendorID (shudhu nijer fulfillment).
@@ -247,6 +249,11 @@ func transitionFulfillment(ctx context.Context, tx *sql.Tx, shopID, fulfillmentI
 			return err
 		}
 		if err := setFStatus(ctx, tx, shopID, o, i, Delivered, by, note); err != nil {
+			return err
+		}
+		if err := jobs.Enqueue(ctx, tx, jobs.New{ShopID: shopID, Kind: "sms.delivered",
+			Payload:   deliveredPayload{o.id, fulfillmentID},
+			DedupeKey: fmt.Sprintf("sms.delivered:%d:%d", shopID, fulfillmentID)}); err != nil {
 			return err
 		}
 	case Returned:

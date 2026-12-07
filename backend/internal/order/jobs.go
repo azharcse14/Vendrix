@@ -26,6 +26,12 @@ type shippedPayload struct {
 	ShipmentID int64 `json:"shipment_id"`
 }
 
+// deliveredPayload: sms.delivered (8.16 v1.65); token/phone na.
+type deliveredPayload struct {
+	OrderID       int64 `json:"order_id"`
+	FulfillmentID int64 `json:"fulfillment_id"`
+}
+
 // enqueuePlaced (8.6 step 18): order er tx e, tai commit holei job. Pending COD (confirm lage) e auto-cancel
 // RunAt = placed_at + order er shomoyer setting (8.19 item 12 viii).
 func enqueuePlaced(ctx context.Context, tx *sql.Tx, shopID, orderID int64, autoCancel time.Time) error {
@@ -108,6 +114,25 @@ func JobHandlers(d *sql.DB, sms notify.SMS, log *slog.Logger, confirmSecret stri
 			}
 			return sms.Send(ctx, j.ShopID, o.phone, notify.ShippedText(o.locale, o.override["sms.shipped"], o.shop, o.number,
 				"https://"+o.domain+"/order/"+o.token, tracking.String))
+		},
+		// 8.16 v1.65: protiti delivered fulfillment e ekbar; er moddhe returned hole review link kajer na
+		"sms.delivered": func(ctx context.Context, j jobs.Job) error {
+			o, err := loadSMSOrder(ctx, d, j, "sms.delivered")
+			if err != nil {
+				return err
+			}
+			var p deliveredPayload
+			if err := json.Unmarshal(j.Payload, &p); err != nil {
+				return err
+			}
+			var delivered bool
+			if err := d.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM order_fulfillments
+				WHERE shop_id = $1 AND id = $2 AND order_id = $3 AND status = 'delivered')`,
+				j.ShopID, p.FulfillmentID, o.id).Scan(&delivered); err != nil || !delivered {
+				return err
+			}
+			return sms.Send(ctx, j.ShopID, o.phone, notify.OrderText("sms.delivered", o.locale, o.override["sms.delivered"], o.shop,
+				o.number, "https://"+o.domain+"/order/"+o.token+"/review"))
 		},
 		// 8.17: log ar webhook; text e customer er kichu na (12.2)
 		"alert.new_order": func(ctx context.Context, j jobs.Job) error {

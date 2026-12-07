@@ -110,7 +110,7 @@ func TestAdminTranslationIntegration(t *testing.T) {
 	before = f.state(f.a.ShopID) + f.translationRows(f.a.ShopID)
 	long := "a." + strings.Repeat("b", 99) // 101
 	for _, p := range []string{"admin.nav.home", "cart", "Cart.add", "cart..add", "cart.add.", ".cart.add", "cart-x.add",
-		"cart.%20add", long, "sms.delivered", "sms.otp.x"} {
+		"cart.%20add", long, "sms.nai", "sms.otp.x"} {
 		for _, method := range []string{"PUT", "DELETE"} {
 			f.fail(method+" "+p, f.a, method, base+"/bn/"+p, map[string]any{"value": "ক {code}"}, 400, `"key":"invalid"`)
 		}
