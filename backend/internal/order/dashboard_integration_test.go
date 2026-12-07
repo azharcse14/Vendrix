@@ -77,7 +77,18 @@ func TestDashboardIntegration(t *testing.T) {
 	f.batchAt(hi, 2, nil, 1)                                                                            // expiry nai
 	f.exec(`UPDATE inventory_batches SET quantity_remaining = 0 WHERE id = $1`, f.batchAt(hi, 2, 1, 1)) // shesh batch
 
-	want := map[string]int64{"orders": 4, "sales": 40000, "pending": 2, "to_pack": 2, "low_stock": 2, "expiring": 2, "deadline_soon": 1}
+	// 11.10 item 8: shorto order.Due er (shima TestDeadlineAlertIntegration e), ekhane shudhu gona
+	f.exec(`UPDATE payments SET created_at = now() - interval '37 hours' WHERE order_id = $1`, o8) // ship hoyni
+	f.exec(`INSERT INTO refunds (shop_id, order_id, amount, method, reason, created_at)
+		VALUES ($1, $2, 100, 'cash', 'x', now() - interval '49 hours'), ($1, $2, 100, 'cash', 'x', now())`, f.shop, o8)
+	f.exec(`INSERT INTO complaints (shop_id, name, phone, message, due_at)
+		VALUES ($1, 'C', $2, 'm', now() + interval '1 hour'), ($1, 'C', $2, 'm', now() - interval '1 hour'),
+		($1, 'C', $2, 'm', now() + interval '70 hours')`, f.shop, userPhone)
+	f.exec(`INSERT INTO privacy_requests (shop_id, user_id, phone, kind, status)
+		VALUES ($1, $2, $3, 'export', 'pending'), ($1, $2, $3, 'delete', 'rejected')`, f.shop, f.user, userPhone)
+
+	want := map[string]int64{"orders": 4, "sales": 40000, "pending": 2, "to_pack": 2, "low_stock": 2, "expiring": 2, "deadline_soon": 1,
+		"complaints_due": 2, "refunds_overdue": 1, "prepaid_late": 1, "privacy_pending": 1}
 	today := f.str(`SELECT to_char((now() AT TIME ZONE 'Pacific/Kiritimati')::date, 'YYYY-MM-DD')`)
 	for _, role := range []string{"owner", "admin", "staff"} {
 		d, got := f.dashboard(f.staffAs(role, 0))
@@ -87,6 +98,14 @@ func TestDashboardIntegration(t *testing.T) {
 		wantCounts(t, role, got, want)
 	}
 	owner := f.staffAs("owner", 0)
+	for _, role := range []string{"vendor_owner", "vendor_staff"} { // house vendor er holeo ei 4 ta 0
+		_, got := f.dashboard(f.staffAs(role, f.vnd))
+		for _, k := range []string{"complaints_due", "refunds_overdue", "prepaid_late", "privacy_pending"} {
+			if got[k] != num(0) {
+				t.Errorf("%s: %s = %s, chai 0", role, k, got[k])
+			}
+		}
+	}
 
 	f.exec(`UPDATE shop_settings SET published = jsonb_set(published, '{inventory,expiry_alert_days}', '8') WHERE shop_id = $1`, f.shop)
 	_, got := f.dashboard(owner)
@@ -103,5 +122,5 @@ func TestDashboardIntegration(t *testing.T) {
 	ob := httpx.Staff{ID: f.id(`SELECT id FROM staff WHERE shop_id = $1 AND role = 'owner'`, b), ShopID: b, Role: "owner"}
 	_, got = f.dashboard(ob)
 	wantCounts(t, "shop b", got, map[string]int64{"orders": 0, "sales": 0, "pending": 0, "to_pack": 0, "low_stock": 0,
-		"expiring": 0, "deadline_soon": 0})
+		"expiring": 0, "deadline_soon": 0, "complaints_due": 0, "refunds_overdue": 0, "prepaid_late": 0, "privacy_pending": 0})
 }
