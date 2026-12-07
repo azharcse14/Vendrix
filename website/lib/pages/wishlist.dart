@@ -2,6 +2,8 @@ import 'package:jaspr/dom.dart';
 import 'package:jaspr/server.dart';
 import 'package:shared/shared.dart';
 
+import '../components/empty_state.dart';
+import '../components/icon.dart';
 import '../components/product_card.dart';
 import '../components/site.dart';
 import '../components/wishlist_button.dart';
@@ -31,13 +33,13 @@ class WishlistPage extends AsyncStatelessComponent {
     }
     return div(classes: 'px-4 py-6', [
       SeoHead(title: site.t('wishlist.title'), noindex: true),
-      h1(classes: 'mb-4 font-heading text-2xl', [.text(site.t('wishlist.title'))]),
+      h1(classes: 'mb-4 text-2xl md:text-3xl', [.text(site.t('wishlist.title'))]),
       if (items.isEmpty)
-        p(classes: 'text-muted', [.text(site.t('wishlist.empty'))])
+        emptyState(Icons.heart, site.t('wishlist.empty'), href: site.href('/'), label: site.t('page.home_link'))
       else
-        ul(classes: 'grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4', [
+        ul(classes: 'grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4', [
           for (final c in items)
-            li(classes: 'space-y-2', [
+            li(classes: 'flex flex-col justify-between gap-2', [
               ProductCardView(c),
               wishlistToggle(site, c.id, saved: true),
             ]),

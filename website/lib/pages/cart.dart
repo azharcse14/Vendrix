@@ -2,6 +2,7 @@ import 'package:jaspr/dom.dart';
 import 'package:jaspr/server.dart';
 import 'package:shared/shared.dart';
 
+import '../components/empty_state.dart';
 import '../components/icon.dart';
 import '../components/price.dart';
 import '../components/responsive_image.dart';
@@ -84,7 +85,7 @@ class CartPage extends AsyncStatelessComponent {
     final approx = cart.items.any((x) => x.variableWeight && x.inStock);
     return div(classes: 'px-4 py-6', [
       SeoHead(title: site.t('cart.title'), noindex: true),
-      h1(classes: 'mb-4 font-heading text-2xl', [.text(site.t('cart.title'))]),
+      h1(classes: 'mb-4 text-2xl md:text-3xl', [.text(site.t('cart.title'))]),
       if (error != null)
         p(
           classes: 'notice notice-danger mb-4 text-sm',
@@ -103,20 +104,15 @@ class CartPage extends AsyncStatelessComponent {
           ],
         ),
       if (cart.items.isEmpty)
-        // Empty state (plan 5, listing er moto): icon, lekha, category te link.
-        div(classes: 'flex flex-col items-center gap-3 py-12 text-center', [
-          const Icon(Icons.cart, classes: 'size-10 text-muted'),
-          p(classes: 'text-muted', [.text(site.t('cart.empty'))]),
-          a(href: site.href('/#categories'), classes: 'btn btn-secondary', [.text(site.t('category.browse'))]),
-        ])
+        emptyState(Icons.cart, site.t('cart.empty'), href: site.href('/#categories'), label: site.t('category.browse'))
       else
         div(classes: 'lg:grid lg:grid-cols-3 lg:items-start lg:gap-8', [
-          ul(classes: 'divide-y divide-line lg:col-span-2', [for (final x in cart.items) _Line(x)]),
+          ul(classes: 'space-y-3 lg:col-span-2', [for (final x in cart.items) _Line(x)]),
           // Mobile e niche sticky (bottom nav er upore), desktop e dane (10.5).
           section(
             classes:
                 'sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] -mx-4 mt-4 border-t border-line bg-surface '
-                'p-4 shadow-1 md:bottom-0 lg:bottom-auto lg:top-4 lg:mx-0 lg:mt-0 lg:rounded lg:border',
+                'p-4 shadow-2 md:bottom-0 lg:bottom-auto lg:top-20 lg:mx-0 lg:mt-0 lg:rounded-lg lg:border',
             attributes: {'aria-label': site.t('cart.subtotal')},
             [
               p(classes: 'text-sm text-muted', [
@@ -124,14 +120,14 @@ class CartPage extends AsyncStatelessComponent {
               ]),
               p(classes: 'flex items-baseline justify-between text-lg', [
                 span([.text(site.t('cart.subtotal'))]),
-                span(classes: 'font-heading font-medium', [
+                span(classes: 'font-heading text-2xl font-medium text-primary', [
                   .text(site.taka(cart.subtotal)),
                   if (approx) span(classes: 'text-sm text-muted', [.text(' ${site.t('cart.approx')}')]),
                 ]),
               ]),
               a(
                 href: site.href('/checkout'),
-                classes: 'btn btn-primary mt-3 w-full',
+                classes: 'btn btn-primary mt-3 min-h-12 w-full',
                 [.text(site.t('cart.checkout'))],
               ),
             ],
@@ -166,9 +162,9 @@ class _Line extends StatelessComponent {
       },
       [.text(to < x.quantity ? '−' : '+')],
     );
-    return li(classes: 'flex gap-3 py-4', [
-      div(classes: 'w-16 shrink-0 overflow-hidden rounded-sm', [
-        ResponsiveImage(x.image, alt: '', sizes: '64px', width: 64, height: 64),
+    return li(classes: 'card flex gap-3', [
+      div(classes: 'w-20 shrink-0 self-start overflow-hidden rounded-sm', [
+        ResponsiveImage(x.image, alt: '', sizes: '80px', width: 80, height: 80),
       ]),
       div(classes: 'min-w-0 flex-1 space-y-2', [
         a(href: site.href('/p/${Uri.encodeComponent(x.productSlug)}'), classes: 'hover:underline', [.text(x.name)]),

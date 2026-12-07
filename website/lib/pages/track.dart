@@ -63,7 +63,7 @@ class TrackPage extends AsyncStatelessComponent {
             timeline(site, order.history),
           ],
         ),
-      form(id: 'track', method: FormMethod.post, action: site.href('/track'), classes: 'space-y-4', [
+      form(id: 'track', method: FormMethod.post, action: site.href('/track'), classes: 'card space-y-4', [
         label(classes: 'block space-y-1', [
           span(classes: 'text-sm', [.text(site.t('track.number'))]),
           input(

@@ -3,6 +3,7 @@ import 'package:jaspr/server.dart';
 import 'package:shared/shared.dart';
 
 import '../components/checkout_form.dart';
+import '../components/empty_state.dart';
 import '../components/icon.dart';
 import '../components/price.dart';
 import '../components/site.dart';
@@ -74,17 +75,12 @@ class CheckoutPage extends AsyncStatelessComponent {
     }
     final head = [
       SeoHead(title: site.t('checkout.title'), noindex: true),
-      h1(classes: 'mb-4 font-heading text-2xl', [.text(site.t('checkout.title'))]),
+      h1(classes: 'mb-4 text-2xl md:text-3xl', [.text(site.t('checkout.title'))]),
     ];
     if (cart == null || cart.items.isEmpty) {
-      // Empty state (U7 er moto): icon, lekha, cart e link.
       return div(classes: 'px-4 py-6', [
         ...head,
-        div(classes: 'flex flex-col items-center gap-3 py-12 text-center', [
-          const Icon(Icons.cart, classes: 'size-10 text-muted'),
-          p(classes: 'text-muted', [.text(site.t('cart.empty'))]),
-          a(href: site.href('/cart'), classes: 'btn btn-secondary', [.text(site.t('cart.title'))]),
-        ]),
+        emptyState(Icons.cart, site.t('cart.empty'), href: site.href('/cart'), label: site.t('cart.title')),
       ]);
     }
 
@@ -136,7 +132,7 @@ class CheckoutPage extends AsyncStatelessComponent {
         h2(id: 'checkout-step-$n', classes: 'flex items-center gap-3 text-xl', [
           span(
             classes:
-                'inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-base text-primary',
+                'inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-base text-on-primary',
             [.text(site.number(n))],
           ),
           .text(site.t(key)),
@@ -369,7 +365,7 @@ class CheckoutPage extends AsyncStatelessComponent {
             ),
           ]),
           section(
-            classes: 'card mt-4 space-y-4 shadow-1 lg:sticky lg:top-4 lg:mt-0',
+            classes: 'card mt-4 space-y-4 shadow-2 lg:sticky lg:top-20 lg:mt-0',
             attributes: {'aria-label': site.t('checkout.total')},
             [
               div(classes: 'hidden lg:block', [lines()]),
@@ -417,7 +413,7 @@ class CheckoutPage extends AsyncStatelessComponent {
               ),
               button(
                 type: ButtonType.submit,
-                classes: 'btn btn-primary w-full',
+                classes: 'btn btn-primary min-h-12 w-full',
                 attributes: {'disabled': ''},
                 [.text(site.t('checkout.submit'))],
               ),

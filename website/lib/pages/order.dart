@@ -117,9 +117,10 @@ class OrderPage extends AsyncStatelessComponent {
     if (done) {
       return div(classes: 'mx-auto max-w-screen-sm space-y-6 px-4 py-8 text-center', [
         SeoHead(title: site.t('order.done.title'), noindex: true),
-        span(classes: 'mx-auto flex size-16 items-center justify-center rounded-full bg-success-soft text-success', [
-          const Icon(Icons.check, classes: 'size-8'),
-        ]),
+        span(
+          classes: 'pop-in mx-auto flex size-20 items-center justify-center rounded-full bg-success-soft text-success',
+          [const Icon(Icons.check, classes: 'size-10')],
+        ),
         h1([.text(site.t('order.done.title'))]),
         div(classes: 'card', [
           p(classes: 'mx-auto text-sm text-muted', [.text(site.t('track.number'))]),
@@ -144,10 +145,10 @@ class OrderPage extends AsyncStatelessComponent {
     final error = query['error'];
     final deadline = o.deliveryDeadline;
     final cancelled = o.displayStatus == 'cancelled';
-    return div(classes: 'mx-auto max-w-screen-sm space-y-6 px-4 py-8', [
+    return div(classes: 'mx-auto max-w-screen-sm space-y-4 px-4 py-8', [
       SeoHead(title: site.t('order.title', {'number': o.orderNumber}), noindex: true),
       div(classes: 'space-y-2', [
-        h1([
+        h1(classes: 'text-2xl md:text-3xl', [
           .text(site.t('order.title', {'number': o.orderNumber})),
         ]),
         statusBadge(site, o.displayStatus),

@@ -39,11 +39,18 @@ class AccountPage extends AsyncStatelessComponent {
     final error = query['error'];
     return div(classes: 'mx-auto max-w-sm space-y-6 px-4 py-8', [
       SeoHead(title: site.t('account.title'), noindex: true),
-      h1([.text(site.t('account.title'))]),
-      if (error != null) p(classes: 'notice notice-danger', attributes: {'role': 'alert'}, [.text(site.error(error))]),
-      p(classes: 'text-muted', [
-        .text(site.t('account.phone', {'phone': me.phone})),
+      div(classes: 'flex items-center gap-4', [
+        span(classes: 'flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary', [
+          const Icon(Icons.account, classes: 'size-7 shrink-0'),
+        ]),
+        div([
+          h1(classes: 'text-2xl', [.text(site.t('account.title'))]),
+          p(classes: 'text-muted', [
+            .text(site.t('account.phone', {'phone': me.phone})),
+          ]),
+        ]),
       ]),
+      if (error != null) p(classes: 'notice notice-danger', attributes: {'role': 'alert'}, [.text(site.error(error))]),
       // Menu card list: icon + lekha + chevron, puro sari link (44px+).
       ul(classes: 'card divide-y divide-line p-0', [
         for (final (path, icon, key) in const [

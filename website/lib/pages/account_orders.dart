@@ -2,6 +2,7 @@ import 'package:jaspr/dom.dart';
 import 'package:jaspr/server.dart';
 import 'package:shared/shared.dart';
 
+import '../components/empty_state.dart';
 import '../components/icon.dart';
 import '../components/site.dart';
 import '../seo/meta.dart';
@@ -38,12 +39,7 @@ class AccountOrdersPage extends AsyncStatelessComponent {
       SeoHead(title: site.t('account.orders'), noindex: true),
       h1(classes: 'mb-4', [.text(site.t('account.orders'))]),
       if (list.items.isEmpty)
-        // Empty state (listing er moto): icon, lekha, home.
-        div(classes: 'flex flex-col items-center gap-4 py-12 text-center', [
-          const Icon(Icons.truck, classes: 'size-10 text-muted'),
-          p(classes: 'text-muted', [.text(site.t('account.orders.empty'))]),
-          a(href: site.href('/'), classes: 'btn btn-secondary', [.text(site.t('page.home_link'))]),
-        ])
+        emptyState(Icons.truck, site.t('account.orders.empty'), href: site.href('/'), label: site.t('page.home_link'))
       else
         ul(classes: 'space-y-3', [
           for (final o in list.items)
@@ -51,7 +47,7 @@ class AccountOrdersPage extends AsyncStatelessComponent {
               // Puro card link; 360 e 2 sari: number + badge, tarikh + total.
               a(
                 href: site.href('/order/${o.publicToken}'),
-                classes: 'card grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 hover:border-primary',
+                classes: 'card card-hover grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 hover:border-primary',
                 [
                   span(classes: 'font-heading', [.text(o.orderNumber)]),
                   statusBadge(site, o.displayStatus),
