@@ -560,6 +560,11 @@ var adminRoutes = map[string]routeRoles{
 	"GET /api/admin/refunds":                    {roles: shopAdmin},
 	"GET /api/admin/payments":                   {roles: shopAdmin},
 	"PATCH /api/admin/payments/{id}/settlement": {roles: shopAdmin},
+	"GET /api/admin/cod-settlements/unsettled":  {roles: shopAdmin},
+	"GET /api/admin/cod-settlements":            {roles: shopAdmin},
+	"POST /api/admin/cod-settlements":           {roles: shopAdmin},
+	"GET /api/admin/cod-settlements/{id}":       {roles: shopAdmin},
+	"PATCH /api/admin/cod-settlements/{id}":     {roles: shopAdmin},
 
 	// staff, audit, dashboard (11.2, 11.7 item 11, 13 viii): staff shudhu owner, audit owner/admin, dashboard shob (vendor nijer)
 	"GET /api/admin/staff":             {roles: []string{"owner"}},

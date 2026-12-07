@@ -207,6 +207,13 @@ func TestAdminWriteAuditIntegration(t *testing.T) {
 	call("PATCH /api/admin/shipments/{id}", M{"status": "delivered"}, ship)
 	call("POST /api/admin/fulfillments/{id}/transition", M{"to": "cancelled"}, other)
 
+	// COD settlement: upore er delivered parcel
+	cod := M{"received_at": "2026-01-02", "note": "x", "amount": 0, "fee": 0, "items": []M{{"shipment_id": ship, "collected": 0, "fee": 0}}}
+	cod["carrier"] = "steadfast"
+	settlement := num(call("POST /api/admin/cod-settlements", cod), "id")
+	delete(cod, "carrier")
+	call("PATCH /api/admin/cod-settlements/{id}", cod, settlement)
+
 	// taka: delivered COD order er refund; gateway payment er settlement
 	refund := num(call("POST /api/admin/orders/{id}/refunds", M{"amount": 100, "method": "cash", "reason": "x"}, order), "id")
 	call("PATCH /api/admin/refunds/{id}", M{"status": "done"}, refund)
