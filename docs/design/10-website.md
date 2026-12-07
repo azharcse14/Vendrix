@@ -16,7 +16,7 @@ English version e shob route er samne `/en`.
 | `/cart` | Cart | Na | Guest cart. v1.28: SSR, `@client` na, JS chhara form (10.12) |
 | `/checkout` | Checkout | Na | Guest checkout. v1.32: `@client CheckoutForm`, Turnstile (10.13) |
 | `/order/{token}` | Order dekha | Na (token) | SMS link; phone/thikana mask, `noindex` |
-| `/order/{token}/done` | Order er por | Na | Payment status check |
+| `/order/{token}/done` | Order er por | Na | Payment status check (v1.66: `payment_status`, pay button; 10.15) |
 | `/confirm/{confirm_token}` | COD confirm (v1.4: alada token, shudhu SMS e, 8.10) | Na | `noindex`, `no-referrer` |
 | `/order/{token}/review` | Review | Na | Delivered hole (v1.65: 10.14) |
 | `/invoice/{token}` | Printable invoice | Na | Print CSS |
@@ -227,3 +227,13 @@ Claude decide (advisor agent) 25 November 2026, user bodlate paren (16.1). Backe
 2. **Link**: order page e `can_review` true hole review page er link.
 3. **BFF**: `POST /_/review/{token}` → `POST /api/reviews` (`product_id`, `rating` int), `303` → `/order/{token}/review` (bhul hole `?error=<code>`, bhasha `?lang=en`; 10.13 item 7 er moto). Access ar error log e path er token mask (13.3).
 4. **Product page**: `GET /api/products/{slug}/reviews` er prothom 20 ta `<details>` e (naam, star + lekha, tarikh, comment); review na thakle ongsho nai; "aro" link ba `?rpage=` na (API paged); review call fail holeo product page `200`.
+
+### 10.15 M10 er decision (v1.66)
+
+8.9, 7.5. 16.1 (Claude decide).
+
+1. **Checkout**: `201` e `payment_url` thakle (`https` + gateway host er exact list, 8.9) `CheckoutForm` shekhane jay; na hole done page.
+2. **Order ar done page**: `payment_status` er obostha (bn/en); `can_pay` hole pay button, JS chhara form `POST /_/orders/{token}/pay`. Done page e `?payment=fail|cancel|success` shudhu lekha bachai; paid kina shudhu API theke. "Abar dekho" link, auto poll na.
+3. **BFF** `/_/orders/{token}/pay`: `payment_url` er host list e thakle `303` shekhane, na hole (`null`, onno host) `303 /order/{token}/done?payment=fail`.
+4. **CSP**: shudhu order ar done page er `form-action` e `'self' https://sandbox.sslcommerz.com https://securepay.sslcommerz.com` (form er porer redirect o eta dhore). Onno gateway host jog hole ei list o. Token page e third-party script na (age thekei).
+

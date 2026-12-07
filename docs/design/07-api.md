@@ -116,10 +116,10 @@ v1.31 spashto niyom (M5 er code, review e lekha):
 |---|---|---|
 | POST | `/api/checkout/quote` | Cart + `{coupon_code, district, area, payment_method, phone}` → subtotal, discount, delivery charge, total, `otp_required`, shomossha gulo. Kichu save hoy na. v1.32: response `{subtotal, discount, delivery_charge, total, otp_required, problems}`; coupon na khatle coupon chhara total ar `problems` e `coupon_invalid`/`coupon_limit_reached` (read-only, `used_count` bodlay na, 8.19 item 5). v1.34: guest er `otp_required` history chhara (shudhu `otp_mode` ar `cod_high_amount`; `risky` er baki flag order e `409 otp_required`), coupon er `per_phone_limit` quote e na (order e dhore); client IP te minute e 30 (8.19 item 13 b) |
 | POST | `/api/orders` | Order create (Section 8.6). Response `201 {order_number, public_token, status, payment_url?}`, `409 otp_required` ba `409 price_changed`. v1.32: `otp_required` er `details {phone_masked}`, `price_changed` er `details {total, subtotal, discount, delivery_charge}`, `out_of_stock` er `details {variant_id}`; rate limit `429` (7.8); ekoi key er ager order `200` + ager response (8.19) |
-| GET | `/api/orders/{token}` | SMS link theke order dekha (phone, thikana mask kora). v1.32: order number, `display_status`, tarikh, item (naam, variant, qty, line total), taka, payment method, `delivery_deadline`, customer/recipient naam, phone `+88017****5678`, thikana shudhu district + area, `can_cancel` (8.19 item 6). v1.61: `history: [{status, at}]`, `/api/orders/track` er hubohu ekoi (order level er status bodol; note, actor, fulfillment row na) . v1.65: `can_review` bool (8.14 item 8); `history` te ek parcel er order e `shipped`, `delivered`, `returned` o (8.19 item 6) |
+| GET | `/api/orders/{token}` | SMS link theke order dekha (phone, thikana mask kora). v1.32: order number, `display_status`, tarikh, item (naam, variant, qty, line total), taka, payment method, `delivery_deadline`, customer/recipient naam, phone `+88017****5678`, thikana shudhu district + area, `can_cancel` (8.19 item 6). v1.61: `history: [{status, at}]`, `/api/orders/track` er hubohu ekoi (order level er status bodol; note, actor, fulfillment row na) . v1.65: `can_review` bool (8.14 item 8); `history` te ek parcel er order e `shipped`, `delivered`, `returned` o (8.19 item 6) v1.66: `payment_status`, `can_pay` (`/pay` er shorto) |
 | GET, POST | `/api/confirm/{confirm_token}` | COD confirm (8.10): GET e order er shar-songkhep (phone/thikana mask), POST e confirm. Token shudhu SMS e; v1.4 theke `public_token` diye confirm hoy na |
 | POST | `/api/orders/{token}/cancel` | Customer cancel (order `pending`, ba `confirmed` ar shob fulfillment `open`). v1.32: body `{reason?}` (max 200) → `orders.cancel_reason` |
-| POST | `/api/orders/{token}/pay` | Fail hoya online payment abar cheshta → `payment_url` |
+| POST | `/api/orders/{token}/pay` | Fail hoya online payment abar cheshta → `payment_url` v1.66: `200 {payment_url}` (`no-store`); shudhu `sslcommerz` + order `pending` + `payment_status` `pending`/`unpaid` + method chalu, na hole `409 invalid_transition`; token na mille `404`; gateway fail e `200 {payment_url: null}` (8.9) |
 | GET | `/api/orders/{token}/invoice` | Invoice page er data |
 | POST | `/api/orders/track` | `{number, phone}` (phone URL ba log e jay na). Login chhara tracking. Shudhu status, tarikh, courier tracking. Rate limited. v1.32: phone `customer_phone` ba `recipient_phone` mille `{order_number, display_status, placed_at, history: [{status, at}], tracking: null}` (v1.48: `tracking` Phase 2 e courier API/`shipment_events` er sathe, protiti active shipment `{carrier, tracking_code, status, shipped_at}`, rider/fee/`cod_amount` na; tar age tracking code shudhu `sms.shipped` e (11.7 item 5); `history` shudhu status bodol, edit er note row na), token na; na mille `404 not_found` (8.19 item 6) |
 | GET | `/api/orders/{token}/reviews` | v1.65: review page er data `{items: [{product_id, name: {bn, en}, can_review, review: {rating, comment, reviewer_name, is_editable} \| null}]}`, `no-store`; delivered ba age review kora product (8.14 item 8); token na mille `404` |
@@ -150,7 +150,7 @@ v1.31 spashto niyom (M5 er code, review e lekha):
 | Method | Path | Kaj |
 |---|---|---|
 | POST | `/api/payments/sslcommerz/ipn` | SSLCommerz er IPN (form-encoded). Validation API diye check (Section 8.9) |
-| GET, POST | `/api/payments/sslcommerz/return/{result}` | `success` e `val_id` diye IPN er ekoi validation function (server-to-server, idempotent), tarpor `303` website er `/order/{token}/done` e. `fail`/`cancel` shudhu redirect. Browser er pathano status kokhono bishshash na |
+| GET, POST | `/api/payments/sslcommerz/return/{result}` | `success` e `val_id` diye IPN er ekoi validation function (server-to-server, idempotent), tarpor `303` website er `/order/{token}/done` e. `fail`/`cancel` shudhu redirect. Browser er pathano status kokhono bishshash na v1.66: `{result}` `success`/`fail`/`cancel`; ochena `tran_id` ba result `404`; `303 .../done?payment=<result>` (8.9) |
 | POST | `/api/webhooks/{carrier}/{shop}` | Phase 2: courier status (signature/secret check). Shop URL theke (3.2). `DisallowUnknownFields` na |
 
 ### 7.7 Admin API (`/api/admin`, staff login lagbe)
@@ -169,7 +169,7 @@ v1.10: staff login M4 e; tar age admin route thake kintu fail-closed (staff cont
 | Fulfillment | `GET /fulfillments?status=&vendor_id=&date=` (v1.50: row e `shipment`: active shipment `{id, carrier, tracking_code, status, cod_amount}` ba `null`, admin er shipment screen er deliver/ferot er jonno); `POST /fulfillments/{id}/pack {items: [{item_id, packed_weight_g}], customer_ok_note?}` (v1.37: COD e +10% er beshi `409 weight_over_limit`, note thakle chole, 8.11); `POST /fulfillments/{id}/transition {to, note}` (ship, deliver, return, cancel, v1.37: `open` (undo pack, shudhu COD, note badhyotamulok, 8.8); v1.7: `staff` role e cancel na, ar je return e refund hoy sheta na, 11.2) |
 | Packing | `GET /packing/pick-list?date=`; `POST /print-links {kind, order_ids}` (v1.41: `pick_list` e `{kind, date}`) → website er `/print/{kind}?token=` (10 minute); v1.41: website SSR er data `GET /api/print?token=` (public, token e shop; 11.7 item 8); v1.44: `GET /api/print?kind=&token=` (`kind` = page er path), `POST /print-links` → `200 {url, expires_at}` |
 | Delivery | `POST /fulfillments/{id}/shipments`; `PATCH /shipments/{id}`; `GET, POST /delivery-zones`; `PATCH /delivery-zones/{id}` |
-| Taka | `POST /orders/{id}/refunds`; `PATCH /refunds/{id}`; `GET /cod-settlements/unsettled`; `GET, POST /cod-settlements`; `GET /payments?unsettled=true`; `PATCH /payments/{id}/settlement` |
+| Taka | `POST /orders/{id}/refunds`; `PATCH /refunds/{id}`; `GET /cod-settlements/unsettled`; `GET, POST /cod-settlements`; `GET /payments?unsettled=true`; `PATCH /payments/{id}/settlement` v1.66: `GET /refunds?status=&page=`; body niche |
 | Coupon | `GET, POST /coupons`; `PATCH /coupons/{id}` |
 | Review | `GET /reviews`; `PATCH /reviews/{id} {is_hidden}` ; v1.65: owner/admin; `GET /reviews?hidden=0\|1&rating=&page=`, row ar body 11.9 e |
 | Customer | `GET /customers?q=`; `GET /customers/{id}`; `GET, POST /blocked-phones`; v1.41: `DELETE /blocked-phones` body `{phone}` (phone URL/log e na; age `/{phone}`) |
@@ -201,6 +201,17 @@ v1.54 (M8; niyom 11.8, validation 9.2). Role: shob owner/admin, `/credentials` s
 | `GET /credentials` | `{items: [{provider, updated_at}]}`, `no-store` |
 | `GET /me` | v1.54: `shop: {name, theme, bangla_digits}` jog (published; theme na thakle `null`) |
 
+v1.66 (M10, `*`). Shob owner/admin (`staff`, vendor `403`), audit, shop session theke; onno shop er id `404`.
+
+| Request | Response ar error |
+|---|---|
+| `POST /orders/{id}/refunds {amount, method, reason, fulfillment_id?, payment_id?}` | `201` refund row (`pending`). `method`: online order e `sslcommerz`; COD e `cash`, `bank_transfer`, `bkash`, `nagad`. `reason` 1–500. `kind = 'manual'`; `payment_id` duplicate payment hole `kind = 'duplicate'` (`failed` duplicate refund abar likhte). `400 fields.amount` (8.8 v1.66 item 2 er baki taka er beshi ba ≤ 0), `fields.method`, `fields.reason`, `fields.fulfillment_id`, `fields.payment_id` |
+| `PATCH /refunds/{id} {status, provider_ref?}` | `done` ba `failed`, shudhu `pending` theke ekbar (na hole `409 invalid_transition`); `done` e `cash` chhara `provider_ref` lagbe (`400`). `done` e `payment_status` (8.8) ar `sms.refund` |
+| `GET /refunds?status=&page=` | `{items: [{id, order_id, order_number, fulfillment_id, payment_id, amount, method, kind, status, reason, provider_ref, created_at}]}` + paging |
+| `GET /payments?unsettled=true&page=` | `succeeded` payment (`unsettled=true` e `settled_at` NULL): `{items: [{id, order_id, order_number, tran_id, bank_tran_id, amount, store_amount, risk_level, created_at, settled_at, settlement_ref}]}` |
+| `PATCH /payments/{id}/settlement {settled_at, settlement_ref}` | `204`; shudhu `succeeded` (`409 invalid_transition`); abar dile bodlay (audit e ager man). `settlement_ref` 1–100 |
+| `GET /orders/{id}` | v1.66: owner/admin e `payments` (upore-r field + `status`) ar `refunds`; shop er shob staff e `payment_risk` (bool: `risk_level = 1`) ar `shipments: [{fulfillment_id, carrier, tracking_code, status, cod_amount}]`; vendor role e payment, refund na |
+
 ### 7.8 Rate limit
 
 | Endpoint | Shima |
@@ -210,6 +221,7 @@ v1.54 (M8; niyom 11.8, validation 9.2). Role: shob owner/admin, `/credentials` s
 | `POST /api/orders` | Ek phone e ghontay 5 ta, ek IP te ghontay 10 ta. v1.32: shudhu hoya order gona, DB theke (`orders` e shesh 60 minute er `customer_phone` ar `ip`; 8.6 step 4 er por, transaction er age), `429 rate_limited` + `Retry-After`; OTP/`price_changed` er retry gone na (8.19 item 9). v1.34: IPv6 e `/64` ek IP (8.19 item 13 c) |
 | `POST /api/checkout/quote` | v1.34: ek client IP te minute e 30 bar (8.19 item 13 b) |
 | `POST /api/orders/track` | Ek client IP te minute e 10 bar |
+| `POST /api/orders/{token}/pay`; IPN, return | v1.66: `/pay` token prti 10 minute e 5; IPN ar return client IP te minute e 120 |
 | `POST /api/reviews` | v1.65: ek client IP te minute e 10 bar (public 120 er upore); Turnstile na |
 | `POST /api/complaints` | Ek client IP te ghontay 5 ta |
 | `POST /api/admin/auth/login` | Ek client IP te 15 minute e 10 bar bhul (memory; v1.26: key shudhu IP, shop na: admin domain e request er shop nai, shop body te, tai ek IP theke onek shop e cheshta o ek gona). Account e 5 bar bhul er por protiti bhul e (v1.26: 5 tomo bhul thekei) 1 minute `locked_until` (soft lock: keu owner er email diye barbar bhul dileo owner shudhu 1 minute opekkha kore), 10 ar 50 e owner alert. TOTP: ek temp_token e 5 bar, temp_token jure `staff.failed_mfa` 10 e 30 minute lock ar alert. v1.24: duita lock-i check er age atomic reservation (8.3); account lock e login `401 invalid_credentials` (`429` na, `Retry-After` na; email chena na jay), IP limit e `429`; `failed_mfa` lock e `/auth/totp`, `/auth/recovery` `429` |

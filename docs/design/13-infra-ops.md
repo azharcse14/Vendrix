@@ -58,6 +58,7 @@ v1.8: file `infra/systemd/`. v1.62: file-i asol (age ekhane `shop-api.service` e
 | `MIGRATE_DATABASE_URL` | Table er malik role, shudhu `shop-api migrate` e |
 | `OTP_SECRET` | OTP HMAC er secret (32 byte random). v1.19: OTP SMS job payload er AES-GCM key o eta theke `crypto/hkdf` (8.2) |
 | `CREDENTIALS_KEY` | AES-GCM key (32 byte, base64). Rotation: notun key notun version e, purono row `key_version` dekhe pore re-encrypt. v1.54: M8 theke API server (`serve`) eo lagbe (credential `PUT`, 11.8) |
+| `API_PUBLIC_URL` | v1.66: API er public origin (SSLCommerz er `success_url`, `ipn_url`; 8.9). Local default `http://127.0.0.1:8080`; `local` chhara lagbei ar `https`, path chhara |
 | `ADMIN_ORIGINS` | Admin panel er origin, comma diye (CrossOriginProtection ar CORS), jemon `https://admin.tomarshop.com` |
 | `PREVIEW_SECRET`, `PRINT_SECRET` | Signed preview/print link. v1.54: `PREVIEW_SECRET` API server e lagbe; `local` chhara `local-only` value hole start hoy na (11.8) |
 | `TURNSTILE_SECRET` | Cloudflare Turnstile. v1.19: local e Cloudflare er test secret (`1x0000000000000000000000000000000AA` shob shomoy pass; fail test e `2x0000000000000000000000000000000AA`), `env.example` e. v1.20: `APP_ENV` local chhara Cloudflare er test secret (`1x`/`2x`/`3x0000000000000000000000000000000AA`) dile config error, API start hoy na (`local-only` er moto; test secret production e Turnstile bondho kore dito). v1.22: test secret e siteverify er `hostname` check bad (10.11) |

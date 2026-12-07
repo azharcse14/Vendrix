@@ -59,7 +59,7 @@ Ami lawyer na, ar niyom bodlay. Niche-r tottho 28 October 2026 e prokashito khob
 
 **Payment**
 
-1. Paid shudhu IPN + Order Validation API er por (8.9). Amount ar currency mila-o. v1.7: VALID na hole ba response er `tran_id` form er sathe na mille kono payment bodlay na (fake return e payment `failed` ba reconcile bondho hoy na).
+1. Paid shudhu IPN + Order Validation API er por (8.9). Amount ar currency mila-o. v1.7: VALID na hole ba response er `tran_id` form er sathe na mille kono payment bodlay na (fake return e payment `failed` ba reconcile bondho hoy na). v1.66: `payments.raw` shudhu whitelist field, card number/phone/email na; `store_passwd` log/error e na; gateway redirect shudhu exact host (8.9).
 2. Return URL kichu paid kore na.
 3. Dam, discount, total shudhu server e.
 4. IPN path e Cloudflare WAF skip rule; Bot Fight Mode skip hoy na, tai off rakho ba Super Bot Fight Mode (8.9); reconcile job.

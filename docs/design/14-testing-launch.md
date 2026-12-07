@@ -61,7 +61,7 @@
 ### 14.3 Launch er age manual checklist
 
 1. Sosta Android, Facebook in-app browser, iPhone Safari, desktop e puro kenakata: browse → cart → guest checkout → COD → confirm link → admin e pack → ship → deliver → review link.
-2. SSLCommerz sandbox: success, fail, cancel, payment page e giye browser bondho, IPN dheri, IPN block (reconcile), duita tab e duibar payment, Facebook in-app browser e redirect ar ferot. Cloudflare er Bot Fight Mode off (ba Super Bot Fight Mode e IPN skip) rekhe IPN ashe kina.
+2. SSLCommerz sandbox: success, fail, cancel, payment page e giye browser bondho, IPN dheri, IPN block (reconcile), duita tab e duibar payment, Facebook in-app browser e redirect ar ferot. Cloudflare er Bot Fight Mode off (ba Super Bot Fight Mode e IPN skip) rekhe IPN ashe kina. v1.66: Cloudflare er ongsho M12 er checklist e (zone tokhon).
 3. Coupon: valid, expire, limit shesh, min order.
 4. Stock shesh hole cart ar checkout e ki dekhay.
 5. Ojon-variable product pack kore final dam ar SMS.

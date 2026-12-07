@@ -150,7 +150,7 @@ Packing hoy **fulfillment** dhore. Single store e order ar fulfillment ek, tai s
 | Deliver hoyeche | `sms.delivered` | Review link shoho (v1.65: protiti delivered fulfillment e ekbar; niche) |
 | Final dam bodlalo | `sms.amount_updated` (v1.41: key `sms.total_changed`, `{shop} {number} {total}`; v1.42: `{total}` bn e `৳1,23,456.50`, en e `Tk 1,23,456.50` (GSM-7 e ৳ nai), lakh-style comma, English digit, poisha 0 hole doshomik na) | Ojon-variable COD order, pack e total bodlale (11.7 item 13 iv) |
 | Cancel | `sms.cancelled` | v1.32: order number, karon chhara (8.19 item 7) |
-| Payment hoyeche | `sms.paid` | Online payment validate hole |
+| Payment hoyeche | `sms.paid` | Online payment validate hole (v1.66: niche) |
 | Refund | `sms.refund` | Refund `done` hole, poriman shoho |
 
 Template gulo translation key (`sms.*`), admin bodlate pare. Customer er `locale` onujayi bhasha. Mone rakho: Bangla SMS Unicode (UCS-2), ek SMS e 70 unit, multipart e protiti 67 (English e 160/153). Juktakkhor ar kar-fola alada unit, tai "okkhor" er cheye beshi gona hoy; template er length code unit e test koro. Template choto rakho, na hole ek SMS e duita-tinta SMS er khoroch hobe.
@@ -165,6 +165,8 @@ v1.60: "≤ 160" GSM-7 unit e: `[ ] \ ^ | ~ { }` protiti 2 unit; backtick GSM-7 
 
 v1.65 (M9): `sms.delivered` `shipped → delivered` er tx e enqueue, payload e order ar fulfillment, `dedupe_key` `sms.delivered:<shop>:<fulfillment>`; pathanor shomoy oi fulfillment ar `delivered` na hole pathay na (job shesh). `{shop} {number} {link}`, link `https://<primary domain>/order/<public_token>/review`; default: bn `{shop}: অর্ডার {number} ডেলিভারি হয়েছে। রিভিউ দিন {link}`, en `{shop}: Order {number} delivered. Review: {link}` (shop owner dekhbe). Admin override er key list e `delivered` jog, `{number}` ar `{link}` lagbei; length baki order SMS er moto.
 
+v1.66 (M10): `sms.paid` ar `sms.refund`, `customer_phone` e, order er `locale`, `{shop} {number} {total}` (`{total}` v1.42 er format; refund e refund er poriman). `sms.paid` shudhu shadharon paid path e (`late_payment`, `duplicate` e na; 8.9). Admin override er key list e `paid`, `refund`; `{number}`, `{total}` lagbei; length bn ≤ 134, en ≤ 160.
+
 ### 8.17 Background job
 
 | Job | Kokhon chole | Ki kore |
@@ -173,10 +175,10 @@ v1.65 (M9): `sms.delivered` `shipped → delivered` er tx e enqueue, payload e o
 | `alert.new_order` | Order e | Admin ke alert webhook (v1.62: `ALERT_WEBHOOK_URL`, 13.5; email/SMS na). M12 e |
 | `alert.security` | Event e (OTP phone lock, staff login 10/50 bhul, `failed_mfa` lock) | v1.19: `dedupe_key` shoho (v1.24: staff e `alert.staff_login_failed:<shop>:<staff>:<10 ba 50>:<din>`, `alert.staff_mfa_lock:<shop>:<staff>:<din>`; v1.26: OTP lock e `alert.otp_lock:<shop>:<phone tag>:<din>`, tag `HMAC-SHA256(OTP_SECRET, "otp_lock:" + phone)` er 16 hex, plain phone na; din shop er timezone e), payload e phone mask ar staff id; handler ekhon `slog.Warn`, M12 e webhook (v1.62: `ALERT_WEBHOOK_URL`; `ALERT_EMAIL` bad) |
 | `order.auto_cancel_unconfirmed` | Order + N ghonta | Ekhono `pending` COD hole cancel |
-| `order.auto_cancel_unpaid` | Order + 30 minute | Age reconcile (8.9), tarpor-o unpaid online hole cancel |
+| `order.auto_cancel_unpaid` | Order + 30 minute | Age reconcile (8.9), tarpor-o unpaid online hole cancel v1.66: `MaxAttempts: 6`; 2 ghontar purono hole gateway fail holeo cancel (8.9) |
 | `alert.delivery_deadline` | Ghontay | 8.15 |
 | `alert.inventory` | Protidin shokal 8 ta (shop er timezone) | Low stock, expiry |
-| `payment.reconcile` | Protiti 10 minute | `reconcile_after` er shomoy hoya payment (local `cancelled` o) er status gateway theke (8.9, v1.4) |
+| `payment.reconcile` | Protiti 10 minute | `reconcile_after` er shomoy hoya payment (local `cancelled` o) er status gateway theke (8.9, v1.4) v1.66: ek run e max 20, 10 minute er `dedupe_key` |
 | `inventory.expire`, `inventory.reconcile` | Protidin (shop er timezone) | 8.12. v1.41: M7a e shudhu `inventory.expire` (00:10; 11.7 item 3); `inventory.reconcile`, `alert.inventory`, `alert.delivery_deadline` M12 e. v1.62 (bhag): `alert.inventory`, `alert.delivery_deadline`, `alert.refund_due`, `alert.complaint_due` job M11 e (`slog` e); M12 e webhook channel, `inventory.reconcile`, `session.cleanup`, `backup.verify` |
 | `data.retention` | Protidin | `orders.ip`, `sessions.ip`, `audit_logs.ip` 180 din por `NULL` (`shop_app` er `audit_logs` e shudhu `ip` column e UPDATE, `001`) |
 | `cart.cleanup` | Protidin | 30 diner purono guest cart. v1.28: `session_key` thaka cart, `updated_at` 30 din er purono (`carts_updated_idx`); login cart na; din er `dedupe_key` (`jobs.cleanup` er moto). v1.31: shob shop ek `DELETE` e, `shop_id` filter chhara (Rule 3 er chhar: platform job, kichu dekhay na, shudhu muche; `carts_updated_idx` shop chhara); din UTC (Rule 5 er chhar: 30 din e shop timezone er ek din er parthokko nai) |
