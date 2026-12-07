@@ -76,7 +76,7 @@ func ViewByToken(ctx context.Context, d *sql.DB, shopID int64, token string) (Vi
 		fs = append(fs, f)
 	}
 	// Cancel route er ekoi niyom (TransitionOrder); button dekhano na-dekhano matro.
-	v.CanCancel = CanTransitionOrder(Status(status), Cancelled, Customer, Payment{Method: method, Paid: payStatus == "paid"}, fs)
+	v.CanCancel = CanTransitionOrder(Status(status), Cancelled, Customer, Payment{Method: method, Paid: isPaid(payStatus)}, fs)
 	return v, rows.Err()
 }
 

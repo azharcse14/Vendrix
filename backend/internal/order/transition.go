@@ -40,7 +40,6 @@ var (
 	ErrNotFound          = errors.New("order: nai")                       // 404 not_found
 	ErrInvalidTransition = errors.New("order: ei bodol hoy na")           // 409 invalid_transition
 	ErrPaymentRequired   = errors.New("order: online order, taka ase ni") // 409 payment_required
-	errRefundOverPaid    = errors.New("order: refund paid er beshi")      // bug, ROLLBACK
 )
 
 type fRow struct {
@@ -55,6 +54,9 @@ type locked struct {
 	method, payStatus string
 	fs                []fRow
 }
+
+// isPaid (8.8 v1.66): taka newa hoyeche, kichu ferot gele-o.
+func isPaid(payStatus string) bool { return payStatus == "paid" || payStatus == "partially_refunded" }
 
 func (o *locked) statuses() []FStatus {
 	s := make([]FStatus, len(o.fs))
@@ -107,11 +109,10 @@ func TransitionOrder(ctx context.Context, tx *sql.Tx, shopID, orderID int64, to 
 
 func transitionOrder(ctx context.Context, tx *sql.Tx, shopID int64, o *locked, to Status, by By, note string) error {
 	fs := o.statuses()
-	paid := o.payStatus == "paid"
-	if o.status == Pending && to == Confirmed && o.method != "cod" && !paid {
+	if o.status == Pending && to == Confirmed && o.method != "cod" && !isPaid(o.payStatus) {
 		return ErrPaymentRequired
 	}
-	if !CanTransitionOrder(o.status, to, by.Actor, Payment{Method: o.method, Paid: paid}, fs) {
+	if !CanTransitionOrder(o.status, to, by.Actor, Payment{Method: o.method, Paid: isPaid(o.payStatus)}, fs) {
 		return ErrInvalidTransition
 	}
 	if to == Cancelled {
@@ -303,7 +304,7 @@ func cancelFulfillments(ctx context.Context, tx *sql.Tx, shopID int64, o *locked
 	if err := restock(ctx, tx, shopID, items, "cancel"); err != nil {
 		return err
 	}
-	prepaid := o.method != "cod" && (o.payStatus == "paid" || o.payStatus == "partially_refunded")
+	prepaid := o.method != "cod" && isPaid(o.payStatus)
 	for _, i := range idx {
 		f := &o.fs[i]
 		if prepaid && f.total > 0 {
@@ -380,23 +381,30 @@ func restock(ctx context.Context, tx *sql.Tx, shopID int64, items []int64, reaso
 	return nil
 }
 
-// insertRefund (8.8, 8.11): fid 0 = NULL (edit, puro order). cancel e refunds_cancel_once e ekbar-i; mot refund (failed
-// bad) paid er beshi na; paid = succeeded payment + delivered shipment er cod_amount (COD e payment row nai; v1.43; returnFulfillment e ekoi hishab). Method payment er (COD e cash, v1.43). Status pending: gateway er refund M10 e.
+// insertRefund (8.8, 8.11): cancel, reprice, return, late_payment. fid 0 = NULL (edit, puro order); cancel e
+// refunds_cancel_once e ekbar-i. Baki taka porjonto komano, baki 0 hole row na (v1.66 item 3: age manual refund thakle
+// cancel atke na). Baki = succeeded payment + delivered shipment er cod_amount (COD e payment row nai) − refund
+// (failed bad); duplicate payment ar tar refund ei hishab er baire (item 2). Caller order lock dhore ache.
+// Method payment er (COD e cash, v1.43). Status pending.
 func insertRefund(ctx context.Context, tx *sql.Tx, shopID int64, o *locked, fid, amount int64, kind, reason string) error {
-	res, err := tx.ExecContext(ctx, `INSERT INTO refunds (shop_id, order_id, fulfillment_id, payment_id, amount, method, kind, reason)
-		SELECT $1, $2, NULLIF($3::bigint, 0), (SELECT max(id) FROM payments WHERE shop_id = $1 AND order_id = $2 AND status = 'succeeded'),
-			$4::bigint, CASE WHEN $5 = 'cod' THEN 'cash' ELSE $5 END, $7, $6
-		WHERE (SELECT COALESCE(sum(amount), 0) FROM refunds WHERE shop_id = $1 AND order_id = $2 AND status <> 'failed') + $4::bigint
-			<= (SELECT COALESCE(sum(amount), 0) FROM payments WHERE shop_id = $1 AND order_id = $2 AND status = 'succeeded')
-	+ (SELECT COALESCE(sum(cod_amount), 0) FROM shipments WHERE shop_id = $1 AND order_id = $2 AND status = 'delivered')`,
-		shopID, o.id, fid, amount, o.method, reason, kind)
-	if err != nil {
+	var left int64
+	if err := tx.QueryRowContext(ctx, `SELECT (SELECT COALESCE(sum(p.amount), 0) FROM payments p
+			WHERE p.shop_id = $1 AND p.order_id = $2 AND p.status = 'succeeded' AND NOT EXISTS (SELECT 1 FROM refunds d
+				WHERE d.shop_id = $1 AND d.order_id = $2 AND d.payment_id = p.id AND d.kind = 'duplicate'))
+		+ (SELECT COALESCE(sum(cod_amount), 0) FROM shipments WHERE shop_id = $1 AND order_id = $2 AND status = 'delivered')
+		- (SELECT COALESCE(sum(amount), 0) FROM refunds
+			WHERE shop_id = $1 AND order_id = $2 AND status <> 'failed' AND kind <> 'duplicate')`, shopID, o.id).Scan(&left); err != nil {
 		return err
 	}
-	n, err := res.RowsAffected()
-	if err == nil && n == 0 {
-		err = errRefundOverPaid
+	if amount = min(amount, left); amount <= 0 {
+		return nil
 	}
+	_, err := tx.ExecContext(ctx, `INSERT INTO refunds (shop_id, order_id, fulfillment_id, payment_id, amount, method, kind, reason)
+		VALUES ($1, $2, NULLIF($3::bigint, 0), (SELECT max(p.id) FROM payments p
+				WHERE p.shop_id = $1 AND p.order_id = $2 AND p.status = 'succeeded' AND NOT EXISTS (SELECT 1 FROM refunds d
+					WHERE d.shop_id = $1 AND d.order_id = $2 AND d.payment_id = p.id AND d.kind = 'duplicate')),
+			$4, CASE WHEN $5 = 'cod' THEN 'cash' ELSE $5 END, $6, $7)`,
+		shopID, o.id, fid, amount, o.method, kind, reason)
 	return err
 }
 
@@ -446,23 +454,14 @@ func returnFulfillment(ctx context.Context, tx *sql.Tx, shopID int64, o *locked,
 			return err
 		}
 	}
-	paid := o.payStatus == "paid" || o.payStatus == "partially_refunded"
+	taken := isPaid(o.payStatus)
 	if o.method == "cod" {
-		paid = f.status == Delivered // shipped theke ferot: customer taka dey ni
+		taken = f.status == Delivered // shipped theke ferot: customer taka dey ni
 	}
-	if !paid || f.total == 0 {
+	if !taken || f.total == 0 {
 		return nil
 	}
-	var left int64
-	if err := tx.QueryRowContext(ctx, `SELECT (SELECT COALESCE(sum(amount), 0) FROM payments WHERE shop_id = $1 AND order_id = $2 AND status = 'succeeded')
-	+ (SELECT COALESCE(sum(cod_amount), 0) FROM shipments WHERE shop_id = $1 AND order_id = $2 AND status = 'delivered') - (SELECT COALESCE(sum(amount), 0) FROM refunds
-		WHERE shop_id = $1 AND order_id = $2 AND status <> 'failed')`, shopID, o.id).Scan(&left); err != nil {
-		return err
-	}
-	if amount := min(f.total, left); amount > 0 {
-		return insertRefund(ctx, tx, shopID, o, f.id, amount, "return", note)
-	}
-	return nil
+	return insertRefund(ctx, tx, shopID, o, f.id, f.total, "return", note)
 }
 
 // codPaid (8.8 v1.43): COD e kono fulfillment open/packed/shipped nai ar kom-poksha ekta shipment delivered hole

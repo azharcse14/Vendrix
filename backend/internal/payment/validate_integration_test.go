@@ -370,7 +370,7 @@ func TestIPNDuplicateIntegration(t *testing.T) {
 	// purono (local cancelled) tab er taka age, tarpor notun ta
 	id, first, second := twoTabs()
 	f.paid(first, "d1")
-	f.want("purono tab", id, "confirmed|paid|confirmed ; succeeded,cancelled ; - ; 1")
+	f.want("purono tab", id, "confirmed|paid|confirmed ; succeeded,initiated ; - ; 1")
 	f.log.Reset()
 	f.paid(second, "d2")
 	f.want("duplicate", id, "confirmed|paid|confirmed ; succeeded,succeeded ; duplicate:pending:56000:2 ; 1")

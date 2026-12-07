@@ -43,3 +43,45 @@ func sessionData(ctx context.Context, tx *sql.Tx, shopID, orderID int64) (Sessio
 		Scan(&r.Name, &r.Email, &r.Phone, &r.Address, &r.City, &r.ProductName)
 	return r, err
 }
+
+// payment: validation er jonno row; shop eta thekei (IPN e X-Shop-Host nai, 3.2).
+type payment struct {
+	id, shopID, orderID, amount int64
+	status                      string
+}
+
+func paymentByTran(ctx context.Context, d *sql.DB, tranID string) (payment, error) {
+	var p payment
+	err := d.QueryRowContext(ctx, `SELECT id, shop_id, order_id, amount, status FROM payments
+		WHERE tran_id = $1 AND provider = 'sslcommerz'`, tranID).Scan(&p.id, &p.shopID, &p.orderID, &p.amount, &p.status)
+	if errors.Is(err, sql.ErrNoRows) {
+		return p, order.ErrNotFound
+	}
+	return p, err
+}
+
+// lockPayment (8.9 step 5): order row, tarpor payment row; false = already succeeded (kichu korar nai).
+func lockPayment(ctx context.Context, tx *sql.Tx, p payment) (bool, error) {
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM orders WHERE shop_id = $1 AND id = $2 FOR UPDATE`,
+		p.shopID, p.orderID); err != nil {
+		return false, err
+	}
+	var status string
+	err := tx.QueryRowContext(ctx, `SELECT status FROM payments WHERE shop_id = $1 AND id = $2 FOR UPDATE`,
+		p.shopID, p.id).Scan(&status)
+	return status != "succeeded", err
+}
+
+// failPayment: shudhu amount/currency mismatch e; reconcile_after NULL, na hole barbar alert (v1.5).
+func failPayment(ctx context.Context, tx *sql.Tx, p payment, raw []byte) error {
+	_, err := tx.ExecContext(ctx, `UPDATE payments SET status = 'failed', reconcile_after = NULL, raw = $3, updated_at = now()
+		WHERE shop_id = $1 AND id = $2`, p.shopID, p.id, string(raw))
+	return err
+}
+
+func succeedPayment(ctx context.Context, tx *sql.Tx, p payment, t Transaction, risk, storeAmount sql.NullInt64, raw []byte) error {
+	_, err := tx.ExecContext(ctx, `UPDATE payments SET status = 'succeeded', val_id = $3, bank_tran_id = NULLIF($4, ''),
+		risk_level = $5, store_amount = $6, raw = $7, reconcile_after = NULL, updated_at = now()
+		WHERE shop_id = $1 AND id = $2`, p.shopID, p.id, string(t.ValID), string(t.BankTranID), risk, storeAmount, string(raw))
+	return err
+}

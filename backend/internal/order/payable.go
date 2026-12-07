@@ -4,7 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"slices"
+
+	"vendrix/backend/internal/jobs"
 )
 
 // canPay (7.5 v1.66): /pay er shorto; view er can_pay o eta.
@@ -35,4 +38,51 @@ func LockPayable(ctx context.Context, tx *sql.Tx, shopID, orderID int64) (int64,
 		return 0, ErrInvalidTransition
 	}
 	return total, nil
+}
+
+// PaymentOutcome: validated taka order e ki korlo (8.9 "Validation" step 5–7).
+type PaymentOutcome string
+
+const (
+	PaymentPaid      PaymentOutcome = "paid"         // paid, confirmed
+	PaymentHeld      PaymentOutcome = "risk review"  // paid, staff review porjonto pending
+	PaymentLate      PaymentOutcome = "late_payment" // cancel er por taka: refund pending
+	PaymentDuplicate PaymentOutcome = "duplicate"    // age-i paid: ei payment er puro refund pending
+)
+
+// paidPayload: sms.paid (8.16 v1.66); poriman payment row theke.
+type paidPayload struct {
+	OrderID   int64 `json:"order_id"`
+	PaymentID int64 `json:"payment_id"`
+}
+
+// PaymentReceived: payment package payment row succeeded korar por ek-i tx e (order lock age neya). Check er kram
+// duplicate → late → paid: cancel hoya paid order er ditiyo taka-o duplicate.
+func PaymentReceived(ctx context.Context, tx *sql.Tx, shopID, orderID, paymentID, amount int64, hold bool) (PaymentOutcome, error) {
+	o, err := lockOrder(ctx, tx, shopID, orderID)
+	if err != nil {
+		return "", err
+	}
+	if isPaid(o.payStatus) || o.payStatus == "refunded" {
+		_, err := tx.ExecContext(ctx, `INSERT INTO refunds (shop_id, order_id, payment_id, amount, method, kind, reason)
+			VALUES ($1, $2, $3, $4, $5, 'duplicate', 'duplicate')`, shopID, orderID, paymentID, amount, o.method)
+		return PaymentDuplicate, err
+	}
+	// status er age (orders_online_paid_check)
+	if _, err := tx.ExecContext(ctx, `UPDATE orders SET payment_status = 'paid' WHERE shop_id = $1 AND id = $2`,
+		shopID, orderID); err != nil {
+		return "", err
+	}
+	o.payStatus = "paid"
+	if o.status == Cancelled {
+		return PaymentLate, insertRefund(ctx, tx, shopID, o, 0, amount, "late_payment", "late_payment")
+	}
+	if err := jobs.Enqueue(ctx, tx, jobs.New{ShopID: shopID, Kind: "sms.paid", Payload: paidPayload{orderID, paymentID},
+		DedupeKey: fmt.Sprintf("sms.paid:%d", paymentID)}); err != nil {
+		return "", err
+	}
+	if hold {
+		return PaymentHeld, nil
+	}
+	return PaymentPaid, transitionOrder(ctx, tx, shopID, o, Confirmed, By{Actor: System}, "")
 }

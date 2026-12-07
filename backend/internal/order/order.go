@@ -33,7 +33,7 @@ const (
 // Payment: confirm korar shomoy order er payment er obostha.
 type Payment struct {
 	Method string // orders.payment_method: "cod", "sslcommerz", "bkash", "nagad"
-	Paid   bool   // orders.payment_status = 'paid' (shudhu validated IPN er por)
+	Paid   bool   // payment_status 'paid' ba 'partially_refunded' (8.8 v1.66; shudhu validated payment er por)
 }
 
 var orderAllowed = map[Status]map[Status][]Actor{

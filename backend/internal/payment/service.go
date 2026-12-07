@@ -4,7 +4,10 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"encoding/json"
+	"fmt"
 	"log/slog"
+	"strconv"
 
 	"vendrix/backend/internal/db"
 	"vendrix/backend/internal/order"
@@ -62,3 +65,91 @@ func (s *Service) Checkout(ctx context.Context, shopID, orderID int64) *string {
 	}
 	return url
 }
+
+// Validate (8.9 "Validation" 1–7): IPN, success return ar reconcile er ekoi function, idempotent. status, valID
+// browser ba gateway er form theke, tai bisshash na: taka-r proman shudhu Validation API er uttor. true = ei call e
+// payment succeeded holo. order.ErrNotFound = ochena tran_id (IPN 404); onno error = uttor ba apply holo na
+// (IPN 500, abar ashbe); baki shob (false, nil) = 200.
+func (s *Service) Validate(ctx context.Context, tranID, status, valID string) (bool, error) {
+	p, err := paymentByTran(ctx, s.DB, tranID)
+	if err != nil {
+		s.Log.WarnContext(ctx, "payment validation: payment pawa gelo na", "err", err)
+		return false, err
+	}
+	log := s.Log.With("shop_id", p.shopID, "order_id", p.orderID, "payment_id", p.id)
+	if !valid(status) || valID == "" {
+		log.InfoContext(ctx, "payment validation: form e VALID ba val_id nai", "status", fmt.Sprintf("%.40q", status))
+		return false, nil
+	}
+	if p.status == "succeeded" {
+		return false, nil
+	}
+	// gateway call kono tx ba row lock chhara (Q1)
+	cred, err := LoadCredential(ctx, s.DB, s.Key, p.shopID, s.Env)
+	if err != nil {
+		return false, err
+	}
+	t, err := s.Client.Validate(ctx, cred, valID)
+	if err != nil {
+		return false, err
+	}
+	// INVALID ba onno tran_id e row bodlay na: return URL unauthenticated, na hole je keu failed korte parto (step 4)
+	if !valid(string(t.Status)) {
+		log.InfoContext(ctx, "payment validation: gateway VALID bole na", "status", fmt.Sprintf("%.40q", t.Status))
+		return false, nil
+	}
+	if string(t.TranID) != tranID {
+		log.WarnContext(ctx, "payment alert: tran_id mismatch")
+		return false, nil
+	}
+	amount, ok := ParseAmount(string(t.Amount))
+	currency, ok2 := ParseAmount(string(t.CurrencyAmount))
+	match := ok && ok2 && amount == p.amount && currency == p.amount && t.Currency == "BDT" && t.CurrencyType == "BDT"
+	if t.ValID == "" {
+		t.ValID = text(valID)
+	}
+	raw, err := json.Marshal(t) // Transaction er field list-i whitelist
+	if err != nil {
+		return false, err
+	}
+
+	var applied bool
+	var out order.PaymentOutcome
+	err = db.InTx(ctx, s.DB, func(tx *sql.Tx) error {
+		applied, out = false, ""
+		// order → payment (8.8), tarpor status abar: onno IPN ei majhe apply kore thakte pare
+		open, err := lockPayment(ctx, tx, p)
+		if err != nil || !open {
+			return err
+		}
+		if !match {
+			return failPayment(ctx, tx, p, raw)
+		}
+		var risk sql.NullInt64
+		if n, err := strconv.ParseInt(string(t.RiskLevel), 10, 16); err == nil {
+			risk = sql.NullInt64{Int64: n, Valid: true}
+		}
+		store, ok := ParseAmount(string(t.StoreAmount))
+		if err := succeedPayment(ctx, tx, p, t, risk, sql.NullInt64{Int64: store, Valid: ok}, raw); err != nil {
+			return err
+		}
+		out, err = order.PaymentReceived(ctx, tx, p.shopID, p.orderID, p.id, p.amount, risk.Int64 == 1)
+		applied = err == nil
+		return err
+	})
+	if err != nil {
+		return false, err
+	}
+	// alert commit er por (13.8; pathano M12)
+	switch {
+	case !match:
+		log.WarnContext(ctx, "payment alert: amount mismatch", "amount", fmt.Sprintf("%.20q", t.Amount),
+			"currency", fmt.Sprintf("%.10q", t.Currency), "chai", p.amount)
+	case applied && out != order.PaymentPaid:
+		log.WarnContext(ctx, "payment alert: "+string(out), "amount", p.amount)
+	}
+	return applied, nil
+}
+
+// valid: gateway er shofol status.
+func valid(status string) bool { return status == "VALID" || status == "VALIDATED" }

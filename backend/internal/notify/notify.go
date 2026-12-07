@@ -135,6 +135,10 @@ var orderDefault = map[string]map[string]string{
 		"bn": "{shop}: ওজন অনুযায়ী অর্ডার {number} এর মোট দাম {total}।",
 		"en": "{shop}: Order {number} final total after weighing: {total}.",
 	},
+	"sms.paid": {
+		"bn": "{shop}: অর্ডার {number} এর পেমেন্ট পেয়েছি {total}।",
+		"en": "{shop}: Payment received for order {number}: {total}.",
+	},
 }
 
 // OrderText: OTPText er kram (9.8); {number} ar (link thakle) {link} chhara lekha bad, karon oi SMS kaje lage na.
@@ -142,9 +146,14 @@ func OrderText(key, locale string, override map[string]string, shop, number, lin
 	return orderText(key, locale, override, "{shop}", shop, "{number}", number, "{link}", link)
 }
 
-// TotalText (8.16 v1.42): sms.total_changed; {number} ar {total} chhara lekha bad.
+// TotalText (8.16 v1.42): sms.total_changed.
 func TotalText(locale string, override map[string]string, shop, number string, total int64) string {
-	return orderText("sms.total_changed", locale, override, "{shop}", shop, "{number}", number, "{total}", taka(total, locale))
+	return AmountText("sms.total_changed", locale, override, shop, number, total)
+}
+
+// AmountText (8.16): {shop} {number} {total} er SMS; {number} ar {total} chhara lekha bad.
+func AmountText(key, locale string, override map[string]string, shop, number string, amount int64) string {
+	return orderText(key, locale, override, "{shop}", shop, "{number}", number, "{total}", taka(amount, locale))
 }
 
 // ShippedText (8.16, 11.7 item 5): sms.shipped; tracking thakle " (code)". Tracking diye fitsSMS er shima chhariye
@@ -200,6 +209,7 @@ var smsRequired = map[string][]string{
 	"sms.cancelled":     {"{number}"},
 	"sms.shipped":       {"{number}", "{link}", "{tracking}"},
 	"sms.total_changed": {"{number}", "{total}"},
+	"sms.paid":          {"{number}", "{total}"},
 	"sms.delivered":     {"{number}", "{link}"},
 }
 

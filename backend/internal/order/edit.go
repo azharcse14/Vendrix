@@ -83,7 +83,7 @@ func Edit(ctx context.Context, d *sql.DB, st httpx.Staff, orderID int64, qty map
 		if o.status != Pending && o.status != Confirmed {
 			return ErrInvalidTransition
 		}
-		if o.method != "cod" && o.payStatus != "paid" && o.payStatus != "partially_refunded" {
+		if o.method != "cod" && !isPaid(o.payStatus) {
 			return ErrPaymentRequired // gateway e ager taka cholte pare (confirm er moto)
 		}
 		fstatus := map[int64]FStatus{}
