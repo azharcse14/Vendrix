@@ -74,6 +74,26 @@ void main() {
       },
     );
 
+    test('gateway form-action shudhu order ar done page e (10.15 item 4)', () async {
+      final handler = securityHeaders(Uri.parse('https://img.example.com'))((_) => Response.ok(''));
+      const tok = 'QWERTYUIOPASDFGHJKLZXCVBNM';
+      Future<String> formAction(String path) async =>
+          (await handler(Request('GET', Uri.parse('http://shop.test$path')))).headers['content-security-policy']!
+              .split(';')
+              .map((s) => s.trim())
+              .firstWhere((d) => d.startsWith('form-action'));
+      for (final path in ['/order/$tok', '/order/$tok/done?payment=fail', '/en/order/$tok', '/en/order/$tok/done']) {
+        expect(
+          await formAction(path),
+          "form-action 'self' https://sandbox.sslcommerz.com https://securepay.sslcommerz.com",
+          reason: path,
+        );
+      }
+      for (final path in ['/', '/checkout', '/confirm/$tok', '/order/$tok/review', '/_/orders/$tok/pay']) {
+        expect(await formAction(path), "form-action 'self'", reason: path);
+      }
+    });
+
     test('token page (10.1, 10.4 item 7): no-referrer ar X-Robots-Tag noindex; baki page e na', () async {
       final handler = securityHeaders(Uri.parse('https://img.example.com'))((_) => Response.ok(''));
       const tok = 'QWERTYUIOPASDFGHJKLZXCVBNM';

@@ -29,6 +29,18 @@ void main() {
   });
 
   group('CheckoutForm (10.13 item 1)', () {
+    test('201 er por: payment_url gateway host e hole shekhane, na hole done page (10.15 item 1)', () {
+      const url = 'https://securepay.sslcommerz.com/gw?x=1';
+      String? go(Object? paymentUrl, [Object? token = 'TOK']) =>
+          afterOrder({'public_token': token, 'payment_url': paymentUrl}, '/en/order/');
+      expect(go(url), url);
+      expect(go(null), '/en/order/TOK/done');
+      expect(go('https://evil.com/pay'), '/en/order/TOK/done');
+      expect(go('javascript:alert(1)'), '/en/order/TOK/done');
+      expect(go(null, '../x'), isNull);
+      expect(afterOrder('x', '/order/'), isNull);
+    });
+
     test('formatTakaDigits (client, intl chhara) server er formatTaka er hubohu', () {
       for (final p in [0, 5, 100, 6000, 18050, 170000, 12500000, 123456789, -18000]) {
         expect(formatTakaDigits(p, '০১২৩৪৫৬৭৮৯'), formatTaka(p, 'bn'), reason: '$p');

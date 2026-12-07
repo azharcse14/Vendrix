@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shelf/shelf.dart';
@@ -172,5 +174,50 @@ void main() {
         expect(res.headers['location'], '$page?error=invalid_transition');
       });
     }
+  });
+
+  group('BFF pay (10.15 item 3)', () {
+    const form = {'content-type': 'application/x-www-form-urlencoded', 'sec-fetch-site': 'same-origin'};
+    const gateway = 'https://sandbox.sslcommerz.com/gwprocess/v4/gw.php?Q=PAY&SESSIONKEY=abc';
+
+    Future<Response> pay(String? url, {String query = ''}) {
+      apiResponse = http.Response(jsonEncode({'payment_url': url}), 200, headers: {'content-type': 'application/json'});
+      return send('POST', '/_/orders/$token/pay$query', origin: 'null', headers: form);
+    }
+
+    test('form → /api/orders/{token}/pay, gateway te 303', () async {
+      final res = await pay(gateway);
+      expect(seen.single.url.path, '/api/orders/$token/pay');
+      expect(res.statusCode, 303);
+      expect(res.headers['location'], gateway);
+      expect(res.headers['cache-control'], 'no-store');
+    });
+
+    test('null ba list er baire host: done page e ?payment=fail (/en shoho)', () async {
+      for (final url in [
+        null,
+        'https://evil.example.com/pay',
+        'http://sandbox.sslcommerz.com/pay',
+        'https://sandbox.sslcommerz.com.evil.com/pay',
+        'https://sandbox.sslcommerz.com@evil.com/pay',
+        r'https://sandbox.sslcommerz.com\@evil.com/pay',
+        '//evil.com',
+      ]) {
+        expect((await pay(url)).headers['location'], '/order/$token/done?payment=fail', reason: '$url');
+      }
+      expect((await pay(null, query: '?lang=en')).headers['location'], '/en/order/$token/done?payment=fail');
+    });
+
+    test('409 hole order page e ?error=', () async {
+      apiResponse = http.Response('{"error":{"code":"invalid_transition","message":""}}', 409);
+      final res = await send('POST', '/_/orders/$token/pay', origin: 'null', headers: form);
+      expect(res.headers['location'], '/order/$token?error=invalid_transition');
+    });
+
+    test('onno site er form 403, Go te jay na', () async {
+      final res = await send('POST', '/_/orders/$token/pay', origin: 'https://evil.com', headers: form);
+      expect(res.statusCode, 403);
+      expect(seen, isEmpty);
+    });
   });
 }

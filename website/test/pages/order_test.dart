@@ -51,6 +51,9 @@ void main() {
   var status = 'pending';
   var canCancel = true;
   var canReview = false;
+  var method = 'cod';
+  var payStatus = 'unpaid';
+  var canPay = false;
   var orders = <Map<String, dynamic>>[];
   late List<http.Request> seen;
   final api = MockClient((r) async {
@@ -62,6 +65,9 @@ void main() {
     final Object? body = switch (r.url.path) {
       '/api/orders/$tok' => {
         ...summary(status),
+        'payment_method': method,
+        'payment_status': payStatus,
+        'can_pay': canPay,
         'recipient_name': 'করিম',
         'recipient_phone_masked': '+88018****1111',
         'subtotal': 170000,
@@ -117,6 +123,9 @@ void main() {
     status = 'pending';
     canCancel = true;
     canReview = false;
+    method = 'cod';
+    payStatus = 'unpaid';
+    canPay = false;
     orders = [
       {
         'order_number': 'VX-100002',
@@ -264,6 +273,83 @@ void main() {
       final (_, _, doc) = await page('/order/$tok/done');
       expect(doc.body!.text, isNot(contains(t.t('order.done.confirm_sms'))));
       expect(doc.body!.text, contains(t.t('order.done.sms')));
+    });
+  });
+
+  group('Online payment: order ar done page (10.15 item 2, 4)', () {
+    setUp(() {
+      method = 'sslcommerz';
+      payStatus = 'pending';
+      canPay = true;
+    });
+
+    dom.Element? payForm(dom.Document doc) => doc.querySelector('main form[action^="/_/orders/$tok/pay"]');
+
+    test('unpaid: obostha, baki lekha, JS chhara pay button; CSP form-action e gateway; token header', () async {
+      for (final path in ['/order/$tok', '/order/$tok/done']) {
+        final (res, html, doc) = await page(path);
+        tokenHeaders(res, html, doc, path);
+        expect(doc.body!.text, contains(t.t('print.payment_status.pending')), reason: path);
+        expect(doc.body!.text, contains(t.t('order.pay.due')), reason: path);
+        // Online pending mane COD confirm SMS na.
+        expect(doc.body!.text, isNot(contains(t.t('order.done.confirm_sms'))), reason: path);
+        expect(payForm(doc)!.attributes['method'], 'post', reason: path);
+        expect(payForm(doc)!.querySelector('button[type="submit"]')!.text, t.t('order.pay.button'), reason: path);
+        expect(
+          res.headers['content-security-policy'],
+          contains("form-action 'self' https://sandbox.sslcommerz.com https://securepay.sslcommerz.com;"),
+          reason: path,
+        );
+      }
+      final (_, _, doc) = await page('/en/order/$tok/done');
+      expect(doc.querySelector('form[action="/_/orders/$tok/pay?lang=en"]'), isNotNull);
+    });
+
+    test('?payment= shudhu lekha bachai; success eo pending thakle "check hocche" ar abar dekho link', () async {
+      for (final (query, key) in [('fail', 'order.pay.failed'), ('cancel', 'order.pay.cancelled')]) {
+        final (_, _, doc) = await page('/order/$tok/done?payment=$query');
+        expect(doc.body!.text, contains(t.t(key)));
+        expect(payForm(doc), isNotNull);
+      }
+      final (_, _, doc) = await page('/order/$tok/done?payment=success');
+      expect(doc.body!.text, contains(t.t('order.pay.checking')));
+      expect(doc.body!.text, isNot(contains(t.t('print.payment_status.paid'))));
+      final again = doc.querySelector('main a[href="/order/$tok/done?payment=success"]')!;
+      expect(again.text.trim(), t.t('order.pay.check_again'));
+    });
+
+    test('paid shudhu API theke: query fail holeo paid, button na', () async {
+      payStatus = 'paid';
+      canPay = false;
+      final (_, _, doc) = await page('/order/$tok/done?payment=fail');
+      expect(doc.body!.text, contains(t.t('print.payment_status.paid')));
+      expect(doc.body!.text, isNot(contains(t.t('order.pay.failed'))));
+      expect(doc.body!.text, contains(t.t('order.done.sms')));
+      expect(payForm(doc), isNull);
+    });
+
+    test('cancelled: taka na dile karon, dile ferot er kotha; button na', () async {
+      status = 'cancelled';
+      canPay = false;
+      for (final path in ['/order/$tok', '/order/$tok/done?payment=success']) {
+        payStatus = 'pending';
+        var (_, _, doc) = await page(path);
+        expect(doc.body!.text, contains(t.t('order.pay.not_completed')), reason: path);
+        expect(doc.body!.text, isNot(contains(t.t('order.pay.checking'))), reason: path);
+        expect(payForm(doc), isNull, reason: path);
+        payStatus = 'paid';
+        (_, _, doc) = await page(path);
+        expect(doc.body!.text, contains(t.t('order.pay.refund')), reason: path);
+      }
+    });
+
+    test('COD: payment er obostha, button, gateway CSP kichu na', () async {
+      method = 'cod';
+      payStatus = 'unpaid';
+      canPay = false;
+      final (_, _, doc) = await page('/order/$tok');
+      expect(doc.body!.text, isNot(contains(t.t('print.payment_status'))));
+      expect(payForm(doc), isNull);
     });
   });
 

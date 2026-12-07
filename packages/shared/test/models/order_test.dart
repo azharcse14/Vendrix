@@ -128,6 +128,8 @@ void main() {
           'delivery_deadline': '2026-11-21T10:00:00+06:00',
           'can_cancel': true,
           'can_review': true,
+          'payment_status': 'pending',
+          'can_pay': true,
           'history': [
             {'status': 'pending', 'at': '2026-11-16T04:30:00Z'},
             {'status': 'confirmed', 'at': '2026-11-16T05:00:00Z'},
@@ -146,6 +148,8 @@ void main() {
             o.deliveryDeadline,
             o.canCancel,
             o.canReview,
+            o.paymentStatus,
+            o.canPay,
           ],
           [
             'SB-100001',
@@ -158,6 +162,8 @@ void main() {
             96000,
             DateTime.utc(2026, 11, 21, 4),
             true,
+            true,
+            'pending',
             true,
           ],
         );
@@ -179,6 +185,8 @@ void main() {
             'delivery_deadline': null,
             'can_cancel': false,
             'can_review': false,
+            'payment_status': 'unpaid',
+            'can_pay': false,
           }).deliveryDeadline,
           isNull,
         );
