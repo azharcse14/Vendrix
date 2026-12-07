@@ -554,6 +554,13 @@ var adminRoutes = map[string]routeRoles{
 	"POST /api/admin/blocked-phones":         {roles: shopAdmin},
 	"DELETE /api/admin/blocked-phones":       {roles: shopAdmin},
 
+	// taka (7.7 v1.66, 11.2): shudhu owner/admin
+	"POST /api/admin/orders/{id}/refunds":       {roles: shopAdmin},
+	"PATCH /api/admin/refunds/{id}":             {roles: shopAdmin},
+	"GET /api/admin/refunds":                    {roles: shopAdmin},
+	"GET /api/admin/payments":                   {roles: shopAdmin},
+	"PATCH /api/admin/payments/{id}/settlement": {roles: shopAdmin},
+
 	// staff, audit, dashboard (11.2, 11.7 item 11, 13 viii): staff shudhu owner, audit owner/admin, dashboard shob (vendor nijer)
 	"GET /api/admin/staff":             {roles: []string{"owner"}},
 	"POST /api/admin/staff":            {roles: []string{"owner"}},

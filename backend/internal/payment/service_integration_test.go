@@ -114,14 +114,19 @@ func newPayFx(t *testing.T) *payFx {
 	wrap := func(h http.Handler) http.Handler { return public(opt(h)) }
 	svc := &Service{DB: f.d, Log: log, Client: client, Key: testKey, Env: "local"}
 	mux := http.NewServeMux()
-	order.NewHandlers(f.d, log, order.Guard{Turnstile: auth.Turnstile{URL: sv.URL, Secret: "x"}, ConfirmSecret: "test-confirm-secret-0123456789ab",
-		StartPayment: svc.Checkout, OnlineMin: MinAmount, OnlineMax: MaxAmount}).Routes(mux, wrap)
+	oh := order.NewHandlers(f.d, log, order.Guard{Turnstile: auth.Turnstile{URL: sv.URL, Secret: "x"}, ConfirmSecret: "test-confirm-secret-0123456789ab",
+		StartPayment: svc.Checkout, OnlineMin: MinAmount, OnlineMax: MaxAmount})
+	oh.Routes(mux, wrap)
 	f.svc = svc
 	h := NewHandlers(svc)
 	now := time.Now()
 	h.PayLimit.SetClock(func() time.Time { return now }) // window er shimay flake na
 	h.GatewayLimit.SetClock(func() time.Time { return now })
 	h.Routes(mux, wrap)
+	// admin: session er bodole request context e staff (f.adm); role check route er
+	pass := func(h http.Handler) http.Handler { return h }
+	oh.AdminRoutes(mux, pass)
+	h.AdminRoutes(mux, pass)
 	f.srv = httpx.JSONErrors(mux)
 	return f
 }

@@ -207,6 +207,14 @@ func TestAdminWriteAuditIntegration(t *testing.T) {
 	call("PATCH /api/admin/shipments/{id}", M{"status": "delivered"}, ship)
 	call("POST /api/admin/fulfillments/{id}/transition", M{"to": "cancelled"}, other)
 
+	// taka: delivered COD order er refund; gateway payment er settlement
+	refund := num(call("POST /api/admin/orders/{id}/refunds", M{"amount": 100, "method": "cash", "reason": "x"}, order), "id")
+	call("PATCH /api/admin/refunds/{id}", M{"status": "done"}, refund)
+	paidOrder, _, _ := seed()
+	payment := id(`INSERT INTO payments (shop_id, order_id, provider, tran_id, amount, status)
+		VALUES ($1, $2, 'sslcommerz', 'T1', 20000, 'succeeded') RETURNING id`, shopID, paidOrder)
+	call("PATCH /api/admin/payments/{id}/settlement", M{"settled_at": "2026-01-02", "settlement_ref": "B1"}, payment)
+
 	// zone, coupon, review, complaint, privacy, block
 	zone := num(call("POST /api/admin/delivery-zones", M{"name": M{"bn": "ঢাকা"}, "district": "Dhaka", "charge": 6000, "same_city": true}), "id")
 	call("PATCH /api/admin/delivery-zones/{id}", M{"charge": 7000}, zone)
