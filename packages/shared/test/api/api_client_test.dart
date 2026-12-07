@@ -716,6 +716,7 @@ void main() {
               'delivery_charge': 6000,
               'delivery_deadline': null,
               'can_cancel': true,
+              'can_review': false,
             },
             '/api/confirm/CT' when r.method == 'GET' => summary,
             '/api/confirm/CT' => {'status': 'confirmed'},

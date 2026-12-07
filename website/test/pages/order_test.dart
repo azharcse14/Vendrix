@@ -68,6 +68,7 @@ void main() {
         'delivery_charge': 6000,
         'delivery_deadline': '2026-11-21T04:00:00Z',
         'can_cancel': canCancel,
+        'can_review': false,
         'history': [
           {'status': 'pending', 'at': '2026-11-16T04:00:00Z'},
           {'status': 'confirmed', 'at': '2026-11-16T05:00:00Z'},

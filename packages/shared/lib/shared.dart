@@ -15,6 +15,7 @@ export 'models/catalog.dart';
 export 'models/localized_text.dart';
 export 'models/order.dart';
 export 'models/page.dart';
+export 'models/review.dart';
 export 'models/settings.dart';
 export 'models/user.dart';
 export 'theme/tokens.dart';

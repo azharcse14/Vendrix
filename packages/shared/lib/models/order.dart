@@ -176,6 +176,9 @@ class Order extends ConfirmSummary {
   /// Order level er status bodol, purono age.
   final List<OrderEvent> history;
 
+  /// Review page e dewar moto kichu ache (8.14 item 8).
+  final bool canReview;
+
   /// JSON theke.
   Order.fromJson(super.j)
     : recipientName = field(j, 'recipient_name'),
@@ -186,6 +189,7 @@ class Order extends ConfirmSummary {
       deliveryDeadline = timeOrNull(j, 'delivery_deadline'),
       canCancel = field(j, 'can_cancel'),
       history = objects(j, 'history', OrderEvent.fromJson),
+      canReview = field(j, 'can_review'),
       super.fromJson();
 }
 

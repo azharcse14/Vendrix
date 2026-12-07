@@ -4,6 +4,7 @@ import '../models/admin.dart';
 import '../models/admin_settings.dart';
 import '../models/json.dart';
 import '../models/page.dart';
+import '../models/review.dart';
 import '../theme/tokens.dart';
 import 'api_client.dart';
 
@@ -511,6 +512,36 @@ class AdminCouponRepository {
   Future<Coupon> update(int id, Map<String, Object?> body) async =>
       Coupon.fromJson(
         await _json(api, 'PATCH', '/api/admin/coupons/$id', body),
+      );
+}
+
+/// Review moderation (owner/admin, 7.7, 11.9).
+class AdminReviewRepository {
+  /// Client.
+  final ApiClient api;
+
+  /// AdminReviewRepository.
+  const AdminReviewRepository(this.api);
+
+  /// `GET /api/admin/reviews` (notun age).
+  Future<Page<AdminReview>> reviews({
+    bool? hidden,
+    int? rating,
+    int? page,
+    int? limit,
+  }) => _page(api, '/api/admin/reviews', AdminReview.fromJson, {
+    'hidden': hidden == null ? null : (hidden ? '1' : '0'),
+    'rating': rating,
+    'page': page,
+    'limit': limit,
+  });
+
+  /// `PATCH /api/admin/reviews/{id}` → notun row.
+  Future<AdminReview> setHidden(int id, bool hidden) async =>
+      AdminReview.fromJson(
+        await _json(api, 'PATCH', '/api/admin/reviews/$id', {
+          'is_hidden': hidden,
+        }),
       );
 }
 

@@ -2,6 +2,7 @@ import '../models/cart.dart';
 import '../models/catalog.dart';
 import '../models/order.dart';
 import '../models/page.dart';
+import '../models/review.dart';
 import '../models/settings.dart';
 import '../models/user.dart';
 import '../models/json.dart';
@@ -275,4 +276,38 @@ class OrderRepository {
       OrderSummary.fromJson,
     );
   }
+}
+
+/// Review pora (7.2, 7.5). Jomar form website er BFF hubohu forward kore (10.14).
+class ReviewRepository {
+  /// Client.
+  final ApiClient api;
+
+  /// ReviewRepository.
+  const ReviewRepository(this.api);
+
+  /// `GET /api/products/{slug}/reviews` (notun age).
+  Future<Page<PublicReview>> forProduct(
+    String slug, {
+    int? page,
+    int? limit,
+  }) async {
+    final query = {'page': ?page?.toString(), 'limit': ?limit?.toString()};
+    return Page.fromJson(
+      await api.get(
+            '/api/products/${Uri.encodeComponent(slug)}/reviews',
+            query: query.isEmpty ? null : query,
+          )
+          as Map<String, dynamic>,
+      PublicReview.fromJson,
+    );
+  }
+
+  /// `GET /api/orders/{token}/reviews`; token na mille `not_found`.
+  Future<List<ReviewItem>> forOrder(String token) async => objects(
+    await api.get('/api/orders/${Uri.encodeComponent(token)}/reviews')
+        as Map<String, dynamic>,
+    'items',
+    ReviewItem.fromJson,
+  );
 }
