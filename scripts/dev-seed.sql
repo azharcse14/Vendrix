@@ -145,4 +145,15 @@ FROM shop_domains d
 WHERE d.domain = 'sobujbazar.localhost' AND s.shop_id = d.shop_id
   AND NOT coalesce(s.published->'policies', '{}') ? 'faq';
 
+-- M10 (8.9): online payment shudhu sslcommerz credential set thakle (credentials.md); na thakle publish validator er
+-- moto bad, noile admin er porer settings publish `400` hoto. Credential set korar por abar `make dev-seed`.
+UPDATE shop_settings s
+SET draft = jsonb_set(s.draft, '{checkout,payment_methods}', ((s.draft #> '{checkout,payment_methods}') - 'sslcommerz') || '["sslcommerz"]'),
+    published = jsonb_set(s.published, '{checkout,payment_methods}', (s.published #> '{checkout,payment_methods}') || '["sslcommerz"]'),
+    version = s.version + 1
+FROM shop_domains d
+WHERE d.domain = 'sobujbazar.localhost' AND s.shop_id = d.shop_id
+  AND NOT (s.published #> '{checkout,payment_methods}') ? 'sslcommerz'
+  AND EXISTS (SELECT 1 FROM shop_credentials c WHERE c.shop_id = d.shop_id AND c.provider = 'sslcommerz');
+
 COMMIT;

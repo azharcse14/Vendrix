@@ -50,6 +50,23 @@ Server e: env file `/etc/shop/` e (secret repo te na), firewall e 80/443 shudhu 
 
 `infra/` er unit, Caddyfile ba script bodlale server e abar `setup.sh`: deploy er tarball shudhu binary ar static file bodlay.
 
+## SSLCommerz ar Cloudflare (online payment chalu, design 8.9)
+
+Staging e sandbox store, production e live store (`APP_ENV=production` e `sandbox: true` credential chole na). Protiti environment e ei kram:
+
+1. `api.env` e `API_PUBLIC_URL=https://<API_DOMAIN>`. API theke `sandbox.sslcommerz.com` / `securepay.sslcommerz.com` e outbound https lage (`firewall.sh` outgoing atkay na).
+2. SSLCommerz merchant panel er IPN setting e URL: `https://<API_DOMAIN>/api/payments/sslcommerz/ipn` (session o ekoi `ipn_url` pathay).
+3. Cloudflare → Security → WAF → Custom rules: notun rule, shobar upore, action **Skip**, expression:
+
+   ```
+   (http.host eq "<API_DOMAIN>" and http.request.method eq "POST" and http.request.uri.path eq "/api/payments/sslcommerz/ipn")
+   ```
+
+   Skip e: baki custom rule, rate limiting, managed rules, Super Bot Fight Mode, Browser Integrity Check, Security Level. Shudhu IPN path; onno path jog koro na (API er nijer limit minute e 120 thake).
+4. Bot: free plan e **Bot Fight Mode off** (WAF skip rule ba Page Rule e eta skip hoy na, puro domain e chole). Pro te Super Bot Fight Mode chalu rakha jay (upore-r rule skip kore). Bot Fight Mode rakhtei hole SSLCommerz er kach theke IPN IP niye IP Access Rules e Allow.
+5. Shop er credential (`store_id`, `store_passwd`, `sandbox`): admin `/settings/credentials` ba CLI ([credentials.md](../docs/features/credentials.md)). Tarpor settings er `checkout.payment_methods` e `sslcommerz` publish (credential na thakle `400`).
+6. Jachai: baire theke `curl -i -X POST -d tran_id=nai https://<API_DOMAIN>/api/payments/sslcommerz/ipn` → API er `404` (Cloudflare er challenge/`403` na). Eta SSLCommerz er IP theke ashar proman na: ekta payment kore Cloudflare → Security → Events e block nai ar order `paid` dekho. IPN na ashle design 13.9.
+
 ## Deploy ar rollback
 
 Tarball e `api/shop-api`, `web/app` (pashe `web/web/`), `admin/index.html`; link thakle bad. Server er architecture er binary.

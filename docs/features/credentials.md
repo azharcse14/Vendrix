@@ -32,6 +32,16 @@ Pora: `shop.Credential(ctx, db, key, shopID, provider)` → plain secret. Shob c
 
 Udahoron (local): `cd backend && set -a && . ./.env && set +a && echo '{"api_key":"..."}' | go run ./cmd/api credentials set --shop sobujbazar --provider sms`.
 
+SSLCommerz sandbox (local; [payment.md](payment.md)). Secret file user nije banay, repo er baire: `~/sslcommerz.json` = `{"store_id": "<sandbox store id>", "store_passwd": "<sandbox password>", "sandbox": true}`.
+
+```bash
+cd backend && set -a && . ./.env && set +a
+go run ./cmd/api credentials set --shop sobujbazar --provider sslcommerz < ~/sslcommerz.json && rm ~/sslcommerz.json
+cd .. && make dev-seed   # credential thakle payment_methods e sslcommerz jog kore (draft ar published)
+```
+
+Tarpor `make run`, `make web`, `make https`. Local er shima: `API_PUBLIC_URL` default `http://127.0.0.1:8080`, tai IPN ashe na (`payment.reconcile` dhore); gateway theke ferar redirect `https://sobujbazar.localhost/...` e jay (port chhara), address bar e `:8443` jog koro. Public URL shoho (IPN) er jonno [infra/README.md](../../infra/README.md) "SSLCommerz".
+
 ## Code er map
 
 Ei kram e poro:
