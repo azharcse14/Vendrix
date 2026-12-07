@@ -68,3 +68,86 @@ func addRating(ctx context.Context, tx *sql.Tx, shopID, productID int64, sum, co
 		WHERE shop_id = $1 AND id = $2`, shopID, productID, sum, count)
 	return err
 }
+
+// visibleProduct: GET /api/products/{slug} er moto dekha gele id (7.2).
+func visibleProduct(ctx context.Context, d *sql.DB, shopID int64, slug string) (id int64, err error) {
+	err = d.QueryRowContext(ctx, `SELECT id FROM products p WHERE shop_id = $1 AND slug = $2 AND is_active
+		AND EXISTS (SELECT 1 FROM product_variants v WHERE v.shop_id = p.shop_id AND v.product_id = p.id AND v.is_active)`,
+		shopID, slug).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = ErrNotFound
+	}
+	return id, err
+}
+
+func orderID(ctx context.Context, d *sql.DB, shopID int64, token string) (id int64, err error) {
+	err = d.QueryRowContext(ctx, `SELECT id FROM orders WHERE shop_id = $1 AND public_token = $2`, shopID, token).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = ErrNotFound
+	}
+	return id, err
+}
+
+func listPublic(ctx context.Context, d *sql.DB, shopID, productID int64, page, limit int) ([]Public, int64, error) {
+	var total int64
+	if err := d.QueryRowContext(ctx, `SELECT count(*) FROM reviews WHERE shop_id = $1 AND product_id = $2 AND NOT is_hidden`,
+		shopID, productID).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := d.QueryContext(ctx, `SELECT rating, comment, reviewer_name, created_at FROM reviews
+		WHERE shop_id = $1 AND product_id = $2 AND NOT is_hidden ORDER BY created_at DESC, id DESC LIMIT $3 OFFSET $4`,
+		shopID, productID, limit, (page-1)*limit)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	var out []Public
+	for rows.Next() {
+		var p Public
+		if err := rows.Scan(&p.Rating, &p.Comment, &p.ReviewerName, &p.CreatedAt); err != nil {
+			return nil, 0, err
+		}
+		out = append(out, p)
+	}
+	return out, total, rows.Err()
+}
+
+// ForOrder (8.14 item 8): delivered ba age review kora product, ek product ekbar; naam order item er snapshot.
+// CanReview = ekhon POST sofol hobe (Save er niyom: review thakle 30 din, na thakle delivered item).
+// 30 din er shorto lockReview er sathe ek-i; ekta bodlale duita (SQL string jora na, Rule 12).
+func ForOrder(ctx context.Context, d *sql.DB, shopID, orderID int64) ([]Item, error) {
+	rows, err := d.QueryContext(ctx, `SELECT v.product_id, (array_agg(i.product_name ORDER BY i.id))[1],
+		reviews.rating, reviews.comment, reviews.reviewer_name, now() <= reviews.created_at + interval '30 days'
+		FROM order_items i
+		JOIN product_variants v ON v.shop_id = i.shop_id AND v.id = i.variant_id
+		JOIN order_fulfillments f ON f.shop_id = i.shop_id AND f.id = i.fulfillment_id
+		LEFT JOIN reviews ON reviews.shop_id = i.shop_id AND reviews.order_id = i.order_id AND reviews.product_id = v.product_id
+		WHERE i.shop_id = $1 AND i.order_id = $2
+		GROUP BY v.product_id, reviews.id
+		HAVING reviews.id IS NOT NULL OR bool_or(i.status = 'active' AND f.status = 'delivered')
+		ORDER BY min(i.id)`, shopID, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Item{}
+	for rows.Next() {
+		var it Item
+		var rating sql.NullInt64
+		var comment, name sql.Null[string]
+		var editable sql.NullBool
+		if err := rows.Scan(&it.ProductID, &it.Name, &rating, &comment, &name, &editable); err != nil {
+			return nil, err
+		}
+		it.CanReview = true // review nai: HAVING onujayi delivered
+		if rating.Valid {
+			it.CanReview = editable.Bool
+			it.Review = &Review{Rating: int(rating.Int64), ReviewerName: name.V, IsEditable: editable.Bool}
+			if comment.Valid {
+				it.Review.Comment = &comment.V
+			}
+		}
+		out = append(out, it)
+	}
+	return out, rows.Err()
+}

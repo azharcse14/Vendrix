@@ -3,8 +3,10 @@ package review
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -35,6 +37,49 @@ type Review struct {
 	Comment      *string `json:"comment"`
 	ReviewerName string  `json:"reviewer_name"`
 	IsEditable   bool    `json:"is_editable"`
+}
+
+// Public: product er review list er item (7.2); order, user, phone, ID na.
+type Public struct {
+	Rating       int       `json:"rating"`
+	Comment      *string   `json:"comment"`
+	ReviewerName string    `json:"reviewer_name"`
+	CreatedAt    time.Time `json:"created_at"`
+}
+
+// Item: review page er ek product (GET /api/orders/{token}/reviews).
+type Item struct {
+	ProductID int64           `json:"product_id"`
+	Name      json.RawMessage `json:"name"`
+	CanReview bool            `json:"can_review"`
+	Review    *Review         `json:"review"`
+}
+
+// badText: path er NUL ba bhul UTF-8 e Postgres error dey; 500 na, 404.
+func badText(s string) bool { return strings.ContainsRune(s, 0) || !utf8.ValidString(s) }
+
+// List: dekha jawa product er lukano na emon review, notun age.
+func List(ctx context.Context, d *sql.DB, shopID int64, slug string, page, limit int) ([]Public, int64, error) {
+	if badText(slug) {
+		return nil, 0, ErrNotFound
+	}
+	id, err := visibleProduct(ctx, d, shopID, slug)
+	if err != nil {
+		return nil, 0, err
+	}
+	return listPublic(ctx, d, shopID, id, page, limit)
+}
+
+// ForToken: order er public_token diye ForOrder.
+func ForToken(ctx context.Context, d *sql.DB, shopID int64, token string) ([]Item, error) {
+	if badText(token) {
+		return nil, ErrNotFound
+	}
+	id, err := orderID(ctx, d, shopID, token)
+	if err != nil {
+		return nil, err
+	}
+	return ForOrder(ctx, d, shopID, id)
 }
 
 // clean (8.14 item 9): trim, max rune, control/bidi na. ZWJ/ZWNJ chole: Bangla lekhay lage (র‍্যা).

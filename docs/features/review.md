@@ -1,10 +1,10 @@
 # Review
 
-Design: 7.5, 7.8, 8.14 · Milestone: M9 · Code: `backend/internal/review`
+Design: 7.2, 7.5, 7.8, 8.14 · Milestone: M9 · Code: `backend/internal/review`
 
 ## Ki kore
 
-Delivered product e customer order er token diye rating (1–5), naam ar comment dey; 30 din porjonto ekoi form e bodlay. Product er rating shathe shathe bodlay. Ekhon shudhu `POST /api/reviews`; list, moderation, website ar admin screen M9 er porer step.
+Delivered product e customer order er token diye rating (1–5), naam ar comment dey; 30 din porjonto ekoi form e bodlay. Product er rating shathe shathe bodlay. Product er review list public (`GET /api/products/{slug}/reviews`); review page er data order er token diye (`GET /api/orders/{token}/reviews`), ar order view er `can_review`. Moderation, website ar admin screen M9 er porer step.
 
 ## Kivabe kaj kore
 
@@ -13,6 +13,8 @@ Delivered product e customer order er token diye rating (1–5), naam ar comment
 3. `Save` (`service.go`): field check (`clean`), tarpor ek tx: `lockOrder` (token + `shop_id`, `FOR SHARE`) → `lockReview` (`FOR UPDATE`).
 4. Row thakle edit: 30 din dekhe, `update`, lukano na hole `addRating` e parthokko.
 5. Row na thakle `orderProduct` (active item, delivered, item er `vendor_id`) → `insert` (`ON CONFLICT DO NOTHING`) → `addRating(+rating, +1)`. Parallel submit e je insert hare se abar `lockReview` kore edit hoy (`200`).
+6. `list` → `List`: slug er product `GET /api/products/{slug}` er moto dekha gele (`visibleProduct`) lukano na emon review, notun age, paged (7.1).
+7. `forOrder` → `ForToken` → `ForOrder` (`no-store`): delivered ba age review kora product ek-ekbar, naam order item er snapshot. `can_review`: review thakle 30 din er moddhe, na thakle true (delivered). Nijer lukano review o ferot ashe. `order.ViewByToken` eki `ForOrder` theke `can_review` banay.
 
 ## Code er map
 
@@ -20,9 +22,10 @@ Ei kram e poro:
 
 | File → function | Ki kore |
 |---|---|
-| `handler.go` → `Routes`, `save` | Route, limit, error → HTTP code |
-| `service.go` → `Save`, `clean` | Field niyom, create/edit er siddhanto, transaction |
-| `store.go` | SQL: lock, order er product, insert, update, rating |
+| `handler.go` → `Routes`, `save`, `list`, `forOrder`, `fail` | Route, limit, error → HTTP code |
+| `service.go` → `Save`, `clean`, `List`, `ForToken` | Field niyom, create/edit er siddhanto, transaction; list er dui path |
+| `store.go` → `ForOrder` ar baki | SQL: lock, order er product, insert, update, rating, public list, review-joggo product |
+| `internal/order/view.go` → `ViewByToken` | Order view er `can_review` |
 | `cmd/api/router.go` | `review.NewHandlers(d, log).Routes(mux, public)` |
 
 ## Niyom ar tar test
@@ -35,6 +38,8 @@ Ei kram e poro:
 | 30 din e edit, parthokko, lukano edit e rating bodlay na (8.14 item 3, 7) | `Save`, `lockReview` | `TestReviewEditIntegration` |
 | Order + product e ek row, parallel e `500` na (8.14 item 3, 6) | `insert` er `ON CONFLICT` | `TestReviewConcurrentIntegration` |
 | Ek IP te minute e 10 (7.8) | `Routes` | `TestReviewCreateIntegration` |
+| Public list e lukano, order, user, phone, ID na; product dekha na gele `404` (7.2) | `listPublic`, `visibleProduct` | `TestReviewListIntegration` |
+| Review-joggo item, `can_review`, `is_editable`, order view er `can_review` (8.14 item 8) | `ForOrder` | `TestReviewOrderViewIntegration` |
 
 ## Data
 
@@ -45,6 +50,8 @@ Ei kram e poro:
 | Obostha | Response |
 |---|---|
 | Token mile na (onno shop er o), ba order er active item e product nai | `404 not_found` |
+| List er product nai, bondho, active variant nai ba onno shop er | `404 not_found` |
+| Order e delivered ba review kora kichu nai | `200 {items: []}` |
 | Product ache kintu delivered na (`returned` o) ar ager review nai | `409 review_not_allowed` |
 | Review er 30 din par | `409 review_locked` |
 | Field bhul | `400 validation_failed` + `fields` |
@@ -54,6 +61,8 @@ Ei kram e poro:
 
 - Review row bodlano mane `products` er rating o, ek tx e. Lock er kram order → review → product.
 - Control/bidi bad, kintu ZWJ/ZWNJ chole (Bangla juktakkhor).
+- `ForOrder` er `can_review` ar `Save` er shorto ek-i thakte hobe (30 din er shorto `lockReview` ar `ForOrder` duitatei lekha); ekta bodlale duita.
+- `visibleProduct` er shorto `catalog.productBySlug` er sathe milate hobe.
 - Success response e review ba order er ID jog koro na (Rule 11).
 
 ## Proshno-uttor

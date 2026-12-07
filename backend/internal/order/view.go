@@ -4,7 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"time"
+
+	"vendrix/backend/internal/review"
 )
 
 // View (7.5, 8.19 item 6): GET /api/orders/{token}; ConfirmSummary er mask (phone, thikana shudhu district + area),
@@ -19,6 +22,7 @@ type View struct {
 	DeliveryDeadline     *time.Time `json:"delivery_deadline"`
 	CanCancel            bool       `json:"can_cancel"`
 	History              []Event    `json:"history"`
+	CanReview            bool       `json:"can_review"`
 }
 
 // ViewByToken: public_token diye; na mille ErrNotFound.
@@ -43,6 +47,11 @@ func ViewByToken(ctx context.Context, d *sql.DB, shopID int64, token string) (Vi
 	if v.History, err = statusHistory(ctx, d, shopID, id); err != nil {
 		return v, err
 	}
+	reviewable, err := review.ForOrder(ctx, d, shopID, id)
+	if err != nil {
+		return v, err
+	}
+	v.CanReview = slices.ContainsFunc(reviewable, func(it review.Item) bool { return it.CanReview })
 	rows, err := d.QueryContext(ctx, `SELECT status FROM order_fulfillments WHERE shop_id = $1 AND order_id = $2 ORDER BY id`,
 		shopID, id)
 	if err != nil {
