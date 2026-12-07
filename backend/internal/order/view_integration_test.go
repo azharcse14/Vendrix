@@ -167,8 +167,9 @@ func TestOrderViewIntegration(t *testing.T) {
 	}
 }
 
-// TestOrderViewHistoryIntegration (v1.61, 8.19 item 6): view ar track er history ekoi: shudhu order level er status
-// bodol, kram e; staff er naam, actor, note, edit ar fulfillment row nai.
+// TestOrderViewHistoryIntegration (v1.61, v1.65, 8.19 item 6): view ar track er history ekoi: order level er status
+// bodol, ar cancelled na emon fulfillment thik ekta hole tar shipped/delivered/returned, kram e; staff er naam, actor,
+// note, edit ar open/packed/cancelled fulfillment row nai. Ekadhik parcel e shudhu order level.
 func TestOrderViewHistoryIntegration(t *testing.T) {
 	f := newCheckout(t)
 	f.exec(`UPDATE shop_settings SET published = jsonb_set(published, '{checkout,cod_confirmation}', '"all"') WHERE shop_id = $1`, f.shop)
@@ -176,17 +177,53 @@ func TestOrderViewHistoryIntegration(t *testing.T) {
 	p := f.guestOrder(f.variant("rice", 50000, 10), cp, "")
 	secrets := f.staffTrail(p.OrderNumber)
 
-	for name, rec := range map[string]*httptest.ResponseRecorder{
-		"view":  f.do("GET", "a.com", "/api/orders/"+p.PublicToken, "", nil),
-		"track": f.do("POST", "a.com", "/api/orders/track", "", map[string]string{"number": p.OrderNumber, "phone": cp}),
+	check := func(label, token, number, phone string, want ...string) {
+		t.Helper()
+		for name, rec := range map[string]*httptest.ResponseRecorder{
+			"view":  f.do("GET", "a.com", "/api/orders/"+token, "", nil),
+			"track": f.do("POST", "a.com", "/api/orders/track", "", map[string]string{"number": number, "phone": phone}),
+		} {
+			name = label + " " + name
+			if rec.Code != http.StatusOK {
+				t.Fatalf("%s: %d %s", name, rec.Code, rec.Body.String())
+			}
+			if h := publicHistory(t, name, rec.Body.Bytes()); !slices.Equal(h, want) {
+				t.Errorf("%s: history %v, chai %v", name, h, want)
+			}
+			noSecret(t, name, rec.Body.String(), secrets...)
+		}
+	}
+	check("parcel er age", p.PublicToken, p.OrderNumber, cp, "pending", "confirmed")
+
+	// parcel: fulfillment er from → to row, secret note shoho
+	parcel := func(fid int64, steps ...string) {
+		for i := 1; i < len(steps); i++ {
+			f.exec(`INSERT INTO order_status_history (shop_id, order_id, fulfillment_id, from_status, to_status, actor_type, note)
+				SELECT shop_id, order_id, id, $2, $3, 'staff', 'secret parcel note' FROM order_fulfillments WHERE id = $1`,
+				fid, steps[i-1], steps[i])
+		}
+	}
+	secrets = append(secrets, "secret parcel note")
+	oid := f.id(`SELECT id FROM orders WHERE order_number = $1`, p.OrderNumber)
+	parcel(f.id(`SELECT id FROM order_fulfillments WHERE order_id = $1`, oid), "packed", "shipped", "delivered", "returned")
+	check("ek parcel", p.PublicToken, p.OrderNumber, cp, "pending", "confirmed", "shipped", "delivered", "returned")
+
+	rice := f.variant("dal", 10000, 10)
+	v2, item2 := f.vendorVariant("v2", 10)
+	for _, c := range []struct {
+		name, second string
+		want         []string
+	}{
+		{"duita parcel", "shipped", []string{"confirmed"}},
+		{"ek cancelled, ek delivered", "cancelled", []string{"confirmed", "shipped", "delivered"}},
 	} {
-		if rec.Code != http.StatusOK {
-			t.Fatalf("%s: %d %s", name, rec.Code, rec.Body.String())
-		}
-		if h := publicHistory(t, name, rec.Body.Bytes()); !slices.Equal(h, []string{"pending", "confirmed"}) {
-			t.Errorf("%s: history %v", name, h)
-		}
-		noSecret(t, name, rec.Body.String(), secrets...)
+		oid, fs := f.seedOrder("cod", "unpaid", "confirmed", seedF{vendor: f.vnd, status: "delivered", items: [][2]int64{{rice, 1}}},
+			seedF{vendor: v2, status: c.second, items: [][2]int64{{item2, 1}}})
+		f.exec(`INSERT INTO order_status_history (shop_id, order_id, from_status, to_status, actor_type)
+			VALUES ($1, $2, 'pending', 'confirmed', 'staff')`, f.shop, oid)
+		parcel(fs[1], "packed", c.second)
+		parcel(fs[0], "packed", "shipped", "delivered")
+		check(c.name, f.str(`SELECT public_token FROM orders WHERE id = $1`, oid), f.number(oid), "+8801711000009", c.want...)
 	}
 }
 
