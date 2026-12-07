@@ -36,7 +36,7 @@ func TestRetentionIntegration(t *testing.T) {
 	}
 
 	for i, slug := range []string{"a", "b"} {
-		shop := str(`INSERT INTO shops (slug, name, order_prefix) VALUES ($1, $1, upper($1) || 'X') RETURNING id`, slug)
+		shop := str(`INSERT INTO shops (slug, name, order_prefix) VALUES ($1::text, jsonb_build_object('bn', $1::text), upper($1::text) || 'X') RETURNING id`, slug)
 		for _, r := range []struct{ tag, ago string }{{"old", "181 days"}, {"new", "179 days"}} {
 			n := slug + r.tag
 			str(`INSERT INTO orders (shop_id, order_number, public_token, idempotency_key, idempotency_hash, customer_name,

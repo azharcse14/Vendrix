@@ -22,7 +22,7 @@ Login kora customer tar data r export ba account delete chay; shop er owner/admi
 1. Oi phone er guest order account e jora (`auth.LinkGuestOrders`).
 2. Cancelled na emon order e `open`/`packed`/`shipped` fulfillment, ba `pending` refund thakle `409 invalid_transition` + `details {open_orders, pending_refunds}`; puro tx rollback (jora o).
 3. Muche: `addresses`, `wishlists`, `carts` (item cascade), oi shop e oi phone er `otp_codes`. Session revoke. Review (nijer `user_id` ba nijer order er) `reviewer_name = 'Deleted user'`. Baki `pending` request `rejected`. `users`: `phone`, `name`, `email` `NULL`, `deleted_at`.
-4. Thake: order er snapshot (naam, phone, thikana, taka), review er rating ar comment, complaint, privacy request er `phone`, `blocked_phones`, `coupon_redemptions`, audit, session row (IP 180 din e muche, `data.retention`).
+4. Thake: order er snapshot (naam, phone, thikana, taka), review er rating ar comment, complaint, privacy request er `phone`, `blocked_phones`, `coupon_redemptions`, audit, session row (IP 180 din e muche: `data.retention` job `orders.ip`, `sessions.ip`, `audit_logs.ip`, [jobs](jobs.md)).
 
 Ekoi phone e porer OTP login notun account; purono order `user_id` boshano thake, tai notun account pay na.
 

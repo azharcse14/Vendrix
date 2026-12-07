@@ -95,7 +95,7 @@ type Worker struct {
 	Recurring []func(context.Context, *sql.DB) error
 }
 
-// NewWorker: handlers kind → Handler; jobs.sweep ar jobs.cleanup nijei jog hoy.
+// NewWorker: handlers kind → Handler; jobs.sweep, jobs.cleanup ar data.retention nijei jog hoy.
 func NewWorker(d *sql.DB, log *slog.Logger, handlers map[string]Handler) *Worker {
 	w := &Worker{db: d, log: log, handlers: map[string]Handler{}}
 	for k, h := range handlers {
@@ -103,6 +103,7 @@ func NewWorker(d *sql.DB, log *slog.Logger, handlers map[string]Handler) *Worker
 	}
 	w.handlers["jobs.sweep"] = w.sweep
 	w.handlers["jobs.cleanup"] = w.cleanup
+	w.handlers["data.retention"] = w.retention
 	return w
 }
 
@@ -127,8 +128,8 @@ func (w *Worker) Run(ctx context.Context) {
 	}
 }
 
-// schedule: recurring job, slot er dedupe_key diye (duita process e-o ekbar). jobs.cleanup ar cart.cleanup
-// (handler cart package e, main jog kore) UTC din er key e; Recurring (jemon inventory.ScheduleExpire) nijer key e;
+// schedule: recurring job, slot er dedupe_key diye (duita process e-o ekbar). jobs.cleanup, data.retention ar
+// cart.cleanup (handler cart package e, main jog kore) UTC din er key e; Recurring (jemon inventory.ScheduleExpire) nijer key e;
 // protiti slot e insert chesta kore, dedupe e dine ekbar-i row.
 func (w *Worker) schedule(ctx context.Context, now time.Time) error {
 	slot := now.UTC().Truncate(sweepInterval)
@@ -138,7 +139,8 @@ func (w *Worker) schedule(ctx context.Context, now time.Time) error {
 	err := errors.Join(
 		Enqueue(ctx, w.db, New{Kind: "jobs.sweep", DedupeKey: "jobs.sweep:" + slot.Format(time.RFC3339), RunAt: slot}),
 		Enqueue(ctx, w.db, New{Kind: "jobs.cleanup", DedupeKey: "jobs.cleanup:" + slot.Format(time.DateOnly), RunAt: slot}),
-		Enqueue(ctx, w.db, New{Kind: "cart.cleanup", DedupeKey: "cart.cleanup:" + slot.Format(time.DateOnly), RunAt: slot}))
+		Enqueue(ctx, w.db, New{Kind: "cart.cleanup", DedupeKey: "cart.cleanup:" + slot.Format(time.DateOnly), RunAt: slot}),
+		Enqueue(ctx, w.db, New{Kind: "data.retention", DedupeKey: "data.retention:" + slot.Format(time.DateOnly), RunAt: slot}))
 	for _, r := range w.Recurring {
 		err = errors.Join(err, r(ctx, w.db))
 	}
@@ -290,6 +292,23 @@ func (w *Worker) cleanup(ctx context.Context, _ Job) error {
 	_, err := w.db.ExecContext(ctx, `DELETE FROM jobs
 		WHERE done_at < now() - interval '30 days' OR failed_at < now() - interval '90 days'`)
 	return err
+}
+
+// retention (data.retention, 8.17, 11.10 item 10): 180 din er purono IP muche; shudhu ip column (shop_app er
+// audit_logs e ar kichu UPDATE korar onumoti nai). Shob shop ek shathe (Rule 3 er chhar: platform job, kichu
+// dekhay na); din er hishab e shop er timezone lage na (Rule 5).
+// ponytail: ip IS NOT NULL er full scan dine ekbar; table boro hole partial index.
+func (w *Worker) retention(ctx context.Context, _ Job) error {
+	for _, q := range []string{
+		`UPDATE orders SET ip = NULL WHERE ip IS NOT NULL AND placed_at < now() - interval '180 days'`,
+		`UPDATE sessions SET ip = NULL WHERE ip IS NOT NULL AND created_at < now() - interval '180 days'`,
+		`UPDATE audit_logs SET ip = NULL WHERE ip IS NOT NULL AND created_at < now() - interval '180 days'`,
+	} {
+		if _, err := w.db.ExecContext(ctx, q); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // alert: log e handler er error shoho; webhook e na, karon tate PII thakte pare (12.2).
