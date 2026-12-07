@@ -38,7 +38,7 @@ void main() {
           headers: {
             'host': 'shop.example.com',
             'x-forwarded-proto': 'https',
-            'x-forwarded-for': '203.0.113.9',
+            'x-real-ip': '203.0.113.9',
             'origin': origin,
             'referer': 'https://shop.example.com/en/complaint',
             'content-type': type,
@@ -62,6 +62,7 @@ void main() {
       expect(r.body, body);
       expect(r.headers['X-Shop-Host'], 'shop.example.com');
       expect(r.headers['X-Client-IP'], '203.0.113.9');
+      expect(r.headers['X-Internal-Auth'], 's3cret');
       expect(res.statusCode, 201);
       expect(jsonDecode(await res.readAsString()), {'received': true});
       expect(res.headers['cache-control'], 'no-store');

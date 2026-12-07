@@ -7,13 +7,13 @@ import 'preview.dart';
 
 const _turnstile = 'https://challenges.cloudflare.com';
 
-// Turnstile widget thaka page (10.11 item 3, 10.13 item 2).
-const _turnstilePages = {'/login', '/checkout'};
+// Turnstile widget thaka page (10.11 item 3, 10.13 item 2, 10.16 item 5).
+const _turnstilePages = {'/login', '/checkout', '/complaint'};
 
 /// Security header (12.2 Website 3, 10.10 item 7): protiti response e. Inline script nai (Jaspr client
 /// `<script src>`, JSON-LD execute hoy na), tai `script-src 'self'`; `style-src 'unsafe-inline'` theme er
-/// `:root` `<style>` er jonno (rong/font validate kora). Turnstile shudhu `/login` ar `/checkout` e (10.11 item 3,
-/// 10.13 item 2); token page ar draft preview e `no-referrer` ar `X-Robots-Tag: noindex` (10.1, 10.4 item 7, 11.8
+/// `:root` `<style>` er jonno (rong/font validate kora). Turnstile shudhu `/login`, `/checkout`, `/complaint` e (10.11
+/// item 3, 10.13 item 2, 10.16 item 5); token page ar draft preview e `no-referrer` ar `X-Robots-Tag: noindex` (10.1, 10.4 item 7, 11.8
 /// item 3); payment M10 e, HSTS M12 e (Caddy).
 Middleware securityHeaders(Uri imageBase) {
   String csp(bool turnstile) => [

@@ -136,4 +136,13 @@ FROM shop_domains d
 WHERE d.domain = 'sobujbazar.localhost' AND s.shop_id = d.shop_id
   AND NOT coalesce(s.published->'branding', '{}') ? 'dbid_number';
 
+-- M11 (10.16 item 6): /faq er nokol lekha; age theke thakle bodlay na
+UPDATE shop_settings s
+SET draft = s.draft || jsonb_build_object('policies', '{"faq":{"bn":"DEV: ডেলিভারি কত দিনে হয়?\n৩ থেকে ৫ দিন।","en":"DEV: How long does delivery take?\n3 to 5 days."}}'::jsonb || coalesce(s.draft->'policies', '{}')),
+    published = s.published || jsonb_build_object('policies', '{"faq":{"bn":"DEV: ডেলিভারি কত দিনে হয়?\n৩ থেকে ৫ দিন।","en":"DEV: How long does delivery take?\n3 to 5 days."}}'::jsonb || coalesce(s.published->'policies', '{}')),
+    version = s.version + 1
+FROM shop_domains d
+WHERE d.domain = 'sobujbazar.localhost' AND s.shop_id = d.shop_id
+  AND NOT coalesce(s.published->'policies', '{}') ? 'faq';
+
 COMMIT;

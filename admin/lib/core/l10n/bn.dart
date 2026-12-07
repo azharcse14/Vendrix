@@ -311,6 +311,7 @@ const messages = {
   'admin.policy.refund': 'রিফান্ড পলিসি',
   'admin.policy.delivery': 'ডেলিভারি পলিসি',
   'admin.policy.privacy': 'প্রাইভেসি পলিসি',
+  'admin.policy.faq': 'সাধারণ প্রশ্ন (FAQ)',
   'admin.settings.tab.homepage': 'হোমপেজ',
   'admin.settings.announcement': 'ঘোষণা',
   'admin.settings.banners': 'ব্যানার',

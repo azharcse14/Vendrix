@@ -205,7 +205,7 @@ class _BottomNav extends StatelessComponent {
   }
 }
 
-// 3 column (md) ba stack: brand + DBID/BFSA (12.1; na thakle line na), contact, policy (plan 4).
+// 3 column (md) ba stack: brand + DBID/BFSA (12.1; na thakle line na), contact + support page, policy.
 class _Footer extends StatelessComponent {
   const _Footer();
 
@@ -227,17 +227,20 @@ class _Footer extends StatelessComponent {
               .text(site.t('footer.bfsa', {'number': n})),
             ]),
         ]),
-        if (s.phone != null || s.email != null)
-          div([
-            p(classes: title, [.text(site.t('footer.contact'))]),
-            if (s.phone case final phone?)
-              a(href: 'tel:$phone', classes: 'flex min-h-11 items-center gap-2 underline', [
-                const Icon(Icons.phone, classes: 'size-4 shrink-0'),
-                .text(phone),
-              ]),
-            if (s.email case final email?)
-              a(href: 'mailto:$email', classes: 'flex min-h-11 items-center underline', [.text(email)]),
-          ]),
+        div([
+          p(classes: title, [.text(site.t('footer.contact'))]),
+          if (s.phone case final phone?)
+            a(href: 'tel:$phone', classes: 'flex min-h-11 items-center gap-2 underline', [
+              const Icon(Icons.phone, classes: 'size-4 shrink-0'),
+              .text(phone),
+            ]),
+          if (s.email case final email?)
+            a(href: 'mailto:$email', classes: 'flex min-h-11 items-center underline', [.text(email)]),
+          for (final page in const ['contact', 'faq', 'complaint'])
+            a(href: site.href('/$page'), classes: 'flex min-h-11 items-center underline', [
+              .text(site.t('$page.title')),
+            ]),
+        ]),
         nav(
           attributes: {'aria-label': site.t('policy.nav')},
           [

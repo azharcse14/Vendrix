@@ -312,6 +312,7 @@ const messages = {
   'admin.policy.refund': 'Refund policy',
   'admin.policy.delivery': 'Delivery policy',
   'admin.policy.privacy': 'Privacy policy',
+  'admin.policy.faq': 'FAQ',
   'admin.settings.tab.homepage': 'Homepage',
   'admin.settings.announcement': 'Announcement',
   'admin.settings.banners': 'Banners',

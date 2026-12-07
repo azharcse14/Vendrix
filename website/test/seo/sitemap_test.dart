@@ -63,7 +63,18 @@ void main() {
       pages.clear();
       final xml = await sitemapXml(catalog, origin: 'https://shop.test', english: true);
       final locs = RegExp('<loc>([^<]*)</loc>').allMatches(xml).map((m) => m[1]).toList();
-      for (final p in ['/', '/c/chal', '/c/lal', '/p/p1', '/p/p2', '/policy/terms', '/policy/privacy', '/contact', '/faq', '/complaint']) {
+      for (final p in [
+        '/',
+        '/c/chal',
+        '/c/lal',
+        '/p/p1',
+        '/p/p2',
+        '/policy/terms',
+        '/policy/privacy',
+        '/contact',
+        '/faq',
+        '/complaint',
+      ]) {
         expect(locs, contains('https://shop.test$p'), reason: p);
         expect(locs, contains(p == '/' ? 'https://shop.test/en' : 'https://shop.test/en$p'), reason: p);
       }

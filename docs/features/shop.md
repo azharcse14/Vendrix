@@ -34,7 +34,7 @@ Ei kram e poro:
 | `backend/internal/shop/settings.go` → `DefaultSettings`, `presets` | Notun shop er settings (9.2, 9.4) |
 | `backend/internal/shop/create.go` → `Create`, `Params` | Shop khola (3.8) |
 | `backend/internal/shop/handler.go` → `NewHandlers`, `Settings`, `SettingsVersion`, `Translations`, `Policy` | Public settings route; `NewHandlers` e `PREVIEW_SECRET` ar `CREDENTIALS_KEY` o |
-| `backend/internal/shop/policy.go` → `PolicyKinds`, `PolicyText` | Policy er lekha (v1.13) |
+| `backend/internal/shop/policy.go` → `PolicyKinds`, `PolicyText` | Policy ar FAQ er lekha (v1.13, v1.67) |
 | `backend/internal/shop/settings.go` → `PublicSettings`, `publicKeys` | Whitelist (7.2) |
 | `backend/internal/shop/store.go` → `publishedSettings`, `translations` | SQL (admin settings er SQL [store-settings.md](store-settings.md)) |
 | `backend/cmd/api/main.go` → `runShopCreate` | CLI |
@@ -51,7 +51,7 @@ Ei kram e poro:
 | `shop create` er flag check | `runShopCreate` | `TestRun` |
 | Public settings shudhu whitelist; risk, OTP, SMS cap, inventory, commission ar notun block jay na (7.2, 9.2, v1.10) | `PublicSettings` | `TestPublicSettings` |
 | Protiti host e nijer shop er published settings ar version; draft na; policy shop er nijer, settings e na, ochena kind `404` (Rule 3, 7.2) | `Handlers.Settings`, `SettingsVersion`, `Policy` | `TestSettingsIsolationIntegration` |
-| Policy: locale er lekha, khali hole `bn`, ta-o khali hole Bangla placeholder (404 na); notun shop e placeholder (7.2, 9.2, v1.13) | `PolicyText`, `DefaultSettings` | `TestPolicyText` |
+| Policy: locale er lekha, khali hole `bn`, ta-o khali hole Bangla placeholder (404 na); notun shop e placeholder; `faq` kind e placeholder na, khali lekha (7.2, 9.2, v1.13, v1.67) | `PolicyText`, `DefaultSettings` | `TestPolicyText` |
 | Translation override shudhu oi shop ar locale er; `locale` bn/en chhara `400` (7.2, 9.8) | `Handlers.Translations` | `TestTranslationsIntegration` |
 
 ## Data

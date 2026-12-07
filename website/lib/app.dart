@@ -8,7 +8,10 @@ import 'pages/addresses.dart';
 import 'pages/cart.dart';
 import 'pages/category.dart';
 import 'pages/checkout.dart';
+import 'pages/complaint.dart';
 import 'pages/confirm.dart';
+import 'pages/contact.dart';
+import 'pages/faq.dart';
 import 'pages/home.dart';
 import 'pages/login.dart';
 import 'pages/order.dart';
@@ -50,6 +53,9 @@ class App extends StatelessComponent {
           ...both('/order/:token/review', (s) => ReviewPage(s.params['token']!, s.queryParams)),
           ...both('/confirm/:token', (s) => ConfirmPage(s.params['token']!, s.queryParams)),
           ...both('/track', (_) => const TrackPage()),
+          ...both('/complaint', (s) => ComplaintPage(s.queryParams)),
+          ...both('/contact', (_) => const ContactPage()),
+          ...both('/faq', (_) => const FaqPage()),
           // Ochena kind e API call na, sheshe router er 404.
           for (final kind in policyKinds) ...both('/policy/$kind', (_) => PolicyPage(kind)),
           // Staff er page, admin link bn path dey; `/en` na.

@@ -153,6 +153,8 @@ final bffRoutes = <BffRoute>[
     ints: {'product_id', 'rating'},
     page: (m) => '/order/${m[1]}/review',
   ),
+  // JSON hubohu: Go ochena field e `400` (10.16 item 5). JS chhara submit e `?sent=1`/`?error=`.
+  BffRoute({'POST'}, RegExp(r'^/_/complaint$'), (_) => '/api/complaints', formDone: '/complaint?sent=1'),
   // `/track` BFF e na: nijer page e SSR POST (10.13 item 6).
 ];
 

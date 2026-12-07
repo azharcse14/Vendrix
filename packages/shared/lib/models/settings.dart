@@ -73,8 +73,14 @@ class PublicSettings {
   /// `branding.phone`.
   String? get phone => _str('branding', 'phone');
 
+  /// `branding.whatsapp` (`+8801...`).
+  String? get whatsapp => _str('branding', 'whatsapp');
+
   /// `branding.email`.
   String? get email => _str('branding', 'email');
+
+  /// `branding.address`.
+  LocalizedText get address => _text('branding', 'address');
 
   /// `branding.dbid_number` (footer, 11.x compliance).
   String? get dbidNumber => _str('branding', 'dbid_number');

@@ -36,7 +36,7 @@ Translation (`GET /api/translations` er admin dik; owner/admin, `no-store`):
 | `PUT /api/admin/translations/{locale}/{key} {value}` | `setTranslation` → `204` |
 | `DELETE /api/admin/translations/{locale}/{key}` | `deleteTranslation`, default e ferot → `204` |
 
-`translationTarget`: locale bn/en; key `bhag.jinish` (`translationKeyRE`, max 100), `admin.*` na, `sms.*` shudhu Go er jana chhoyta; baki UI key Go jachai kore na (9.8). Value trim, 1–1000 rune, newline chhara control character na. `writeTranslation`: ek tx e `shop_settings` row `FOR UPDATE` → `sms.*` hole `notify.CheckSMS` (shop er naam ar namuna man boshiye) → upsert ba delete → `version + 1` (`updated_at` na) → audit. Website notun `version` dekhe lekha ane; publish lage na.
+`translationTarget`: locale bn/en; key `bhag.jinish` (`translationKeyRE`, max 100), `admin.*` na, `sms.*` shudhu Go er jana key (`notify.SMSDefaults`); baki UI key Go jachai kore na (9.8). Value trim, 1–1000 rune, newline chhara control character na. `writeTranslation`: ek tx e `shop_settings` row `FOR UPDATE` → `sms.*` hole `notify.CheckSMS` (shop er naam ar namuna man boshiye) → upsert ba delete → `version + 1` (`updated_at` na) → audit. Website notun `version` dekhe lekha ane; publish lage na.
 
 Settings er protiti write `writeTx`: ek tx e `shop_settings` row `FOR UPDATE` → `updated_at` string milano (na mille `409`) → kaj → audit. `goLive`: source abar validate → ager `published` (tar version shoho) `settings_history` te → `published` = `draft` = data, `version + 1` → `shops.name` = `branding.name` → `batch_expiry` off theke on hole `inventory.Reconcile` ([inventory.md](inventory.md)), komano poriman audit er `after.batch_reduced` e. Website `GET /api/settings/version` e notun version dekhe notun settings ane ([website.md](website.md)).
 
@@ -100,7 +100,7 @@ Ei kram e poro:
 - SMS er dairgho shudhu save er shomoy dekha hoy: pore shop er naam boro hole purono override beshi part er SMS hote pare.
 - UI key er placeholder server dekhe na; admin screen warning dibe (step 14).
 - `updated_at` `clock_timestamp()`; `now()` dile lock e opekkha kora tx purono man likhte pare.
-- Notun setting: `document` e field na dile save `400`; M11 (`faq`) validator barabe. Purono history jeno pass kore, na hole rollback bhange.
+- Notun setting: `document` e field na dile save `400`; `policies` er kind `PolicyKinds` (`faq` shoho). Purono history jeno pass kore, na hole rollback bhange.
 - `batch_expiry` on korar notun path `goLive` diye-i; `published` sorasori likhle reconcile bad pore.
 - `checkout`, `inventory` er key er type `order.Settings`, `smsCap`, dashboard pore.
 - Preview token query te thake: notun log, proxy ba error e URL query likhbe na (Caddy `token` muche, 13.3; `httpx.Log` shudhu route pattern; website `preview:` log e exception er lekha na). Link ta jar kache, meyad porjonto draft dekhte pare; ager link revoke korar upay staff deactivate ba secret bodlano.

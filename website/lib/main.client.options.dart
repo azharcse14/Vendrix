@@ -9,6 +9,8 @@ import 'package:jaspr/client.dart';
 import 'package:website/components/add_to_cart.dart' deferred as _add_to_cart;
 import 'package:website/components/checkout_form.dart'
     deferred as _checkout_form;
+import 'package:website/components/complaint_form.dart'
+    deferred as _complaint_form;
 import 'package:website/components/filter_sheet.dart' deferred as _filter_sheet;
 import 'package:website/components/login_form.dart' deferred as _login_form;
 import 'package:website/components/variant_picker.dart'
@@ -44,6 +46,10 @@ ClientOptions get defaultClientOptions => ClientOptions(
         orderBase: p['orderBase'] as String,
       ),
       loader: _checkout_form.loadLibrary,
+    ),
+    'complaint_form': ClientLoader(
+      (p) => _complaint_form.ComplaintForm(),
+      loader: _complaint_form.loadLibrary,
     ),
     'filter_sheet': ClientLoader(
       (p) => _filter_sheet.DialogToggle(p['dialogId'] as String),
