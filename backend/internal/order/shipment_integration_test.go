@@ -80,7 +80,7 @@ func TestShipmentIntegration(t *testing.T) {
 
 	// SMS: tracking ar /order/<public_token>
 	sms := &smsLog{}
-	h := order.JobHandlers(f.d, sms, slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)), confirmSecret)
+	h := order.JobHandlers(f.d, sms, slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)), confirmSecret, nil)
 	if err := f.runJob(h, "sms.shipped", oid); err != nil {
 		t.Fatal(err)
 	}

@@ -237,3 +237,25 @@ func envFile(t *testing.T, path string) func(string) (string, bool) {
 	}
 	return env(kv...)
 }
+
+// TestLoadAlertWebhook (13.5, 13.8): ALERT_WEBHOOK_URL ichchha; dile https (http shudhu local loopback); error e URL na.
+func TestLoadAlertWebhook(t *testing.T) {
+	load := func(env_, url string) (Config, error) {
+		kv := append([]string{"APP_ENV", env_, "DATABASE_URL", "postgres://a@h/db", "JASPR_INTERNAL_SECRET", secret,
+			"ADMIN_ORIGINS", "https://admin.x.com", "ALERT_WEBHOOK_URL", url}, authEnv...)
+		return Load(env(kv...), Serve)
+	}
+	for _, ok := range [][2]string{{"production", ""}, {"production", "https://hooks.example.com/T/SECRET?x=1"}, {"local", "http://127.0.0.1:9000/h"}} {
+		c, err := load(ok[0], ok[1])
+		if err != nil || c.AlertWebhookURL != ok[1] {
+			t.Errorf("%v: %q %v", ok, c.AlertWebhookURL, err)
+		}
+	}
+	for _, bad := range [][2]string{{"production", "http://127.0.0.1/SECRET"}, {"production", "hooks.example.com/SECRET"},
+		{"local", "http://example.com/SECRET"}, {"staging", "https://u:SECRET@/x"}} {
+		_, err := load(bad[0], bad[1])
+		if err == nil || !strings.Contains(err.Error(), "ALERT_WEBHOOK_URL") || strings.Contains(err.Error(), "SECRET") {
+			t.Errorf("%v: %v", bad, err)
+		}
+	}
+}

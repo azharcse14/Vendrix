@@ -21,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"vendrix/backend/internal/alert/alerttest"
 	"vendrix/backend/internal/config"
 	"vendrix/backend/internal/db"
 	"vendrix/backend/internal/dbtest"
@@ -630,4 +631,22 @@ func TestAdminRouteRoles(t *testing.T) {
 			}
 		}
 	}
+}
+
+// Test5xxAlertRouter (13.8, M12 Q5): router er 5xx (log middleware er status) 10 ta hole config er webhook e alert.
+func Test5xxAlertRouter(t *testing.T) {
+	_, hook := alerttest.New(t)
+	cfg := testConfig()
+	cfg.AlertWebhookURL = hook.URL
+	h, err := newHandler(cfg, quiet(), nil, fakeDB{err: errors.New("down")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 10 {
+		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	}
+	if got := hook.Next(t); !strings.Contains(got, "5xx") {
+		t.Errorf("alert %q", got)
+	}
+	hook.None(t)
 }

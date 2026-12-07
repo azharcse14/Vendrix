@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -165,6 +166,10 @@ func TestPackBatchShortIntegration(t *testing.T) {
 	if a["nowait"] != nil || a["rice_rem"] != int64(5) || a["item_id"] != fishItem || a["variant_id"] != fish ||
 		a["available"] != int64(1) || a["fulfillment_id"] != fids[0] {
 		t.Errorf("alert %v", a)
+	}
+	// webhook o (13.8): staff er response atke na rekhe
+	if got, w := f.alerts.Next(t), fmt.Sprintf("[local] batch short: fulfillment %d, variant %d, available 1 (shop %d)", fids[0], fish, f.shop); got != w {
+		t.Errorf("batch short alert %q, chai %q", got, w)
 	}
 	for _, c := range []struct {
 		name      string
@@ -482,7 +487,7 @@ func TestPackWeightIntegration(t *testing.T) {
 		row{"refund", n(f.count(`SELECT count(*) FROM refunds WHERE order_id = $1`, oid)), "0"},
 		row{"sms", n(f.jobCount("sms.total_changed", oid)), "1"})
 	sms := &smsLog{}
-	if err := f.runJob(order.JobHandlers(f.d, sms, slog.New(slog.DiscardHandler), confirmSecret), "sms.total_changed", oid); err != nil {
+	if err := f.runJob(order.JobHandlers(f.d, sms, slog.New(slog.DiscardHandler), confirmSecret, nil), "sms.total_changed", oid); err != nil {
 		t.Fatal(err)
 	}
 	if sent := sms.take(); len(sent) != 1 || !strings.HasPrefix(sent[0], "+8801711000009|") ||

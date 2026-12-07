@@ -123,7 +123,7 @@ func TestOrderPlacedSkipsCancelledIntegration(t *testing.T) {
 	f := newCheckout(t)
 	rice := f.variant("rice", 50000, 10)
 	sms := &smsLog{}
-	h := order.JobHandlers(f.d, sms, slog.New(slog.DiscardHandler), confirmSecret)
+	h := order.JobHandlers(f.d, sms, slog.New(slog.DiscardHandler), confirmSecret, nil)
 	g := f.guestOrder(rice, phoneN(1), "")
 	if rec := f.do("POST", "a.com", "/api/orders/"+g.PublicToken+"/cancel", "", map[string]any{}); rec.Code != http.StatusOK {
 		t.Fatalf("cancel: %d %s", rec.Code, rec.Body.String())

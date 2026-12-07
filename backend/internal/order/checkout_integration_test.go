@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"vendrix/backend/internal/alert/alerttest"
 	"vendrix/backend/internal/auth"
 	"vendrix/backend/internal/cart"
 	"vendrix/backend/internal/coupon"
@@ -44,6 +45,7 @@ type checkoutFx struct {
 	sv        *siteverify
 	otpIP     *httpx.Limit // login ar checkout er OTP send er ekoi IP limit (router er moto)
 	logs      *logHook     // handler er log (alert.batch_short)
+	alerts    *alerttest.Hook
 }
 
 const (
@@ -131,6 +133,7 @@ func newCheckout(t *testing.T) *checkoutFx {
 	ts := auth.Turnstile{URL: svURL, Secret: tsSecret}
 	f.otpIP = httpx.NewLimit(10, time.Hour)
 	oh := order.NewHandlers(f.d, log, order.Guard{Turnstile: ts, OTPSecret: otpSecret, ConfirmSecret: confirmSecret, PrintSecret: printSecret, OTPIP: f.otpIP})
+	oh.Alert, f.alerts = alerttest.New(t)
 	oh.Routes(mux, func(h http.Handler) http.Handler { return public(opt(h)) })
 	login := httpx.RequireCustomer(log, auth.LookupSession(f.d))
 	oh.MeRoutes(mux, func(h http.Handler) http.Handler { return public(login(h)) })

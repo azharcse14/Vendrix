@@ -69,7 +69,7 @@ func TestOrderPlacedSMSIntegration(t *testing.T) {
 	rice := f.variant("rice", 50000, 10)
 	sms := &smsLog{}
 	var logs bytes.Buffer
-	h := order.JobHandlers(f.d, sms, slog.New(slog.NewTextHandler(&logs, nil)), confirmSecret)
+	h := order.JobHandlers(f.d, sms, slog.New(slog.NewTextHandler(&logs, nil)), confirmSecret, nil)
 
 	// confirm lage (cod_confirmation all), bn
 	f.setCheckout("cod_confirmation", `"all"`)
@@ -148,7 +148,7 @@ func TestAutoCancelUnconfirmedIntegration(t *testing.T) {
 	f.setCheckout("auto_cancel_unconfirmed_hours", `2`)
 	sms := &smsLog{}
 	log := slog.New(slog.DiscardHandler)
-	h := order.JobHandlers(f.d, sms, log, confirmSecret)
+	h := order.JobHandlers(f.d, sms, log, confirmSecret, nil)
 
 	place := func(i int, coupon string) (placed, int64) {
 		ck := f.guestCart([2]int64{rice, 2})
