@@ -412,6 +412,8 @@ func TestSessionRouteKind(t *testing.T) {
 		{"staff token Bearer order e", "POST", "/api/orders", "staff-token", "", 401, "unauthenticated"},
 		{"guest order cancel (body nai)", "POST", "/api/orders/x/cancel", "", "", 400, "validation_failed"},
 		{"staff token Bearer cancel e", "POST", "/api/orders/x/cancel", "staff-token", "", 401, "unauthenticated"},
+		{"guest pay (ochena token)", "POST", "/api/orders/x/pay", "", "", 404, "not_found"},
+		{"staff token Bearer pay e", "POST", "/api/orders/x/pay", "staff-token", "", 401, "unauthenticated"},
 		{"guest confirm view (ochena token)", "GET", "/api/confirm/x", "", "", 404, "not_found"},
 		{"guest confirm (ochena token)", "POST", "/api/confirm/x", "", "", 404, "not_found"},
 		{"staff token Bearer confirm e", "POST", "/api/confirm/x", "staff-token", "", 401, "unauthenticated"},

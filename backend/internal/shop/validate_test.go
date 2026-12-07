@@ -295,7 +295,9 @@ func TestSettingsValidate(t *testing.T) {
 		{"locales.default", "fr", "locales.default", "invalid"},
 		{"locales.default", remove{}, "locales.default", "required"},
 		{"checkout", remove{}, "checkout.otp_mode", "required"},
-		{"checkout.payment_methods", []any{"cod", "sslcommerz"}, "checkout.payment_methods", "invalid"},
+		// v1.66 (9.2): cod, sslcommerz er khali na, duplicate chhara list (ager "shudhu cod" M10 porjonto)
+		{"checkout.payment_methods", []any{"cod", "bkash"}, "checkout.payment_methods", "invalid"},
+		{"checkout.payment_methods", []any{"cod", "cod"}, "checkout.payment_methods", "invalid"},
 		{"checkout.payment_methods", []any{}, "checkout.payment_methods", "invalid"},
 		{"checkout.payment_methods", remove{}, "checkout.payment_methods", "required"},
 		{"checkout.otp_mode", "x", "checkout.otp_mode", "invalid"},

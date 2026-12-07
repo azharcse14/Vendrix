@@ -414,3 +414,28 @@ func TestSettingsRollbackIntegration(t *testing.T) {
 		t.Errorf("50: %d %v", len(versions), versions)
 	}
 }
+
+// TestSettingsOnlinePaymentIntegration (8.9 "Credential", 9.2 v1.66): sslcommerz draft e chole, kintu publish ar
+// rollback e oi shop er credential row lagbe.
+func TestSettingsOnlinePaymentIntegration(t *testing.T) {
+	f := newAdminFx(t)
+	credential := func(shopID int64) {
+		f.str(`INSERT INTO shop_credentials (shop_id, provider, secret_enc, nonce) VALUES ($1, 'sslcommerz', '\x00', '\x00') RETURNING '1'`, shopID)
+	}
+	both := []any{"sslcommerz", "cod"}
+	saved := f.save(f.a, map[string]any{"checkout.payment_methods": both})
+	credential(f.b.ShopID) // onno shop er ta gona na
+	before := f.state(f.a.ShopID)
+	f.fail("credential nai", f.a, "POST", "/api/admin/settings/publish", map[string]any{"updated_at": saved.UpdatedAt}, 400,
+		`"checkout.payment_methods":"invalid"`)
+	if got := f.state(f.a.ShopID); got != before {
+		t.Errorf("bhul publish e bodol:\n%s\n%s", before, got)
+	}
+	credential(f.a.ShopID)
+	f.publish(f.a) // version 2
+	f.save(f.a, map[string]any{"checkout.payment_methods": []any{"cod"}})
+	f.publish(f.a) // version 3, history te version 2 (online shoho)
+	f.str(`DELETE FROM shop_credentials WHERE shop_id = $1 RETURNING '1'`, f.a.ShopID)
+	f.fail("rollback", f.a, "POST", "/api/admin/settings/rollback", map[string]any{"version": 2, "updated_at": f.get(f.a).UpdatedAt}, 400,
+		`"checkout.payment_methods":"invalid"`)
+}
