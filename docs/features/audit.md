@@ -1,10 +1,10 @@
 # Audit log
 
-Design: 12 (Operation 3), 6.1, 6.7, 7.7, 11.7 item 11 · Milestone: M1, M7a · Code: `backend/internal/audit`
+Design: 12 (Operation 3), 6.1, 6.7, 7.7, 11.7 item 11, 11.10 item 13 · Milestone: M1, M7a · Code: `backend/internal/audit`
 
 ## Ki kore
 
-Protiti admin kaj (category, product, variant bodol, product chobi ([media.md](media.md)); order transition, note, fulfillment transition ([order-status.md](order-status.md)); pack, order edit, shipment ([fulfillment.md](fulfillment.md)); print link ([print.md](print.md)); staff create/update/reset ([auth.md](auth.md)); batch, stock adjust ([inventory.md](inventory.md)); zone, coupon ([delivery-zone.md](delivery-zone.md), [coupon.md](coupon.md)); review hide/unhide ([review.md](review.md), shudhu `{is_hidden}`); complaint status ([complaint.md](complaint.md), shudhu `{status}`); customer block ([admin-api.md](admin-api.md), phone chhara); settings draft/publish/rollback ([store-settings.md](store-settings.md), document chhara), translation set/delete (`entity_id` NULL, `before`/`after` e lekha); credential set ([credentials.md](credentials.md), shudhu `after {provider}`)) `audit_logs` e ek row rakhe: ke, kon shop e, ki, ager ar porer obostha, IP. Owner/admin `GET /api/admin/audit-logs` e dekhe ke ki bodleche. Admin screen (`/audit`, filter, before/after JSON): [admin-app.md](admin-app.md).
+Protiti admin kaj (category, product, variant bodol, product chobi ([media.md](media.md)); order transition, note, fulfillment transition ([order-status.md](order-status.md)); pack, order edit, shipment ([fulfillment.md](fulfillment.md)); print link ([print.md](print.md)); staff create/update/reset ([auth.md](auth.md)); batch, stock adjust ([inventory.md](inventory.md)); zone, coupon ([delivery-zone.md](delivery-zone.md), [coupon.md](coupon.md)); review hide/unhide ([review.md](review.md), shudhu `{is_hidden}`); complaint status ([complaint.md](complaint.md), shudhu `{status}`); privacy request `privacy.done`/`privacy.reject` ([privacy.md](privacy.md), `{kind}`, reject e `reason`); customer block ([admin-api.md](admin-api.md), phone chhara); settings draft/publish/rollback ([store-settings.md](store-settings.md), document chhara), translation set/delete (`entity_id` NULL, `before`/`after` e lekha); credential set ([credentials.md](credentials.md), shudhu `after {provider}`)) `audit_logs` e ek row rakhe: ke, kon shop e, ki, ager ar porer obostha, IP. Owner/admin `GET /api/admin/audit-logs` e dekhe ke ki bodleche. Admin screen (`/audit`, filter, before/after JSON): [admin-app.md](admin-app.md).
 
 ## Kivabe kaj kore
 
@@ -28,6 +28,7 @@ Ei kram e poro:
 | Niyom (design section) | Code e kothay | Test |
 |---|---|---|
 | Admin kaj er ek transaction e row; staff ar shop mile (composite FK) (12 Operation 3, Rule 3) | `Log` | `TestAuditIntegration` |
+| Protiti non-GET admin route safol hole audit row; chhar shudhu `logout` (nijer session, shop er kichu bodlay na); notun route ei test e na thakle fail (12.2 Operation 3, 11.10 item 13) | protiti admin handler; chhar `cmd/api/audit_test.go` → `auditExempt` | `TestAdminWriteAuditIntegration` |
 | List owner/admin, filter, paged, onno shop er row na, row e puro phone na (7.7, 11.2, 11.7 item 11, v1.46) | `List` | `TestAuditListIntegration`, `TestAdminRouteRoles` |
 
 ## Data
@@ -41,6 +42,7 @@ Ei kram e poro:
 
 ## Bodlanor age mone rakho
 
+- Notun admin write route: `TestAdminWriteAuditIntegration` (`backend/cmd/api/audit_test.go`) e ekta safol call, ba `auditExempt` e karon.
 - `action` er naam `<entity>.<kaj>` (`category.create`); admin UI (M7) ei naam diye filter kore.
 - Secret (password hash, credential) `before`/`after` e jabe na; dorkar hole column bad diye JSON banao.
 
