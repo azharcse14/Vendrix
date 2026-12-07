@@ -27,20 +27,20 @@ func TestInventoryReconcileIntegration(t *testing.T) {
 	ok := f.variant(f.shop, f.house, "OK", "ঠিক", "Ok", 3)
 	batch(ok, 2)
 	batch(ok, 3) // 3 stock + 2 open
-	order := f.id(`INSERT INTO orders (shop_id, order_number, public_token, idempotency_key, idempotency_hash, customer_name,
-		customer_phone, recipient_name, recipient_phone, ship_district, ship_area, ship_address, subtotal, total, payment_method)
-		VALUES ($1, 'SA-1', 'tok-rec', 'k', '\x00', 'R', '+8801711000009', 'R', '+8801711000009', 'Dhaka', 'x', 'x', 100, 100, 'cod')
-		RETURNING id`, f.shop)
-	item := func(seq int, status string, v int64, qty int) {
+	item := func(number, status string, v int64, qty int) {
 		t.Helper()
+		order := f.id(`INSERT INTO orders (shop_id, order_number, public_token, idempotency_key, idempotency_hash, customer_name,
+			customer_phone, recipient_name, recipient_phone, ship_district, ship_area, ship_address, subtotal, total, payment_method)
+			VALUES ($1, $2, $2, $2, '\x00', 'R', '+8801711000009', 'R', '+8801711000009', 'Dhaka', 'x', 'x', 100, 100, 'cod')
+			RETURNING id`, f.shop, number)
 		ff := f.id(`INSERT INTO order_fulfillments (shop_id, order_id, vendor_id, seq, status, subtotal, total)
-			VALUES ($1, $2, $3, $4, $5, 100, 100) RETURNING id`, f.shop, order, f.house, seq, status)
+			VALUES ($1, $2, $3, 1, $4, 100, 100) RETURNING id`, f.shop, order, f.house, status)
 		f.exec(`INSERT INTO order_items (shop_id, order_id, fulfillment_id, vendor_id, variant_id, product_name, sku,
 			unit_price, quantity, line_total) VALUES ($1, $2, $3, $4, $5, '{"bn":"প"}', 'x', 100, $6, 100)`,
 			f.shop, order, ff, f.house, v, qty)
 	}
-	item(1, "open", ok, 2)
-	item(2, "packed", ok, 5) // packed er batch age-i kome, gona na
+	item("SA-1", "open", ok, 2)
+	item("SA-2", "packed", ok, 5) // packed er batch age-i kome, gona na
 
 	hook, got := alerttest.New(t)
 	run := inventory.ReconcileJob(f.d, slog.New(slog.DiscardHandler), hook)

@@ -12,13 +12,15 @@ import (
 )
 
 // ScheduleExpire (8.17, 11.7 item 3): batch_expiry on protiti shop e shop er timezone er ajker 00:10 e
-// inventory.expire; dedupe_key e shop ar shop er tarikh, tai worker er protiti slot e dakleo dine ekta.
+// inventory.expire ar 00:30 e (expire er por) inventory.reconcile; dedupe_key e kind, shop ar shop er tarikh, tai
+// worker er protiti slot e dakleo dine ekta kore.
 func ScheduleExpire(ctx context.Context, d *sql.DB) error {
 	_, err := d.ExecContext(ctx, `INSERT INTO jobs (shop_id, kind, payload, dedupe_key, run_at, max_attempts)
-		SELECT s.id, 'inventory.expire', '{}', 'inventory.expire:' || s.id || ':' || to_char(t.d, 'YYYY-MM-DD'),
-			(t.d + time '00:10') AT TIME ZONE s.timezone, 5
+		SELECT s.id, k.kind, '{}', k.kind || ':' || s.id || ':' || to_char(t.d, 'YYYY-MM-DD'),
+			(t.d + k.at) AT TIME ZONE s.timezone, 5
 		FROM shops s JOIN shop_settings ss ON ss.shop_id = s.id
 		CROSS JOIN LATERAL (SELECT (now() AT TIME ZONE s.timezone)::date d) t
+		CROSS JOIN (VALUES ('inventory.expire', time '00:10'), ('inventory.reconcile', time '00:30')) k(kind, at)
 		WHERE COALESCE(ss.published->'features' ? 'batch_expiry', false)
 		ON CONFLICT (dedupe_key) DO NOTHING`)
 	return err
@@ -60,6 +62,40 @@ func ExpireJob(d *sql.DB) jobs.Handler {
 			}
 		}
 		return nil
+	}
+}
+
+// ReconcileJob (inventory.reconcile, 8.12 "Mil"): batch_expiry on shop e sum(batch remaining) = stock + open
+// fulfillment er qty na mille alert; kichu thik kore na (kon ta bhul manush dekhbe). Ek statement, tai lock lage na.
+func ReconcileJob(d *sql.DB, log *slog.Logger, hook *alert.Webhook) jobs.Handler {
+	return func(ctx context.Context, j jobs.Job) error {
+		if on, err := BatchExpiry(ctx, d, j.ShopID); err != nil || !on {
+			return err
+		}
+		rows, err := d.QueryContext(ctx, `SELECT v.id FROM product_variants v
+			LEFT JOIN (SELECT variant_id, sum(quantity_remaining) rem FROM inventory_batches
+				WHERE shop_id = $1 GROUP BY variant_id) b ON b.variant_id = v.id
+			LEFT JOIN (SELECT i.variant_id, sum(i.quantity) q FROM order_fulfillments f
+				JOIN order_items i ON i.shop_id = f.shop_id AND i.fulfillment_id = f.id AND i.status = 'active'
+				WHERE f.shop_id = $1 AND f.status = 'open' GROUP BY i.variant_id) o ON o.variant_id = v.id
+			WHERE v.shop_id = $1 AND COALESCE(b.rem, 0) <> v.stock + COALESCE(o.q, 0) ORDER BY v.id`, j.ShopID)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		var ids []int64
+		for rows.Next() {
+			var id int64
+			if err := rows.Scan(&id); err != nil {
+				return err
+			}
+			ids = append(ids, id)
+		}
+		if err := rows.Err(); err != nil || len(ids) == 0 {
+			return err
+		}
+		log.WarnContext(ctx, "inventory.reconcile: mil nai", "shop_id", j.ShopID, "variant_ids", ids)
+		return hook.Send(ctx, fmt.Sprintf("inventory mil nai: %d variant %v (shop %d)", len(ids), ids[:min(len(ids), 10)], j.ShopID))
 	}
 }
 

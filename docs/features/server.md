@@ -4,7 +4,7 @@ Design: 2.2, 4.2, 12.2, 13.4, 13.5 · Milestone: M0 · Code: `backend/cmd/api`, 
 
 ## Ki kore
 
-`shop-api` binary: `serve` (default) HTTP API chalay, `migrate` database migration chalay ([migration.md](migration.md)), `credentials set` shop er secret rakhe ([credentials.md](credentials.md)), `shop create` notun shop ([shop.md](shop.md)), `staff reset-2fa` staff er TOTP muche ([auth.md](auth.md)), `version` git commit dekhay. Shuru tei env check kore; bhul thakle start-i hoy na. SIGTERM pele cholche emon request shesh kore thame.
+`shop-api` binary: `serve` (default) HTTP API chalay, `migrate` database migration chalay ([migration.md](migration.md)), `credentials set` shop er secret rakhe ([credentials.md](credentials.md)), `shop create` notun shop ([shop.md](shop.md)), `staff reset-2fa` staff er TOTP muche ar temporary password dey ([auth.md](auth.md)), `version` git commit dekhay. Shuru tei env check kore; bhul thakle start-i hoy na. SIGTERM pele cholche emon request shesh kore thame.
 
 ## Kivabe kaj kore
 
@@ -37,6 +37,7 @@ Ei kram e poro:
 | Migrate e shudhu `MIGRATE_DATABASE_URL` (6.1) | `config.Load` | `TestLoadMigrate` |
 | env.example er `local-only` secret local chhara na (13.5) | `config.Load` | `TestRejectExampleSecrets` |
 | `ALERT_WEBHOOK_URL` ichchha, dile https ([ops.md](ops.md); 13.5) | `config.webhookURL` | `TestLoadAlertWebhook` |
+| `SMS_ALLOWLIST`: comma diye number (E.164 e), bhul entry ba `APP_ENV=production` e set hole start na; error e number na ([jobs.md](jobs.md); 13.5) | `config.Load` | `TestLoadSMSAllowlist` |
 | `API_PUBLIC_URL`: local e default `http://127.0.0.1:8080`, baki te lagbei, `https`, path chhara ([payment.md](payment.md); 13.5, 8.9) | `config.Load`, `config.origin` | `TestLoadAPIPublicURL`, `TestLoadServe`, `TestLoadRejects` |
 | `serve` e secret lagbe: `OTP_SECRET`, `RECOVERY_SECRET`, `CONFIRM_SECRET` (COD confirm link, 8.10), `PRINT_SECRET` (print link, 11.7 item 8), `PREVIEW_SECRET` (settings preview link, 11.8 item 3) (32+ okkhor), `TURNSTILE_SECRET`, `TOTP_KEY` ar `CREDENTIALS_KEY` (admin credential `PUT`, [credentials.md](credentials.md); base64 32 byte); error e secret na (13.5) | `config.Load`, `base64Key` | `TestLoadServe`, `TestLoadRejects` |
 | Turnstile er Cloudflare test secret (`1x`/`2x`/`3x...AA`) local chhara na (13.5 v1.20) | `config.Load` (`turnstileTestSecrets`) | `TestLoadRejects`, `TestRejectExampleSecrets` |

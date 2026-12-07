@@ -37,7 +37,7 @@ Server e: env file `/etc/shop/` e (secret repo te na), firewall e 80/443 shudhu 
 
 | File | Ki |
 |---|---|
-| `api.env` | `shop-api` er shob (`APP_ENV`, `DATABASE_URL` `shop_app`, secret, `R2_*`, `ALERT_WEBHOOK_URL`, `API_PUBLIC_URL=https://<API_DOMAIN>`: na thakle start hoy na) |
+| `api.env` | `shop-api` er shob (`APP_ENV`, `DATABASE_URL` `shop_app`, secret, `R2_*`, `ALERT_WEBHOOK_URL`, `API_PUBLIC_URL=https://<API_DOMAIN>`: na thakle start hoy na; staging e `SMS_ALLOWLIST` team er number, production e eta dile start hoy na) |
 | `web.env` | `API_BASE_URL=http://127.0.0.1:8080`, `JASPR_INTERNAL_SECRET`, `IMAGE_BASE_URL`, `IMAGE_RESIZE`, `TURNSTILE_SITE_KEY` |
 | `migrate.env` | `APP_ENV`, `MIGRATE_DATABASE_URL` (`shop_owner`, sheshe `&lock_timeout=5s`) |
 | `deploy.env` | `CF_ZONE_ID`, `CF_API_TOKEN` (shudhu Cache Purge); production e na thakle deploy hoy na |

@@ -401,10 +401,15 @@ var (
 	ErrStaffNotFound = errors.New("ei shop e ei email er staff nai")
 )
 
-// ResetStaff2FA (8.3 item 6, 7.7): owner TOTP ar recovery code duitai harale CLI er ekmatro path. Ek
-// transaction e TOTP (pending o), recovery code muche, shob session revoke, audit (actor CLI, staff_id NULL).
-func ResetStaff2FA(ctx context.Context, d *sql.DB, slug, email string) error {
-	return db.InTx(ctx, d, func(tx *sql.Tx) error {
+// ResetStaff2FA (8.3 item 6, 7.7): owner TOTP ar recovery code duitai ba password harale CLI er ekmatro path. Ek
+// transaction e TOTP (pending o), recovery code muche, shob session revoke, notun temporary password
+// (must_change_password, lock khole), audit (actor CLI, staff_id NULL). Password shudhu return e.
+func ResetStaff2FA(ctx context.Context, d *sql.DB, slug, email string) (string, error) {
+	pw, hash, err := tempPassword(ctx)
+	if err != nil {
+		return "", err
+	}
+	err = db.InTx(ctx, d, func(tx *sql.Tx) error {
 		shopID, staffID, err := staffForReset(ctx, tx, slug, email)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrShopNotFound
@@ -418,7 +423,14 @@ func ResetStaff2FA(ctx context.Context, d *sql.DB, slug, email string) error {
 		if err := clearStaff2FA(ctx, tx, shopID, staffID); err != nil {
 			return err
 		}
+		if err := setTempPassword(ctx, tx, shopID, staffID, hash); err != nil {
+			return err
+		}
 		return insertAudit(ctx, tx, audit{shopID: shopID, entity: staffID, action: "staff.reset_2fa",
-			after: map[string]any{"actor": "cli"}})
+			after: map[string]any{"actor": "cli", "must_change_password": true}})
 	})
+	if err != nil {
+		return "", err
+	}
+	return pw, nil
 }

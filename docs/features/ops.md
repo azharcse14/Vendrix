@@ -19,6 +19,8 @@ Kichu bhangle ba nojor dewar moto hole ekta webhook (`ALERT_WEBHOOK_URL`) e mess
 | Notun order | `new order <number>: Tk <total> <method> (shop)` | `alert.new_order` job → `Send` |
 | Pack e batch nai | `batch short: fulfillment, variant, available (shop)` | pack handler → `Go` |
 | API te 5 minute e 10 ta 5xx (ghontay ekbar) | `API 5xx: ...` | `httpx.Log` er observer → `Webhook.Watch5xx` |
+| `batch_expiry` shop e batch ar stock na mile (protidin) | `inventory mil nai: <n> variant [id...] (shop)` | `inventory.reconcile` job → `Send` |
+| Mashe ekbar | `backup: ei mash er restore test koro ...` | `backup.verify` job → `Send` |
 | `shop-backup` fail | `[<hostname>] backup fail: journalctl -u shop-backup` | `infra/backup/backup.sh` er `finish` trap (`curl`; `backup.env` er `ALERT_WEBHOOK_URL`) |
 
 Database ba puro server bondho hole ei rasta kaj kore na: bairer uptime monitor `/healthz` dekhe (13.8, user er setup).

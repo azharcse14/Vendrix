@@ -95,7 +95,8 @@ type Worker struct {
 	Recurring []func(context.Context, *sql.DB) error
 }
 
-// NewWorker: handlers kind → Handler; jobs.sweep, jobs.cleanup ar data.retention nijei jog hoy.
+// NewWorker: handlers kind → Handler; jobs.sweep, jobs.cleanup, data.retention, session.cleanup ar backup.verify
+// nijei jog hoy.
 func NewWorker(d *sql.DB, log *slog.Logger, handlers map[string]Handler) *Worker {
 	w := &Worker{db: d, log: log, handlers: map[string]Handler{}}
 	for k, h := range handlers {
@@ -104,6 +105,8 @@ func NewWorker(d *sql.DB, log *slog.Logger, handlers map[string]Handler) *Worker
 	w.handlers["jobs.sweep"] = w.sweep
 	w.handlers["jobs.cleanup"] = w.cleanup
 	w.handlers["data.retention"] = w.retention
+	w.handlers["session.cleanup"] = w.sessionCleanup
+	w.handlers["backup.verify"] = w.backupVerify
 	return w
 }
 
@@ -128,8 +131,8 @@ func (w *Worker) Run(ctx context.Context) {
 	}
 }
 
-// schedule: recurring job, slot er dedupe_key diye (duita process e-o ekbar). jobs.cleanup, data.retention ar
-// cart.cleanup (handler cart package e, main jog kore) UTC din er key e; Recurring (jemon inventory.ScheduleExpire) nijer key e;
+// schedule: recurring job, slot er dedupe_key diye (duita process e-o ekbar). jobs.cleanup, data.retention,
+// session.cleanup ar cart.cleanup (handler cart package e, main jog kore) UTC din er key e, backup.verify UTC mash er; Recurring (jemon inventory.ScheduleExpire) nijer key e;
 // protiti slot e insert chesta kore, dedupe e dine ekbar-i row.
 func (w *Worker) schedule(ctx context.Context, now time.Time) error {
 	slot := now.UTC().Truncate(sweepInterval)
@@ -140,7 +143,12 @@ func (w *Worker) schedule(ctx context.Context, now time.Time) error {
 		Enqueue(ctx, w.db, New{Kind: "jobs.sweep", DedupeKey: "jobs.sweep:" + slot.Format(time.RFC3339), RunAt: slot}),
 		Enqueue(ctx, w.db, New{Kind: "jobs.cleanup", DedupeKey: "jobs.cleanup:" + slot.Format(time.DateOnly), RunAt: slot}),
 		Enqueue(ctx, w.db, New{Kind: "cart.cleanup", DedupeKey: "cart.cleanup:" + slot.Format(time.DateOnly), RunAt: slot}),
-		Enqueue(ctx, w.db, New{Kind: "data.retention", DedupeKey: "data.retention:" + slot.Format(time.DateOnly), RunAt: slot}))
+		Enqueue(ctx, w.db, New{Kind: "data.retention", DedupeKey: "data.retention:" + slot.Format(time.DateOnly), RunAt: slot}),
+		Enqueue(ctx, w.db, New{Kind: "session.cleanup", DedupeKey: "session.cleanup:" + slot.Format(time.DateOnly), RunAt: slot}))
+	// 28 er por na: jobs.cleanup done row (dedupe_key shoho) 30 din e muche, tai 31 tarikh e abar hoto
+	if slot.Day() <= 28 {
+		err = errors.Join(err, Enqueue(ctx, w.db, New{Kind: "backup.verify", DedupeKey: "backup.verify:" + slot.Format("2006-01"), RunAt: slot}))
+	}
 	for _, r := range w.Recurring {
 		err = errors.Join(err, r(ctx, w.db))
 	}
@@ -309,6 +317,28 @@ func (w *Worker) retention(ctx context.Context, _ Job) error {
 		}
 	}
 	return nil
+}
+
+// sessionCleanup (session.cleanup, 8.17): expire er 1 din por session (tar age session_expired bola jay), 2 din er
+// purono OTP (phone lock, send limit ar shop er diner SMS cap shesh 24 ghontar row gone). Shob shop ek shathe
+// (Rule 3 er chhar: platform job, shudhu muche).
+// ponytail: otp_codes e created_at index nai, dine ekbar full scan; table boro hole index.
+func (w *Worker) sessionCleanup(ctx context.Context, _ Job) error {
+	for _, q := range []string{
+		`DELETE FROM sessions WHERE expires_at < now() - interval '1 day'`,
+		`DELETE FROM otp_codes WHERE created_at < now() - interval '2 days'`,
+	} {
+		if _, err := w.db.ExecContext(ctx, q); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// backupVerify (backup.verify, 8.17, 13.7 item 5): mashe restore test mone koray; pathate na parle retry.
+func (w *Worker) backupVerify(ctx context.Context, _ Job) error {
+	w.log.WarnContext(ctx, "backup.verify: ei mash er restore test koro (13.7)")
+	return w.Alert.Send(ctx, "backup: ei mash er restore test koro (alada machine e shop-restore, infra/README.md)")
 }
 
 // alert: log e handler er error shoho; webhook e na, karon tate PII thakte pare (12.2).

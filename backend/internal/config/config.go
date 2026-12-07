@@ -13,6 +13,8 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+
+	"vendrix/backend/internal/phone"
 )
 
 // Command: kon subcommand er config (protitir dorkari env alada).
@@ -51,8 +53,9 @@ type Config struct {
 	R2Bucket            string
 	R2AccessKeyID       string
 	R2SecretAccessKey   string
-	AlertWebhookURL     string // ALERT_WEBHOOK_URL: admin alert (13.8); khali hole alert shudhu log e
-	APIPublicURL        string // API_PUBLIC_URL: gateway er return ar IPN er base (8.9); local e default
+	AlertWebhookURL     string   // ALERT_WEBHOOK_URL: admin alert (13.8); khali hole alert shudhu log e
+	APIPublicURL        string   // API_PUBLIC_URL: gateway er return ar IPN er base (8.9); local e default
+	SMSAllowlist        []string // SMS_ALLOWLIST: staging e shudhu ei number e SMS (E.164); production e nishiddho
 }
 
 // turnstileTestSecrets: Cloudflare er dummy secret (pass, fail, spent); shudhu local e (v1.20).
@@ -165,6 +168,23 @@ func Load(lookup func(string) (string, bool), cmd Command) (Config, error) {
 		if c.AlertWebhookURL != "" {
 			if err := webhookURL(c.AlertWebhookURL, c.Env); err != nil {
 				bad("ALERT_WEBHOOK_URL: %v", err)
+			}
+		}
+		if v := get("SMS_ALLOWLIST"); v != "" {
+			// production e thakle customer er OTP chupchap bondho hoto
+			if c.Env == "production" {
+				bad("SMS_ALLOWLIST production e chole na (shudhu staging)")
+			}
+			for i, n := range strings.Split(v, ",") {
+				if n = strings.TrimSpace(n); n == "" {
+					continue
+				}
+				e164, err := phone.Normalize(n)
+				if err != nil {
+					bad("SMS_ALLOWLIST er %d nombor entry phone number na", i+1)
+					continue
+				}
+				c.SMSAllowlist = append(c.SMSAllowlist, e164)
 			}
 		}
 	case Migrate:

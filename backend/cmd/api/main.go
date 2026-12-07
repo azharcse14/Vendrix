@@ -60,7 +60,7 @@ func run(ctx context.Context, args []string, lookup func(string) (string, bool),
 	case "shop":
 		return runShopCreate(ctx, args[1:], lookup, out, log)
 	case "staff":
-		return runStaffReset2FA(ctx, args[1:], lookup, log)
+		return runStaffReset2FA(ctx, args[1:], lookup, out, log)
 	case "version":
 		_, err := fmt.Fprintln(out, version())
 		return err
@@ -86,7 +86,7 @@ func runServe(ctx context.Context, lookup func(string) (string, bool), log *slog
 	if err != nil {
 		return err
 	}
-	sms := notify.NewSMS(cfg.Env, log)
+	sms := notify.Allowlist(notify.NewSMS(cfg.Env, log), cfg.Env, cfg.SMSAllowlist, log)
 	hook := alert.New(cfg.AlertWebhookURL, cfg.Env, log)
 	if cfg.AlertWebhookURL == "" && cfg.Env != "local" {
 		log.Warn("ALERT_WEBHOOK_URL nai: admin alert shudhu log e")
@@ -100,6 +100,7 @@ func runServe(ctx context.Context, lookup func(string) (string, bool), log *slog
 	})
 	maps.Copy(handlers, order.DeadlineAlertJobs(log, hook))
 	handlers["alert.inventory"] = inventory.AlertJob(database, log, hook)
+	handlers["inventory.reconcile"] = inventory.ReconcileJob(database, log, hook)
 	pay := &payment.Service{DB: database, Log: log, Client: payment.NewClient(cfg.APIPublicURL), Key: cfg.CredentialsKey,
 		Env: cfg.Env, Alert: hook}
 	maps.Copy(handlers, pay.JobHandlers())
@@ -218,8 +219,8 @@ func runShopCreate(ctx context.Context, args []string, lookup func(string) (stri
 }
 
 // runStaffReset2FA (8.3 item 6, 7.7): `staff reset-2fa --shop <slug> --email <email>`; owner TOTP ar recovery
-// code duitai harale. Kono secret nai, tai shudhu log.
-func runStaffReset2FA(ctx context.Context, args []string, lookup func(string) (string, bool), log *slog.Logger) error {
+// code duitai ba password harale. Temporary password shudhu out e ekbar, log e na.
+func runStaffReset2FA(ctx context.Context, args []string, lookup func(string) (string, bool), out io.Writer, log *slog.Logger) error {
 	usage := errors.New("staff reset-2fa --shop <slug> --email <email>")
 	if len(args) == 0 || args[0] != "reset-2fa" {
 		return usage
@@ -241,11 +242,13 @@ func runStaffReset2FA(ctx context.Context, args []string, lookup func(string) (s
 		return err
 	}
 	defer database.Close()
-	if err := auth.ResetStaff2FA(ctx, database, *slug, *email); err != nil {
+	password, err := auth.ResetStaff2FA(ctx, database, *slug, *email)
+	if err != nil {
 		return fmt.Errorf("%s / %s: %w", *slug, *email, err)
 	}
-	log.Info("staff reset-2fa: TOTP ar recovery code muche, session revoke; porer login e TOTP setup", "shop", *slug, "email", *email)
-	return nil
+	log.Info("staff reset-2fa: TOTP ar recovery code muche, session revoke; porer login e password ar TOTP setup", "shop", *slug, "email", *email)
+	_, err = fmt.Fprintf(out, "%s er temporary password (ekbar-i dekhano hocche; prothom login e bodlate hobe): %s\n", *email, password)
+	return err
 }
 
 // version: build er git commit (go build VCS info), na thakle "dev".

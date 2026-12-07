@@ -151,6 +151,13 @@ func tempPassword(ctx context.Context) (string, string, error) {
 	return pw, hash, err
 }
 
+// setTempPassword: reset (API ar CLI): porer login e password bodlate hobe; lock thakle temp password kaje lagto na.
+func setTempPassword(ctx context.Context, tx *sql.Tx, shopID, id int64, hash string) error {
+	_, err := tx.ExecContext(ctx, `UPDATE staff SET password_hash = $3, must_change_password = true,
+		failed_logins = 0, locked_until = NULL WHERE shop_id = $1 AND id = $2`, shopID, id, hash)
+	return err
+}
+
 // withPassword: row e temp_password (response e ekbar; audit/log e na).
 func withPassword(row json.RawMessage, pw string) ([]byte, error) {
 	var m map[string]json.RawMessage
@@ -391,8 +398,7 @@ func (h *StaffAdmin) Reset(w http.ResponseWriter, r *http.Request) {
 		if role == "owner" { // churi kora owner session e onno owner er 2FA muche dokhol na (v1.47)
 			return errStaffForbidden
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE staff SET password_hash = $3, must_change_password = true,
-			failed_logins = 0, locked_until = NULL WHERE shop_id = $1 AND id = $2`, st.ShopID, id, hash); err != nil {
+		if err := setTempPassword(ctx, tx, st.ShopID, id, hash); err != nil {
 			return err
 		}
 		if err := clearStaff2FA(ctx, tx, st.ShopID, id); err != nil {
