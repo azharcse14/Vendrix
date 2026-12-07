@@ -29,8 +29,18 @@ class VariantPrices extends StatelessComponent {
   /// Naam o dekhao.
   final bool withLabel;
 
+  /// Page er price block e boro dam.
+  final bool large;
+
   /// VariantPrices.
-  const VariantPrices(this.variants, this.selected, {this.perKg = false, this.withLabel = false, super.key});
+  const VariantPrices(
+    this.variants,
+    this.selected, {
+    this.perKg = false,
+    this.withLabel = false,
+    this.large = false,
+    super.key,
+  });
 
   @override
   Component build(BuildContext context) {
@@ -41,7 +51,7 @@ class VariantPrices extends StatelessComponent {
           attributes: {'data-variant': '${v.id}', if (v.id != selected.id) 'hidden': ''},
           [
             if (withLabel && variants.length > 1) p(classes: 'text-sm text-muted', [.text(variantLabel(v))]),
-            Price(v.price, compareAt: v.compareAtPrice, perKg: perKg),
+            Price(v.price, compareAt: v.compareAtPrice, perKg: perKg, large: large),
             if (!withLabel)
               _badges(site, v)
             else if (!v.inStock)

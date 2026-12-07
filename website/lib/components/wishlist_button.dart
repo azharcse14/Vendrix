@@ -38,7 +38,7 @@ String wlCookie(List<int> ids) {
 /// na, tai `hidden`; [WishlistButton] dekhay. Lekha attribute e (client e translator nai).
 Component wishlistToggle(Site site, int productId, {required bool saved}) => button(
   type: ButtonType.button,
-  classes: 'min-h-11 w-full rounded border border-line px-3 text-sm aria-pressed:border-primary',
+  classes: 'btn btn-secondary w-full text-sm aria-pressed:bg-primary-soft',
   attributes: {
     'data-wishlist': '$productId',
     'aria-pressed': '$saved',

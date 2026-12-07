@@ -50,6 +50,8 @@ class _AddToCartState extends State<AddToCart> {
   Future<void> _add(web.HTMLFormElement form, web.HTMLInputElement qty) async {
     if (_busy) return;
     _busy = true;
+    // Chapa porar sara (CSS pulse).
+    final submit = form.querySelector('button[type="submit"]')?..setAttribute('aria-busy', 'true');
     final variant =
         (form.querySelector('input[name="variant_id"]:checked') ??
                 form.querySelector('input[type="hidden"][name="variant_id"]'))
@@ -71,6 +73,7 @@ class _AddToCartState extends State<AddToCart> {
       _error(e.code);
     } finally {
       _busy = false;
+      submit?.removeAttribute('aria-busy');
     }
   }
 
@@ -81,6 +84,8 @@ class _AddToCartState extends State<AddToCart> {
       final b = badges.item(i) as web.Element;
       b.textContent = text;
       b.toggleAttribute('hidden', count == 0);
+      // Clone e CSS animation notun kore chole (badge bump), protiti add e.
+      b.replaceWith((b.cloneNode(true) as web.Element)..classList.add('badge-bump'));
     }
   }
 

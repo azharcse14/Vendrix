@@ -65,9 +65,9 @@ class ProductPage extends AsyncStatelessComponent {
         data: productJsonLd(product, url: url, images: images),
       ),
       div(classes: 'md:grid md:grid-cols-2 md:gap-8', [
-        div(classes: '-mx-4 md:mx-0', [Gallery(product.images, alt: product.name)]),
+        div(classes: '-mx-4 md:sticky md:top-20 md:mx-0 md:self-start', [Gallery(product.images, alt: product.name)]),
         div(classes: 'mt-4 space-y-4 md:mt-0', [
-          h1([.text(product.name)]),
+          h1(classes: 'text-2xl md:text-4xl', [.text(product.name)]),
           if (product.reviewCount > 0)
             p(classes: 'text-sm text-muted', [
               span(attributes: {'aria-hidden': 'true'}, [.text('★ ')]),
@@ -89,19 +89,22 @@ class ProductPage extends AsyncStatelessComponent {
             p(classes: 'text-lg text-muted', [.text(site.t('product.out_of_stock'))])
           else
             _cartForm(site, product, selected),
-          wishlistToggle(site, product.id, saved: saved),
+          // Heart JS chhara lukano, tokhon share puro width.
+          div(classes: 'flex flex-wrap gap-2 [&>*]:flex-1', [
+            wishlistToggle(site, product.id, saved: saved),
+            // Sadharon link: JS ar third-party script lage na (CSP bodlay na).
+            a(
+              id: 'product-share',
+              href: Uri.https('www.facebook.com', '/sharer/sharer.php', {'u': url}).toString(),
+              target: Target.blank,
+              classes: 'btn btn-secondary text-sm',
+              attributes: {'rel': 'noopener'},
+              [.text(site.t('product.share'))],
+            ),
+          ]),
           WishlistButton(loggedIn: api?.token != null),
-          // Sadharon link: JS ar third-party script lage na (CSP bodlay na).
-          a(
-            id: 'product-share',
-            href: Uri.https('www.facebook.com', '/sharer/sharer.php', {'u': url}).toString(),
-            target: Target.blank,
-            classes: 'flex min-h-11 items-center justify-center rounded border border-line px-3 text-sm',
-            attributes: {'rel': 'noopener'},
-            [.text(site.t('product.share'))],
-          ),
           if (trust.isNotEmpty)
-            ul(id: 'product-trust', classes: 'space-y-2 text-sm', [
+            ul(id: 'product-trust', classes: 'card space-y-3 text-sm', [
               for (final (icon, text) in trust)
                 li(classes: 'flex items-center gap-2', [
                   Icon(icon, classes: 'size-5 shrink-0 text-primary'),
@@ -110,7 +113,7 @@ class ProductPage extends AsyncStatelessComponent {
             ]),
           if (product.description.trim().isNotEmpty)
             details(classes: 'card', [
-              summary(classes: 'cursor-pointer', [
+              summary(classes: 'min-h-11 cursor-pointer content-center', [
                 h2(classes: 'inline text-lg', [.text(site.t('product.description'))]),
               ]),
               div(classes: 'mt-2 space-y-2', plainText(product.description)),
@@ -123,9 +126,11 @@ class ProductPage extends AsyncStatelessComponent {
   Component _cartForm(Site site, Product product, Variant selected) {
     final variants = product.variants;
     final error = query['error'];
-    const step = 'min-h-11 min-w-11 rounded border border-line';
+    const step = 'btn btn-secondary min-w-11 px-0 text-xl';
     return form(id: 'cart-add', action: '/_/cart/items', method: FormMethod.post, classes: 'space-y-4', [
-      div(classes: 'text-lg', [VariantPrices(variants, selected, perKg: product.variableWeight)]),
+      div(classes: 'rounded-lg bg-primary-soft p-4', [
+        VariantPrices(variants, selected, perKg: product.variableWeight, large: true),
+      ]),
       if (variants.length > 1)
         VariantPicker(variants, selected)
       else
@@ -157,15 +162,16 @@ class ProductPage extends AsyncStatelessComponent {
       ]),
       p(
         id: 'cart-add-error',
-        classes: 'rounded border border-line bg-tint p-3 text-sm',
+        classes: 'notice notice-danger text-sm',
         attributes: {'role': 'alert', if (error == null) 'hidden': ''},
         [if (error != null) .text(site.error(error))],
       ),
       p(
         id: 'cart-add-status',
-        classes: 'rounded border border-line bg-tint p-3 text-sm',
+        classes: 'notice notice-success text-sm',
         attributes: {'role': 'status', 'hidden': ''},
         [
+          const Icon(Icons.check),
           a(href: site.href('/cart'), classes: 'underline', [.text(site.t('cart.added'))]),
         ],
       ),
@@ -179,13 +185,13 @@ class ProductPage extends AsyncStatelessComponent {
       div(
         classes:
             'fixed inset-x-0 bottom-0 z-20 flex min-h-[calc(3.5rem+env(safe-area-inset-bottom))] items-center gap-3 '
-            'border-t border-line bg-surface px-4 pb-[env(safe-area-inset-bottom)] shadow-1 '
+            'rounded-t-lg border-t border-line bg-surface px-4 pb-[env(safe-area-inset-bottom)] shadow-2 '
             'md:static md:z-auto md:min-h-0 md:border-0 md:bg-transparent md:p-0 md:shadow-none',
         [
           div(classes: 'flex-1 md:hidden', [
             VariantPrices(variants, selected, perKg: product.variableWeight, withLabel: true),
           ]),
-          button(type: ButtonType.submit, classes: 'btn btn-primary px-6', [
+          button(type: ButtonType.submit, classes: 'btn btn-primary min-h-12 px-6 md:flex-1', [
             .text(site.t('cart.add')),
           ]),
         ],

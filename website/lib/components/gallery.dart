@@ -24,7 +24,7 @@ class Gallery extends StatelessComponent {
     if (images.isEmpty) return ResponsiveImage(null, alt: alt, sizes: _sizes);
     final site = Site.of(context);
     final slides = div(
-      classes: 'flex snap-x snap-mandatory overflow-x-auto rounded bg-tint md:rounded-lg',
+      classes: 'flex snap-x snap-mandatory overflow-x-auto bg-tint md:rounded-lg md:shadow-1',
       // Keyboard e scroll (10.7).
       attributes: {'role': 'region', 'aria-label': site.t('product.images'), 'tabindex': '0'},
       [
