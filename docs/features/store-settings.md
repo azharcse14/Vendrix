@@ -90,7 +90,7 @@ Ei kram e poro:
 - Translation e `400 fields.locale|key|value`; `value`: `required`, `too_long`, `invalid`, `missing_placeholder`.
 - Body 1 MB er beshi `413`; JSON bhul ba ochena body field `400 fields.body`.
 - Ekadhik bhul field ek shathe ferot; ek path e prothom code.
-- `checkout.payment_methods` e `sslcommerz` M10 porjonto `invalid` (9.2 er udahoron e thakleo).
+- `checkout.payment_methods`: `cod`, `sslcommerz` er khali na, duplicate chhara list. `sslcommerz` thakle publish ar rollback e shop er credential row lagbe, na hole `400` `fields.checkout.payment_methods` (draft save chole; `goLive`, `TestSettingsOnlinePaymentIntegration`; [payment.md](payment.md)).
 - `shop create` naam er dairgho dekhe na; 100 er beshi hole admin ke draft save e naam choto korte hobe.
 
 ## Bodlanor age mone rakho
@@ -100,7 +100,7 @@ Ei kram e poro:
 - SMS er dairgho shudhu save er shomoy dekha hoy: pore shop er naam boro hole purono override beshi part er SMS hote pare.
 - UI key er placeholder server dekhe na; admin screen warning dibe (step 14).
 - `updated_at` `clock_timestamp()`; `now()` dile lock e opekkha kora tx purono man likhte pare.
-- Notun setting: `document` e field na dile save `400`; M10 (`sslcommerz`), M11 (`faq`) validator barabe. Purono history jeno pass kore, na hole rollback bhange.
+- Notun setting: `document` e field na dile save `400`; M11 (`faq`) validator barabe. Purono history jeno pass kore, na hole rollback bhange.
 - `batch_expiry` on korar notun path `goLive` diye-i; `published` sorasori likhle reconcile bad pore.
 - `checkout`, `inventory` er key er type `order.Settings`, `smsCap`, dashboard pore.
 - Preview token query te thake: notun log, proxy ba error e URL query likhbe na (Caddy `token` muche, 13.3; `httpx.Log` shudhu route pattern; website `preview:` log e exception er lekha na). Link ta jar kache, meyad porjonto draft dekhte pare; ager link revoke korar upay staff deactivate ba secret bodlano.

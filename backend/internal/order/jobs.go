@@ -33,8 +33,9 @@ type deliveredPayload struct {
 }
 
 // enqueuePlaced (8.6 step 18): order er tx e, tai commit holei job. Pending COD (confirm lage) e auto-cancel
-// RunAt = placed_at + order er shomoyer setting (8.19 item 12 viii).
-func enqueuePlaced(ctx context.Context, tx *sql.Tx, shopID, orderID int64, autoCancel time.Time) error {
+// RunAt = placed_at + order er shomoyer setting (8.19 item 12 viii). Online e unpaid = auto-cancel er shomoy;
+// 6 attempt, tate 2 ghonta porjonto retry (8.9 "Unpaid auto-cancel").
+func enqueuePlaced(ctx context.Context, tx *sql.Tx, shopID, orderID int64, autoCancel, unpaid time.Time) error {
 	p := jobPayload{orderID}
 	for _, n := range []jobs.New{
 		{ShopID: shopID, Kind: "sms.order_placed", Payload: p},
@@ -43,6 +44,10 @@ func enqueuePlaced(ctx context.Context, tx *sql.Tx, shopID, orderID int64, autoC
 		if err := jobs.Enqueue(ctx, tx, n); err != nil {
 			return err
 		}
+	}
+	if !unpaid.IsZero() {
+		return jobs.Enqueue(ctx, tx, jobs.New{ShopID: shopID, Kind: "order.auto_cancel_unpaid", Payload: p, RunAt: unpaid,
+			MaxAttempts: 6, DedupeKey: fmt.Sprintf("order.auto_cancel_unpaid:%d", orderID)})
 	}
 	if autoCancel.IsZero() {
 		return nil

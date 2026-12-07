@@ -114,3 +114,8 @@ func (f *FailLimit) Refund(ctx context.Context) {
 		f.l.counts[k]--
 	}
 }
+
+// TakeKey: client IP er bodole onno key (jemon /pay er order token, 7.8).
+func (l *Limit) TakeKey(shopID int64, key string) (bool, int) {
+	return l.l.allow(rateKey{shopID, key})
+}

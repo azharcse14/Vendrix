@@ -23,6 +23,8 @@ type View struct {
 	CanCancel            bool       `json:"can_cancel"`
 	History              []Event    `json:"history"`
 	CanReview            bool       `json:"can_review"`
+	PaymentStatus        string     `json:"payment_status"`
+	CanPay               bool       `json:"can_pay"`
 }
 
 // ViewByToken: public_token diye; na mille ErrNotFound.
@@ -40,7 +42,14 @@ func ViewByToken(ctx context.Context, d *sql.DB, shopID int64, token string) (Vi
 	if err != nil {
 		return v, err
 	}
-	v.RecipientPhoneMasked = maskPhone(rp)
+	v.RecipientPhoneMasked, v.PaymentStatus = maskPhone(rp), payStatus
+	if method == "sslcommerz" {
+		s, err := loadSettings(ctx, d, shopID)
+		if err != nil {
+			return v, err
+		}
+		v.CanPay = canPay(method, Status(status), payStatus, s.PaymentMethods)
+	}
 	if v.ConfirmSummary, err = summary(ctx, d, shopID, id); err != nil {
 		return v, err
 	}

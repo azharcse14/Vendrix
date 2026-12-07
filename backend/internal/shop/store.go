@@ -213,3 +213,9 @@ func credentialList(ctx context.Context, d *sql.DB, shopID int64) ([]credentialI
 	}
 	return out, rows.Err()
 }
+
+func hasCredential(ctx context.Context, tx *sql.Tx, shopID int64, provider string) (ok bool, err error) {
+	err = tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM shop_credentials WHERE shop_id = $1 AND provider = $2)`,
+		shopID, provider).Scan(&ok)
+	return ok, err
+}

@@ -129,6 +129,16 @@ var (
 	colorRE     = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 )
 
+// paymentMethodsOK (9.2 v1.66): cod, sslcommerz er khali na, duplicate chhara list.
+func paymentMethodsOK(m []string) bool {
+	for i, p := range m {
+		if p != "cod" && p != "sslcommerz" || slices.Contains(m[:i], p) {
+			return false
+		}
+	}
+	return len(m) > 0
+}
+
 // ValidateSettings (9.2 v1.54, 11.8): shopID er draft ba history data strict vabe pore. Thik hole save er JSON
 // (typed struct theke, raw body na: Go key er case dhore na, DB reader dhore; phone normalize, "" → bad); na hole
 // nil ar fields (dotted path → required, invalid, too_long, too_many, out_of_range, invalid_phone).
@@ -236,7 +246,7 @@ func (v *validator) document(d *document) {
 	switch {
 	case c.PaymentMethods == nil:
 		v.add("checkout.payment_methods", "required")
-	case !slices.Equal(c.PaymentMethods, []string{"cod"}): // sslcommerz M10 e
+	case !paymentMethodsOK(c.PaymentMethods): // sslcommerz er credential goLive e (9.2)
 		v.add("checkout.payment_methods", "invalid")
 	}
 	v.enum("checkout.otp_mode", c.OTPMode, slices.Contains([]string{"never", "risky", "all_cod", "all"}, c.OTPMode))

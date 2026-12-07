@@ -202,7 +202,7 @@ func authErr(err error) error {
 	return err
 }
 
-// PlaceOrder (8.6 step 1–18). Bhul hole kichu save na.
+// PlaceOrder (8.6 step 1–19). Transaction er bhitore bhul hole kichu save na.
 func PlaceOrder(ctx context.Context, d *sql.DB, g Guard, shopID int64, o cart.Owner, in PlaceInput) (Placed, error) {
 	if p, err := findByKey(ctx, d, shopID, in.Key); err != nil || p.found {
 		if err != nil {
@@ -303,6 +303,7 @@ func PlaceOrder(ctx context.Context, d *sql.DB, g Guard, shopID int64, o cart.Ow
 	days := shipping.DeadlineDays(zone.SameCity)
 
 	var out Placed
+	var newID int64
 	err = db.InTx(ctx, d, func(tx *sql.Tx) error {
 		out = Placed{}
 		// step 9
@@ -374,6 +375,9 @@ func PlaceOrder(ctx context.Context, d *sql.DB, g Guard, shopID int64, o cart.Ow
 		if r.Total != in.ExpectedTotal {
 			return PriceChangedError{r.Totals}
 		}
+		if !g.amountOK(in.PaymentMethod, r.Total) {
+			return FieldError("payment_method")
+		}
 		// step 13–15
 		number, err := nextOrderNumber(ctx, tx, shopID)
 		if err != nil {
@@ -420,25 +424,31 @@ func PlaceOrder(ctx context.Context, d *sql.DB, g Guard, shopID int64, o cart.Ow
 		if err := cart.ClearVariants(ctx, tx, shopID, o, ordered); err != nil {
 			return err
 		}
-		// step 18 (online er auto_cancel_unpaid M10 e)
-		var autoCancel time.Time
-		if cod && status == "pending" {
+		// step 18
+		var autoCancel, unpaidCancel time.Time
+		if !cod {
+			unpaidCancel = placedAt.Add(30 * time.Minute)
+		} else if status == "pending" {
 			hours := s.AutoCancelHours
 			if hours <= 0 { // setting nai: 9.2 er default, shathe shathe cancel na
 				hours = 24
 			}
 			autoCancel = placedAt.Add(time.Duration(hours) * time.Hour)
 		}
-		if err := enqueuePlaced(ctx, tx, shopID, orderID, autoCancel); err != nil {
+		if err := enqueuePlaced(ctx, tx, shopID, orderID, autoCancel, unpaidCancel); err != nil {
 			return err
 		}
-		out = Placed{OrderNumber: number, PublicToken: token, Status: status, Created: true}
+		out, newID = Placed{OrderNumber: number, PublicToken: token, Status: status, Created: true}, orderID
 		return nil
 	})
 	if errors.Is(err, errKeyTaken) {
 		if p, perr := findByKey(ctx, d, shopID, in.Key); perr == nil && p.found {
 			return p.again(in.Hash)
 		}
+	}
+	// step 19: commit er por; replay (Created false) e payment_url null, customer /pay use kore
+	if err == nil && out.Created && !cod && g.StartPayment != nil {
+		out.PaymentURL = g.StartPayment(ctx, shopID, newID)
 	}
 	return out, err
 }

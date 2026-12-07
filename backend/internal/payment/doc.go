@@ -1,5 +1,5 @@
-// Package payment: SSLCommerz (8.9). Ekhon shudhu gateway client (Session, Validation, Transaction Query),
-// amount ar shop er credential; payment row, route ar job M10 step 2+.
+// Package payment: SSLCommerz (8.9). Gateway client (Session, Validation, Transaction Query), shop er credential,
+// payment shuru (checkout step 19, POST /api/orders/{token}/pay). IPN, validation, job ar refund M10 step 3+.
 //
 // Feature doc: docs/features/payment.md
 package payment

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -124,6 +125,21 @@ func goLive(ctx context.Context, d *sql.DB, by audit.Entry, updatedAt string, ex
 		data, fields := ValidateSettings(by.ShopID, raw)
 		if fields != nil {
 			return nil, nil, invalidSettings(fields)
+		}
+		var doc struct {
+			Checkout checkoutBlock `json:"checkout"`
+		}
+		if err := json.Unmarshal(data, &doc); err != nil {
+			return nil, nil, err
+		}
+		if slices.Contains(doc.Checkout.PaymentMethods, "sslcommerz") { // 8.9: credential chhara online chalu na
+			ok, err := hasCredential(ctx, tx, by.ShopID, "sslcommerz")
+			if err != nil {
+				return nil, nil, err
+			}
+			if !ok {
+				return nil, nil, invalidSettings{"checkout.payment_methods": "invalid"}
+			}
 		}
 		changed, err := changedBlocks(ctx, tx, cur.published, data)
 		if err != nil {

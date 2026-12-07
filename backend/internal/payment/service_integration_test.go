@@ -394,7 +394,7 @@ func TestPayRetryIntegration(t *testing.T) {
 	rejected("onno shop", pay("b.com", token), 404, "not_found")
 	for name, q := range map[string]string{
 		"cod":       `UPDATE orders SET payment_method = 'cod', payment_status = 'unpaid' WHERE id = $1`,
-		"cancelled": `UPDATE orders SET status = 'cancelled', cancelled_at = now() WHERE id = $1`,
+		"cancelled": `UPDATE orders SET status = 'cancelled', display_status = 'cancelled', cancelled_at = now() WHERE id = $1`,
 		"paid":      `UPDATE orders SET payment_status = 'paid' WHERE id = $1`,
 		"method bondho": `UPDATE shop_settings SET published = jsonb_set(published, '{checkout,payment_methods}', '["cod"]')
 			WHERE shop_id = (SELECT shop_id FROM orders WHERE id = $1)`,

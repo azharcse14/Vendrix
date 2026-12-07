@@ -20,6 +20,7 @@ import (
 	"vendrix/backend/internal/httpx"
 	"vendrix/backend/internal/inventory"
 	"vendrix/backend/internal/order"
+	"vendrix/backend/internal/payment"
 	"vendrix/backend/internal/review"
 	"vendrix/backend/internal/shipping"
 	"vendrix/backend/internal/shop"
@@ -115,9 +116,12 @@ func newHandler(cfg config.Config, log *slog.Logger, d *sql.DB, health pinger) (
 	ch.Routes(mux, func(h http.Handler) http.Handler { return public(optCustomer(h)) })
 	ch.WishlistRoutes(mux, func(h http.Handler) http.Handler { return public(customer(h)) })
 	// checkout (7.5): cart er moto owner
-	oh := order.NewHandlers(d, log, order.Guard{Turnstile: ts, OTPSecret: cfg.OTPSecret, ConfirmSecret: cfg.ConfirmSecret, PrintSecret: cfg.PrintSecret, OTPIP: otpIP})
+	pay := &payment.Service{DB: d, Log: log, Client: payment.NewClient(cfg.APIPublicURL), Key: cfg.CredentialsKey, Env: cfg.Env}
+	oh := order.NewHandlers(d, log, order.Guard{Turnstile: ts, OTPSecret: cfg.OTPSecret, ConfirmSecret: cfg.ConfirmSecret, PrintSecret: cfg.PrintSecret, OTPIP: otpIP,
+		StartPayment: pay.Checkout, OnlineMin: payment.MinAmount, OnlineMax: payment.MaxAmount})
 	oh.Alert = hook
 	oh.Routes(mux, func(h http.Handler) http.Handler { return public(optCustomer(h)) })
+	payment.NewHandlers(pay).Routes(mux, func(h http.Handler) http.Handler { return public(optCustomer(h)) })
 	oh.MeRoutes(mux, func(h http.Handler) http.Handler { return public(customer(h)) })
 	oh.AdminRoutes(mux, staff)
 	inventory.NewHandlers(d, log).Routes(mux, staff)

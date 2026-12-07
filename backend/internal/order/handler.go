@@ -1,6 +1,7 @@
 package order
 
 import (
+	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
@@ -39,6 +40,15 @@ type Guard struct {
 	ConfirmSecret string       // COD confirm token er HMAC (8.10)
 	PrintSecret   string       // print link token er HMAC (11.7 item 8)
 	OTPIP         *httpx.Limit // login er OTP send er ekoi client IP limit (7.8); nil = OTP pathano na (fail closed)
+
+	// online payment (8.6 step 19, 8.9 step 4): cmd/api payment theke dey (order payment import kore na).
+	StartPayment         func(ctx context.Context, shopID, orderID int64) *string // nil = payment_url null
+	OnlineMin, OnlineMax int64                                                    // gateway er shima poisha e; 0 = online order na
+}
+
+// amountOK (Q4): online total gateway er shimar bhetore.
+func (g Guard) amountOK(method string, total int64) bool {
+	return method == "cod" || total >= g.OnlineMin && total <= g.OnlineMax
 }
 
 func NewHandlers(d *sql.DB, log *slog.Logger, g Guard) *Handlers {
@@ -120,6 +130,8 @@ func (h *Handlers) Quote(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, http.StatusConflict, httpx.ErrorBody{Code: "area_not_served"})
 	case errors.Is(err, ErrCartEmpty):
 		httpx.WriteError(w, r, http.StatusBadRequest, httpx.ErrorBody{Code: "cart_empty"})
+	case err == nil && !h.guard.amountOK(in.PaymentMethod, q.Total):
+		invalid(w, r, "payment_method", "invalid")
 	case err != nil:
 		h.log.ErrorContext(r.Context(), "checkout quote", "request_id", httpx.RequestIDFrom(r.Context()), "err", err)
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.ErrorBody{Code: "internal"})
