@@ -37,6 +37,9 @@ class BffRoute {
   /// JS chhara form er ei field gulo JSON e number (Go er `int`); parse na hole lekha thake, Go `400` dey.
   final Set<String> ints;
 
+  /// JS chhara form er checkbox (`on`) JSON e `true` (Go er `bool`).
+  final Set<String> bools;
+
   /// JS chhara form 2xx e ekhane `303` (bhasha prefix shoho); null = form er page e.
   final String? formDone;
 
@@ -52,6 +55,7 @@ class BffRoute {
     this.session,
     this.apiMethod,
     this.ints = const {},
+    this.bools = const {},
     this.formDone,
     this.page,
   });
@@ -62,6 +66,10 @@ const maxBody = 1 << 20;
 
 String _cartApi(Match m) => '/api/cart/items/${m[1]}';
 
+String _addressApi(Match m) => '/api/me/addresses/${m[1]}';
+
+const _addresses = '/account/addresses';
+
 /// Asol route (10.9): M4 e auth ar account, M5 e cart ar wishlist, M6 e checkout ar order (10.13), M9 e review (10.14).
 final bffRoutes = <BffRoute>[
   BffRoute({'POST'}, RegExp(r'^/_/auth/otp/send$'), (_) => '/api/auth/otp/send'),
@@ -69,6 +77,29 @@ final bffRoutes = <BffRoute>[
   BffRoute({'POST'}, RegExp(r'^/_/auth/logout$'), (_) => '/api/auth/logout', session: _logout),
   // POST: account page er JS chhara form (10.2).
   BffRoute({'PATCH', 'POST'}, RegExp(r'^/_/account$'), (_) => '/api/me', apiMethod: 'PATCH'),
+  // Address book (10.16 item 1): JS chhara form, tai edit ar delete o POST.
+  BffRoute(
+    {'POST'},
+    RegExp(r'^/_/account/addresses$'),
+    (_) => '/api/me/addresses',
+    bools: {'is_default'},
+    formDone: _addresses,
+  ),
+  BffRoute(
+    {'POST'},
+    RegExp(r'^/_/account/addresses/(\d+)$'),
+    _addressApi,
+    apiMethod: 'PATCH',
+    bools: {'is_default'},
+    formDone: _addresses,
+  ),
+  BffRoute(
+    {'POST'},
+    RegExp(r'^/_/account/addresses/(\d+)/delete$'),
+    _addressApi,
+    apiMethod: 'DELETE',
+    formDone: _addresses,
+  ),
   BffRoute(
     {'POST'},
     RegExp(r'^/_/cart/items$'),
@@ -256,6 +287,9 @@ Middleware bff(Config cfg, http.Client client, List<BffRoute> routes) =>
         if (fields != null) {
           for (final k in route.ints) {
             if (int.tryParse('${fields[k] ?? ''}') case final n?) fields[k] = n;
+          }
+          for (final k in route.bools) {
+            if (fields[k] == 'on') fields[k] = true;
           }
         }
       } on FormatException {

@@ -188,6 +188,40 @@ void main() {
       expect(res.headers['location'], '/en/account');
     });
 
+    test('address form (10.16 item 1): add, edit (PATCH), delete; is_default bool; 303 page e', () async {
+      const page = 'https://shop.example.com/en/account/addresses';
+      for (final (path, method, api, body, sent) in [
+        (
+          '/_/account/addresses',
+          'POST',
+          '/api/me/addresses',
+          'label=&district=Dhaka&is_default=on',
+          {'label': '', 'district': 'Dhaka', 'is_default': true},
+        ),
+        ('/_/account/addresses/7', 'PATCH', '/api/me/addresses/7', 'area=Mirpur', {'area': 'Mirpur'}),
+        ('/_/account/addresses/7/delete', 'DELETE', '/api/me/addresses/7', '', <String, Object>{}),
+      ]) {
+        apiResponse = http.Response('', 204);
+        final headers = {
+          'origin': 'https://shop.example.com',
+          'cookie': '__Host-sid=TOK2ABC',
+          'content-type': 'application/x-www-form-urlencoded',
+          'referer': '$page?edit=7',
+        };
+        final res = await send('POST', path, headers: headers, body: body);
+        expect(seen.single.method, method, reason: path);
+        expect(seen.single.url.path, api);
+        expect(seen.single.headers['Authorization'], 'Bearer TOK2ABC');
+        expect(jsonDecode(seen.single.body), sent, reason: path);
+        expect(res.statusCode, 303);
+        expect(res.headers['location'], '/en/account/addresses', reason: path);
+
+        apiResponse = http.Response('{"error":{"code":"validation_failed","message":""}}', 400);
+        final bad = await send('POST', path, headers: headers, body: body);
+        expect(bad.headers['location'], '/en/account/addresses?edit=7&error=validation_failed', reason: path);
+      }
+    });
+
     for (final path in ['/_/auth/otp/send', '/_/auth/otp/verify', '/_/auth/logout']) {
       test('$path onno Origin e 403, Go te jay na, cookie na', () async {
         apiResponse = http.Response('{"token":"TOK2ABC","user":{}}', 200);

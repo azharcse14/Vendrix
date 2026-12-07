@@ -60,6 +60,8 @@ void main() {
       expect(await run('/cart', cookie: '__Host-cart=k1'), 'private, no-store');
       expect(await run('/en/cart', cookie: '__Host-sid=abc'), 'private, no-store');
       expect(await run('/account/wishlist', cookie: '__Host-sid=abc'), 'private, no-store');
+      expect(await run('/account/addresses', cookie: '__Host-sid=abc'), 'private, no-store');
+      expect(await run('/en/account/addresses', cookie: '__Host-sid=abc'), 'private, no-store');
       final res = Response.ok('', headers: {'set-cookie': '__Host-cart=k1'});
       expect(await run('/_/cart/items', response: res), 'private, no-store');
       expect(await run('/_/wishlist/5', cookie: '__Host-sid=abc'), 'private, no-store');

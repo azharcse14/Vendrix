@@ -181,6 +181,11 @@ void main() {
         form.querySelector('select[name="locale"] option[value="en"]')!.attributes.containsKey('selected'),
         isTrue,
       );
+      // Email field ar address book er link (10.16 item 1).
+      final email = form.querySelector('input[name="email"]')!;
+      expect(email.attributes['type'], 'email');
+      expect(email.attributes['maxlength'], '254');
+      expect(doc.querySelector('a[href="/account/addresses"]'), isNotNull);
       expect(doc.querySelector('form[action="/_/auth/logout"]')!.attributes['method'], 'post');
       expect(doc.querySelector('meta[name="robots"]')!.attributes['content'], 'noindex');
     });

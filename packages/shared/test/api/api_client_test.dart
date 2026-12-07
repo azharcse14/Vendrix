@@ -303,6 +303,38 @@ void main() {
     );
   });
 
+  group('Address (7.3)', () {
+    test('addresses(): GET /api/me/addresses er items; label null', () async {
+      final api = ApiClient(
+        Uri.parse('http://api.test'),
+        MockClient((r) async {
+          expect(r.url.path, '/api/me/addresses');
+          return json({
+            'items': [
+              {
+                'id': 3,
+                'label': null,
+                'recipient_name': 'করিম',
+                'recipient_phone': '+8801812345678',
+                'district': 'Dhaka',
+                'area': 'Mirpur',
+                'address_line': 'বাড়ি ৫',
+                'is_default': true,
+              },
+            ],
+          }, 200);
+        }),
+        token: 'T',
+      );
+      final x = (await AccountRepository(api).addresses()).single;
+      expect(
+        [x.id, x.label, x.recipientName, x.recipientPhone, x.district, x.area],
+        [3, null, 'করিম', '+8801812345678', 'Dhaka', 'Mirpur'],
+      );
+      expect([x.line, x.isDefault], ['বাড়ি ৫', true]);
+    });
+  });
+
   group('Cart ar wishlist (7.4, 8.4, M5)', () {
     final cartJson = {
       'items': [

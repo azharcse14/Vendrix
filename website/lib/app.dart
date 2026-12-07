@@ -4,6 +4,7 @@ import 'package:jaspr_router/jaspr_router.dart';
 import 'components/layout.dart';
 import 'pages/account.dart';
 import 'pages/account_orders.dart';
+import 'pages/addresses.dart';
 import 'pages/cart.dart';
 import 'pages/category.dart';
 import 'pages/checkout.dart';
@@ -42,6 +43,7 @@ class App extends StatelessComponent {
           ...both('/account', (s) => AccountPage(s.queryParams)),
           ...both('/account/wishlist', (_) => const WishlistPage()),
           ...both('/account/orders', (s) => AccountOrdersPage(s.queryParams)),
+          ...both('/account/addresses', (s) => AddressesPage(s.queryParams)),
           ...both('/checkout', (s) => CheckoutPage(s.queryParams)),
           ...both('/order/:token', (s) => OrderPage(s.params['token']!, s.queryParams)),
           ...both('/order/:token/done', (s) => OrderPage(s.params['token']!, s.queryParams, done: true)),

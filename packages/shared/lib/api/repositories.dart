@@ -107,6 +107,13 @@ class AccountRepository {
   /// `GET /api/me`; session na thakle `ApiError` `401`.
   Future<User> me() async =>
       User.fromJson(await api.get('/api/me') as Map<String, dynamic>);
+
+  /// `GET /api/me/addresses`, default age. Write website er BFF form diye (10.16 item 1).
+  Future<List<Address>> addresses() async => objects(
+    await api.get('/api/me/addresses') as Map<String, dynamic>,
+    'items',
+    Address.fromJson,
+  );
 }
 
 /// Cart (7.4): login (`token`) thakle account cart, na hole `cartKey` er guest cart. Shob route puro

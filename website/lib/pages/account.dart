@@ -9,7 +9,7 @@ import '../services/bff.dart';
 import 'cart.dart';
 import 'status.dart';
 
-/// `/account` (10.1, 10.11 item 5): `__Host-sid` diye SSR e `GET /api/me`; naam ar SMS er bhasha (JS chhara form
+/// `/account` (10.1, 10.11 item 5): `__Host-sid` diye SSR e `GET /api/me`; naam, email ar SMS er bhasha (JS chhara form
 /// `/_/account` e), logout. Session na thakle ba expire hole `303 /login?next=`. Cookie thake, tai `cacheControl`
 /// `private, no-store` dey (10.3).
 class AccountPage extends AsyncStatelessComponent {
@@ -55,6 +55,7 @@ class AccountPage extends AsyncStatelessComponent {
       ul(classes: 'card divide-y divide-line p-0', [
         for (final (path, icon, key) in const [
           ('/account/orders', Icons.truck, 'account.orders'),
+          ('/account/addresses', Icons.home, 'address.title'),
           ('/account/wishlist', Icons.heart, 'wishlist.title'),
         ])
           li([
@@ -74,6 +75,16 @@ class AccountPage extends AsyncStatelessComponent {
             value: me.name ?? '',
             classes: 'input',
             attributes: {'autocomplete': 'name', 'maxlength': '100'},
+          ),
+        ]),
+        label(classes: 'block space-y-1', [
+          span(classes: 'text-sm', [.text(site.t('account.email'))]),
+          input(
+            type: InputType.email,
+            name: 'email',
+            value: me.email ?? '',
+            classes: 'input',
+            attributes: {'autocomplete': 'email', 'maxlength': '254'},
           ),
         ]),
         label(classes: 'block space-y-1', [

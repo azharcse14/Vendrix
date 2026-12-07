@@ -276,4 +276,16 @@ const en = {
   'review.locked': '30 days have passed, this review can no longer be changed',
   'review.empty': 'There is nothing to review yet',
   'review.list': 'Reviews ({count})',
+  'account.email': 'Email (optional)',
+  'address.title': 'My addresses',
+  'address.empty': 'You have no saved address yet.',
+  'address.full':
+      'You can save up to {max} addresses, delete one to add another.',
+  'address.add': 'New address',
+  'address.edit': 'Edit address',
+  'address.delete': 'Delete',
+  'address.cancel': 'Cancel',
+  'address.label': 'Name for this address, e.g. Home (optional)',
+  'address.default': 'Default',
+  'address.make_default': 'Make this the default',
 };

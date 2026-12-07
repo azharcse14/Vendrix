@@ -1,10 +1,10 @@
 # Address book
 
-Design: 7.3, 11.10 item 6, 8.19 item 10, 12.2 · Milestone: M11 · Code: `backend/internal/customer/address.go`
+Design: 7.3, 11.10 item 6, 8.19 item 10, 12.2 · Milestone: M11 · Code: `backend/internal/customer/address.go`, `website/lib/pages/addresses.dart`
 
 ## Ki kore
 
-Login kora customer nijer delivery thikana (max 10) rakhe, bodlay, muche, ekta default thake. Ekhon shudhu API; `/account/addresses` page ar checkout e `select` M11 step 2–3 e.
+Login kora customer nijer delivery thikana (max 10) rakhe, bodlay, muche, ekta default thake. Website e `/account/addresses` page; checkout e `select` M11 step 3 e.
 
 ## Kivabe kaj kore
 
@@ -14,12 +14,17 @@ Login kora customer nijer delivery thikana (max 10) rakhe, bodlay, muche, ekta d
 4. `PATCH /{id}`: shudhu deya field → `200` item; `label: ""` muche. `DELETE /{id}` → `204`.
 5. Protiti write `addressTx`: ek tx, age `users` row `FOR UPDATE` (`lockUser`), tai limit ar default parallel request e bhange na.
 6. Shob response `Cache-Control: no-store`.
+7. Page `/account/addresses` (`/en` shoho, 10.16 item 1): login chhara ba `401` → `/login?next=`; `noindex`. List API er kram e (default badge), protitir `?edit={id}` link ar delete button; niche add form, `?edit` e oi row er form (ochena id → add). District zone er `select` (saved district zone e na thakle-o option e), area `input` + `datalist`; 10 ta hole add form er bodole lekha. JS nai.
+8. BFF: `POST /_/account/addresses` → `POST`, `.../{id}` → `PATCH`, `.../{id}/delete` → `DELETE`; checkbox `is_default=on` → `true` (`BffRoute.bools`); `303` page e, bhul hole `?error=<code>` (`edit` thake).
 
 ## Code er map
 
 | File → function | Ki kore |
 |---|---|
 | `backend/internal/customer/address.go` → `AddressRoutes`, `Addresses`, `AddAddress`, `EditAddress`, `DeleteAddress` | HTTP |
+| `website/lib/pages/addresses.dart` → `AddressesPage` | Page |
+| `website/lib/services/bff.dart` → address er tin route, `BffRoute.bools` | Form forward |
+| `packages/shared/lib/models/user.dart` → `Address`; `AccountRepository.addresses` | Model |
 | `address.go` → `addressIn.clean`, `decodeAddress` | Trim, seema, phone normalize |
 | `address.go` → `addressTx`, `lockUser`, `listAddresses`, `insertAddress`, `updateAddress`, `deleteAddress`, `clearDefault` | Tx ar SQL |
 
@@ -32,6 +37,8 @@ Login kora customer nijer delivery thikana (max 10) rakhe, bodlay, muche, ekta d
 | Naam 1–100, district/area 1–100, line 5–500, label max 40, phone 8.1 (8.19 item 10, Rule 6) | `addressIn.clean` | `TestAddressIntegration` |
 | Max 10, `400 fields.address: too_many` (11.10 item 6) | `AddAddress`, `maxAddresses` | `TestAddressIntegration` |
 | Prothom ta default; default muchle shobcheye notun ta; `is_default: false` e kichu na (11.10 item 6) | `AddAddress`, `updateAddress`, `deleteAddress` | `TestAddressIntegration` |
+| Page: login chay, list, edit, add, 10 er por form na (10.16 item 1) | `AddressesPage` | `website/test/pages/addresses_test.dart` → `group('Address page (10.16 item 1)')` |
+| Form add/edit/delete BFF diye, `303` | `bffRoutes` | `website/test/bff/bff_auth_test.dart` → `address form (10.16 item 1)` |
 
 ## Data
 
