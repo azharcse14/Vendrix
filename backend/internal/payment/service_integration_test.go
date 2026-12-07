@@ -39,6 +39,11 @@ type payFx struct {
 	forms []url.Values // protiti Session call er form
 	down  bool         // gateway 500
 	probe func(url.Values)
+
+	svc        *Service
+	valid      map[string]map[string]string // val_id → Validation er uttor; na thakle INVALID_TRANSACTION
+	asked      []string                     // protiti Validation call er val_id
+	onValidate func(valID string)           // uttor deoar age (gateway call cholche emon obostha)
 }
 
 func newPayFx(t *testing.T) *payFx {
@@ -69,7 +74,12 @@ func newPayFx(t *testing.T) *payFx {
 		t.Fatal(err)
 	}
 
+	f.valid = map[string]map[string]string{}
 	client := fakeClient(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/validator/") {
+			f.validation(w, r.URL.Query().Get("val_id"))
+			return
+		}
 		if err := r.ParseForm(); err != nil {
 			t.Error(err)
 		}
@@ -99,6 +109,7 @@ func newPayFx(t *testing.T) *payFx {
 	mux := http.NewServeMux()
 	order.NewHandlers(f.d, log, order.Guard{Turnstile: auth.Turnstile{URL: sv.URL, Secret: "x"}, ConfirmSecret: "test-confirm-secret-0123456789ab",
 		StartPayment: svc.Checkout, OnlineMin: MinAmount, OnlineMax: MaxAmount}).Routes(mux, wrap)
+	f.svc = svc
 	h := NewHandlers(svc)
 	now := time.Now()
 	h.PayLimit.SetClock(func() time.Time { return now }) // window er shimay flake na

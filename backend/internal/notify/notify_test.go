@@ -82,7 +82,7 @@ func TestSendSMSJob(t *testing.T) {
 // ≤ 160, beshi hole too_long. Go er default 18 unit er shop naam e pass kore.
 func TestCheckSMS(t *testing.T) {
 	const shopBn, shopEn = "সবুজবাজার অর্গানিক", "Sobujbazar Organic" // duitai 18 unit
-	keys := []string{"sms.cancelled", "sms.delivered", "sms.order_confirm", "sms.order_placed", "sms.otp", "sms.shipped", "sms.total_changed"}
+	keys := []string{"sms.cancelled", "sms.delivered", "sms.order_confirm", "sms.order_placed", "sms.otp", "sms.paid", "sms.shipped", "sms.total_changed"}
 	for locale, shop := range map[string]string{"bn": shopBn, "en": shopEn} {
 		def := SMSDefaults(locale)
 		if got := slices.Sorted(maps.Keys(def)); !slices.Equal(got, keys) {
@@ -116,9 +116,14 @@ func TestCheckSMS(t *testing.T) {
 		{"delivered number nai", "sms.delivered", "{link}", "S", "missing_placeholder"},
 		{"total nai", "sms.total_changed", "{number}", "S", "missing_placeholder"},
 		{"total number nai", "sms.total_changed", "{total}", "S", "missing_placeholder"},
+		{"paid total nai", "sms.paid", "{number}", "S", "missing_placeholder"},
+		{"paid number nai", "sms.paid", "{total}", "S", "missing_placeholder"},
 		// otp: 6 digit code; ASCII holeo 70
 		{"otp 70", "sms.otp", "{code}" + x(64), "S", ""},
 		{"otp 71", "sms.otp", "{code}" + x(65), "S", "too_long"},
+		// delivered er review link 7 unit lomba, namuna 67 (v1.71)
+		{"delivered 160", "sms.delivered", "{number}{link}" + x(80), "S", ""},
+		{"delivered 161", "sms.delivered", "{number}{link}" + x(81), "S", "too_long"},
 		// number 13
 		{"ascii 160", "sms.cancelled", "{number}" + x(147), "S", ""},
 		{"ascii 161", "sms.cancelled", "{number}" + x(148), "S", "too_long"},
@@ -360,5 +365,22 @@ func TestShippedSMSLength(t *testing.T) {
 		if got := ShippedText("en", c.override, "S", "N-1", "L", c.tracking); got != c.want {
 			t.Errorf("%v: %q, chai %q", c.override, got, c.want)
 		}
+	}
+}
+
+// TestPaidSMSLength (8.16 v1.66): sms.paid e {shop} {number} {total}; bn ≤ 134 unit, en ≤ 160 GSM-7; {total} chhara
+// override bad.
+func TestPaidSMSLength(t *testing.T) {
+	const number, total = "SBORG-1000001", int64(12345678999)
+	bn := AmountText("sms.paid", "bn", nil, "সবুজবাজার অর্গানিক", number, total)
+	en := AmountText("sms.paid", "en", nil, "Sobujbazar Organic", number, total)
+	if n := len(utf16.Encode([]rune(bn))); n > 134 || !strings.Contains(bn, number) || !strings.Contains(bn, "৳12,34,56,789.99") {
+		t.Errorf("bn %d unit: %q", n, bn)
+	}
+	if len(en) > 160 || !strings.Contains(en, number) || !strings.Contains(en, "Tk 12,34,56,789.99") || strings.Contains(bn+en, "{") || en == bn {
+		t.Errorf("en %d: %q", len(en), en)
+	}
+	if got := AmountText("sms.paid", "en", map[string]string{"en": "{number}"}, "S", number, total); got == number {
+		t.Errorf("{total} chhara override: %q", got)
 	}
 }
