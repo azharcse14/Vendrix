@@ -818,5 +818,58 @@ void main() {
       ).myOrders();
       expect(seen.single.url.hasQuery, isFalse);
     });
+    test(
+      'review: product er list (paged), order er review-joggo list',
+      () async {
+        final p = await ReviewRepository(
+          api(
+            (_) => {
+              'items': [
+                {
+                  'rating': 5,
+                  'comment': null,
+                  'reviewer_name': 'রহিম',
+                  'created_at': '2026-12-07T04:00:00Z',
+                },
+              ],
+              'page': 2,
+              'limit': 20,
+              'total': 21,
+            },
+          ),
+        ).forProduct('a b', page: 2, limit: 20);
+        expect(
+          [seen.single.url.path, seen.single.url.queryParameters],
+          [
+            '/api/products/a%20b/reviews',
+            {'page': '2', 'limit': '20'},
+          ],
+        );
+        expect(p.items.single.rating, 5);
+        await ReviewRepository(
+          api((_) => {'items': <Object>[], 'page': 1, 'limit': 20, 'total': 0}),
+        ).forProduct('honey');
+        expect(seen.single.url.hasQuery, isFalse);
+        final items = await ReviewRepository(
+          api(
+            (_) => {
+              'items': [
+                {
+                  'product_id': 9,
+                  'name': {'bn': 'মধু'},
+                  'can_review': true,
+                  'review': null,
+                },
+              ],
+            },
+          ),
+        ).forOrder('TOK');
+        expect(
+          [seen.single.method, seen.single.url.path],
+          ['GET', '/api/orders/TOK/reviews'],
+        );
+        expect(items.single.productId, 9);
+      },
+    );
   });
 }

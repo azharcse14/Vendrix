@@ -64,6 +64,24 @@ void main() {
         }
       },
     );
+    test('review page ar product list er key (10.14, M9)', () {
+      for (final k in [
+        'title',
+        'rating',
+        'stars.one',
+        'stars.other',
+        'name',
+        'name_hint',
+        'comment',
+        'submit',
+        'update',
+        'locked',
+        'empty',
+        'list',
+      ]) {
+        expect(defaultMessages['bn'], contains('review.$k'), reason: k);
+      }
+    });
     test(
       'DB er protiti payment_status (001_init.sql) er print.payment_status.<s> ache (11.6)',
       () {

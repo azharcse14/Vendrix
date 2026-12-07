@@ -968,4 +968,40 @@ void main() {
       expect('content-disposition'.allMatches(body), hasLength(1));
     });
   });
+
+  group('AdminReviewRepository (7.7, 11.9)', () {
+    final row = {
+      'id': 3,
+      'product_id': 9,
+      'product_name': {'bn': 'মধু'},
+      'order_id': 7,
+      'order_number': 'SB-100001',
+      'reviewer_name': 'রহিম',
+      'rating': 2,
+      'comment': null,
+      'is_hidden': true,
+      'created_at': '2026-12-07T04:00:00Z',
+      'updated_at': '2026-12-07T05:00:00Z',
+    };
+    test('list: filter na dile query te na; hidden 0/1', () async {
+      await AdminReviewRepository(api((_) => paged([row]))).reviews();
+      expect(call(), 'GET /api/admin/reviews');
+      final p = await AdminReviewRepository(
+        api((_) => paged([row])),
+      ).reviews(hidden: true, rating: 2, page: 2, limit: 10);
+      expect(
+        call(),
+        'GET /api/admin/reviews?hidden=1&rating=2&page=2&limit=10',
+      );
+      expect(p.items.single.id, 3);
+      await AdminReviewRepository(api((_) => paged([]))).reviews(hidden: false);
+      expect(call(), 'GET /api/admin/reviews?hidden=0');
+    });
+    test('setHidden → row', () async {
+      final r = await AdminReviewRepository(api((_) => row)).setHidden(3, true);
+      expect(call(), 'PATCH /api/admin/reviews/3');
+      expect(sent(), {'is_hidden': true});
+      expect(r.isHidden, isTrue);
+    });
+  });
 }

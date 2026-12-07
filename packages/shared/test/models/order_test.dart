@@ -115,68 +115,75 @@ void main() {
       );
       expect([b.name.of('en'), b.variantLabel.of('en')], ['মধু', '']);
     });
-    test('Order: summary + recipient, taka, deadline, can_cancel', () {
-      final o = Order.fromJson({
-        ...summaryJson,
-        'recipient_name': 'করিম',
-        'recipient_phone_masked': '+88018****1234',
-        'subtotal': 90000,
-        'discount': 0,
-        'delivery_charge': 6000,
-        'delivery_deadline': '2026-11-21T10:00:00+06:00',
-        'can_cancel': true,
-        'history': [
-          {'status': 'pending', 'at': '2026-11-16T04:30:00Z'},
-          {'status': 'confirmed', 'at': '2026-11-16T05:00:00Z'},
-        ],
-      });
-      expect(
-        [
-          o.orderNumber,
-          o.items.length,
-          o.recipientName,
-          o.recipientPhoneMasked,
-          o.subtotal,
-          o.discount,
-          o.deliveryCharge,
-          o.total,
-          o.deliveryDeadline,
-          o.canCancel,
-        ],
-        [
-          'SB-100001',
-          2,
-          'করিম',
-          '+88018****1234',
-          90000,
-          0,
-          6000,
-          96000,
-          DateTime.utc(2026, 11, 21, 4),
-          true,
-        ],
-      );
-      expect(
-        [for (final h in o.history) (h.status, h.at)],
-        [
-          ('pending', DateTime.utc(2026, 11, 16, 4, 30)),
-          ('confirmed', DateTime.utc(2026, 11, 16, 5)),
-        ],
-      );
-      expect(
-        Order.fromJson({
+    test(
+      'Order: summary + recipient, taka, deadline, can_cancel, can_review',
+      () {
+        final o = Order.fromJson({
           ...summaryJson,
-          'recipient_name': 'রহিম',
-          'recipient_phone_masked': '+88017****5678',
+          'recipient_name': 'করিম',
+          'recipient_phone_masked': '+88018****1234',
           'subtotal': 90000,
           'discount': 0,
           'delivery_charge': 6000,
-          'delivery_deadline': null,
-          'can_cancel': false,
-        }).deliveryDeadline,
-        isNull,
-      );
-    });
+          'delivery_deadline': '2026-11-21T10:00:00+06:00',
+          'can_cancel': true,
+          'can_review': true,
+          'history': [
+            {'status': 'pending', 'at': '2026-11-16T04:30:00Z'},
+            {'status': 'confirmed', 'at': '2026-11-16T05:00:00Z'},
+          ],
+        });
+        expect(
+          [
+            o.orderNumber,
+            o.items.length,
+            o.recipientName,
+            o.recipientPhoneMasked,
+            o.subtotal,
+            o.discount,
+            o.deliveryCharge,
+            o.total,
+            o.deliveryDeadline,
+            o.canCancel,
+            o.canReview,
+          ],
+          [
+            'SB-100001',
+            2,
+            'করিম',
+            '+88018****1234',
+            90000,
+            0,
+            6000,
+            96000,
+            DateTime.utc(2026, 11, 21, 4),
+            true,
+            true,
+          ],
+        );
+        expect(
+          [for (final h in o.history) (h.status, h.at)],
+          [
+            ('pending', DateTime.utc(2026, 11, 16, 4, 30)),
+            ('confirmed', DateTime.utc(2026, 11, 16, 5)),
+          ],
+        );
+        expect(
+          Order.fromJson({
+            ...summaryJson,
+            'recipient_name': 'রহিম',
+            'recipient_phone_masked': '+88017****5678',
+            'subtotal': 90000,
+            'discount': 0,
+            'delivery_charge': 6000,
+            'delivery_deadline': null,
+            'can_cancel': false,
+            'can_review': false,
+          }).deliveryDeadline,
+          isNull,
+        );
+      },
+    );
     test('TrackedOrder: history, tracking null', () {
       final t = TrackedOrder.fromJson({
         'order_number': 'SB-100001',
