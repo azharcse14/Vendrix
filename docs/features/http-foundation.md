@@ -12,7 +12,7 @@ Router (`cmd/api/router.go`) bairer theke ei kram e mure:
 
 1. `RequestID`: notun random id, `X-Request-Id` header ar context e.
 2. `ClientIP`: loopback + thik `X-Internal-Auth` hole Jaspr er `X-Client-IP`; loopback hole Caddy er `X-Real-IP`; na hole connection er IP. Pore `IP(ctx)`.
-3. `Log`: request shesh e ek line JSON: request_id, method, route (ServeMux er pattern), status, bytes, duration.
+3. `Log`: request shesh e ek line JSON: request_id, method, route (ServeMux er pattern), status, bytes, duration. `observe` func gulo status pay (API er 5xx alert, [ops.md](ops.md)).
 4. `Recover`: panic hole `500 internal`, details shudhu log e.
 5. `CORS`: shudhu `ADMIN_ORIGINS`, credentials shoho.
 6. `http.CrossOriginProtection` (router e): onno site er browser theke POST 403.

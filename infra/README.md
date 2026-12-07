@@ -4,7 +4,7 @@
 |---|---|---|
 | `docker-compose.yml` | Local Postgres 16 (C.UTF-8): `make db-up`, `make db-down` | 13.1 |
 | `postgres/init.sql` | Local er `shop_owner` (migration), `shop_app` (API) role ar `shop` database; duibar chalaleo kichu bhange na | 6.1, 13.5 |
-| `caddy/Caddyfile` | Production/staging er reverse proxy: Cloudflare range, `X-Real-IP`, client er `X-Client-IP`/`X-Internal-Auth` muche fela, www redirect, HSTS, `nosniff`, admin static. Env niche; proman `bash scripts/caddy-test.sh` (`caddy`, `openssl`, `curl`; shudhu loopback, port 18440–18443) | 3.2, 13.3 |
+| `caddy/Caddyfile` | Production/staging er reverse proxy: Cloudflare range, `X-Real-IP`, client er `X-Client-IP`/`X-Internal-Auth` muche fela, www redirect, HSTS, `nosniff`, admin static. Env niche; proman `bash scripts/caddy-test.sh` (`caddy`, `openssl`, `curl`; shudhu loopback, port 18440–18444; CI te o) | 3.2, 13.3 |
 | `caddy/Caddyfile.local` | Local https (`make https`): `tls internal`, `https://sobujbazar.localhost:8443` → `make web` (8081), production er moto header; `__Host-` cookie browser e thake. Ekbar `caddy trust` (nije chalao) browser warning er jonno; M7 e `admin.localhost` | 13.1, 13.3 |
 | `systemd/shop-api.service`, `systemd/shop-web.service` | API ar Jaspr er service: hardening, `MemoryMax`, restart. Web er `ExecStart` symlink resolve kore (jaspr executable er path symlink hole `web/` pay na) | 13.4 |
 | `server/setup.sh` | Notun Ubuntu 24.04: package, user (`shop`, `deploy`), `/srv`, `/etc/shop/*.env` (permission), Postgres role ar `shop` database, journald shima, swap, service, Caddy, script, WAL archive ar backup timer. Abar chalano nirapod | 13.2–13.7 |
@@ -13,7 +13,7 @@
 | `backup/wal-g.sh`, `backup.sh`, `restore.sh`, `backup.env.example` | server e `shop-wal-g`, `shop-backup`, `shop-restore`; config `/etc/shop/backup.env` | 13.7 |
 | `systemd/shop-backup.service`, `.timer` | Protirat 2 ta (Asia/Dhaka) | 13.7 |
 
-Server er script er proman: `bash scripts/ops-test.sh` (OrbStack er duita Ubuntu 24.04 machine banay ar muche; R2 er jaygay local folder, Cloudflare er jaygay fake API; lage `orb`, `go`, Dart, internet; 15–20 minute). Ek ekta dhap script er mathay.
+Server er script er proman: `bash scripts/ops-test.sh` (OrbStack er duita Ubuntu 24.04 machine banay ar muche; R2 er jaygay local folder, Cloudflare er jaygay fake API; lage `orb`, `go`, Dart, internet; 15–20 minute). Ek ekta dhap script er mathay. CI te shudhu `ops-test.sh local` (syntax, firewall er range, backup er retention); machine wala dhap `infra/` bodlale hate.
 
 Local: `make db-up`, `cp backend/env.example backend/.env`, `make migrate`, `make run`; website `make web`, browser e login er jonno alada terminal e `make https` (`brew install caddy`, ekbar `caddy trust`) ar `https://sobujbazar.localhost:8443`. Integration test er `TEST_DATABASE_URL`: `postgres://postgres:postgres@127.0.0.1:5433/postgres?sslmode=disable` (shudhu local; host port 5433, karon 5432 e onno project er Postgres thakte pare).
 
@@ -49,6 +49,19 @@ Server e: env file `/etc/shop/` e (secret repo te na), firewall e 80/443 shudhu 
 6. CI er key: `/home/deploy/.ssh/authorized_keys` e `restrict ssh-ed25519 ...` (folder 700, file 600, malik `deploy`).
 
 `infra/` er unit, Caddyfile ba script bodlale server e abar `setup.sh`: deploy er tarball shudhu binary ar static file bodlay.
+
+## Cloudflare checklist (staging ar production er zone e, 13.3)
+
+- [ ] DNS: shop apex, `www`, API ar admin er record server er IP te, **proxied**. `DEPLOY_HOST` er naam thakle sheta DNS only.
+- [ ] SSL/TLS mode **Full (strict)**; Origin Server theke origin certificate (shob hostname shoho; `*.<domain>` ek dhap-i dhore, tai `api.staging.<domain>` alada likhte hoy) → `/etc/caddy/origin.pem`, `origin.key`.
+- [ ] `caddy.env` er `CF_IP_RANGES` = [cloudflare.com/ips](https://www.cloudflare.com/ips/) er IPv4 ar IPv6; tarpor `setup.sh` ar `firewall.sh`.
+- [ ] Cache Rules: **Bypass cache** jokhon `(http.cookie contains "__Host-sid") or (http.cookie contains "__Host-cart") or (http.cookie contains "preview=")` (10.3). "Cache Everything" er kono rule thakle bypass ta tar niche (porer rule jite). Browser Cache TTL **Respect Existing Headers**.
+- [ ] Rocket Loader, Email Address Obfuscation, Web Analytics er auto script **off** (CSP bairer ba inline script atkay).
+- [ ] **Bot Fight Mode off** ar IPN er WAF skip rule (niche "SSLCommerz").
+- [ ] Chobi: R2 bucket e public domain (`IMAGE_DOMAIN`), oi zone e Image Transformations on (`IMAGE_RESIZE=cloudflare`). Backup er bucket alada, private (niche "Backup ar restore").
+- [ ] Turnstile: asol widget, shop er hostname jog; site key `web.env`, secret `api.env`.
+- [ ] API token shudhu **Cache Purge** (ei zone) → `deploy.env`.
+- [ ] Jachai (`curl -sI`): `www` → apex `301`; `https://<shop>/cart` e `private, no-store` ar `cf-cache-status` `HIT` na; `-H 'Cookie: __Host-sid=x'` diye home eo `HIT` na; `strict-transport-security` ache; server er IP te shorasori request atke (`curl -k --max-time 5 https://<IP>`).
 
 ## SSLCommerz ar Cloudflare (online payment chalu, design 8.9)
 
@@ -116,6 +129,10 @@ Jene rakho:
 - `release` artifact 30 din thake. `DEPLOY_PRODUCTION_ENABLED` bosanor ager run e production er tarball nai: puro run abar chalao.
 - `DEPLOYED` PR merge o `main` er push, tai abar deploy cholbe. Bot er PR e `ci` nije chole na.
 - Deploy hoy shudhu `main` er tip: purono `ci` ba deploy run abar chalale `head_sha main er tip` dhap e fail. Production approval er age `main` e notun commit ashle (docs ba `DEPLOYED` PR merge o) purono run fail hoy: notun run er ta approve koro (tar `ci` fail hole age `main` thik koro). Ichchha kore ferot: server e `shop-deploy --rollback <sha>`.
+
+## Shomossha hole
+
+Runbook: [design 13.9](../docs/design/13-infra-ops.md) (SSLCommerz/SMS down, deploy er por error, disk, theme, fake order, IPN, SMS khoroch). Alert er text er mane: [ops.md](../docs/features/ops.md). Log: `journalctl -u shop-api -u shop-web -u caddy -u shop-backup`.
 
 ## Backup ar restore
 

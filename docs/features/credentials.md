@@ -89,7 +89,7 @@ Ei kram e poro:
 - `key_version` ekhon shob shomoy 1 (`keyVersion`). Key rotation (13.5) korte ekadhik key (version → key) lagbe; tokhon config, `saveCredential`, `Credential` ar re-encrypt er kaj.
 - Notun provider: `001` er CHECK (notun migration), `providers` ar admin er `credentialProviders`, tinta-i.
 - `Credential` er ferot value, ba JSON parse er error, log korbe na (error e body er ongsho thakte pare).
-- Owner step-up (abar TOTP) nai; M12 e live payment er age (16.1). Totodin audit ar alert-i bhorosha, ar alert M12 porjonto shudhu WARN log.
+- Owner step-up (abar TOTP) nai; M12 e live payment er age (16.1). Totodin audit ar alert-i bhorosha (alert webhook e, [ops.md](ops.md)).
 - Delete API nai; bodlate notun secret `PUT`.
 - Terminal e secret type korle screen e dekha jay; file theke dao (`< secret.json`), tarpor file muche dao.
 
