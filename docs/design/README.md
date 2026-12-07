@@ -124,3 +124,4 @@ Niyom er lekha (8.x) ar code e kono parthokko dekhle age doc thik koro, tarpor c
 | 1.69 | 7 December 2026 | 8.16 (M9 step 4, Claude decide): `sms.delivered` er bn default theke "অর্ডার" bad (`sms.shipped` er moto); review link shoho draft lekha 134 unit chhariye jeto |
 | 1.70 | 7 December 2026 | 8.9 (M10 step 1): SSLCommerz er online amount shima 10.00 – 500000.00 BDT (public doc; sandbox e jachai baki) |
 | 1.71 | 7 December 2026 | 8.16 (M9 step 10, design review, Claude decide): `CheckSMS` e `sms.delivered` er namuna link 67 (age 60); asol review link onno order link er cheye `/review` (7) lomba, tai override save e pass kore-o 2 part hote parto |
+| 1.72 | 7 December 2026 | 8.3, 8.12, 8.17, 11.7, 13.5, 13.7, 13.8, 16.1 (M12 A6, Claude decide): `session.cleanup`, `backup.verify`, `inventory.reconcile` er niyom, `SMS_ALLOWLIST` er format, `staff reset-2fa` temporary password o dey; M12 A5 er alert hoye geche bole purono "M12 e" line thik |

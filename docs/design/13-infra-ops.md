@@ -74,8 +74,8 @@ v1.8: file `infra/systemd/`. v1.62: file-i asol (age ekhane `shop-api.service` e
 | `CONFIRM_SECRET` | v1.4: COD confirm token er HMAC (32 byte random, 8.10). v1.7: rotate korleo ager pathano link kaj kore (hash diye lookup); bhange pending order er SMS resend, tai rotation e pending COD order er `confirm_token_hash` abar likho (8.10 step 5) |
 | `TOTP_KEY` | v1.5: staff TOTP secret er AES-GCM key (32 byte, base64), AAD = `shop_id:staff_id:key_version` (8.3). Rotation: notun key notun version e (`staff.totp_key_version`), purono row pore re-encrypt |
 | `RECOVERY_SECRET` | v1.5: staff recovery code er HMAC (32 byte random, 8.3). Rotate korle shob staff ke notun code dite hobe |
-| `ALERT_WEBHOOK_URL` | Admin alert er ek-i rasta (v1.62, M12 Q4: JSON `{"text": ...}`; `ALERT_EMAIL`/SMTP bad, uptime monitor nijer email dey). M12 A5 porjonto code eta pore na |
-| `SMS_ALLOWLIST` | v1.62 (M12 Q8), staging: shudhu ei number e SMS, baki skip + log; staging e khali hole kichu jay na. `APP_ENV=production` e set thakle config error. M12 A6 porjonto code eta pore na |
+| `ALERT_WEBHOOK_URL` | Admin alert er ek-i rasta (v1.62, M12 Q4: JSON `{"text": ...}`; `ALERT_EMAIL`/SMTP bad, uptime monitor nijer email dey). v1.72: ichchha; dile `https` (http shudhu local loopback). `shop-backup` eo eta lage, `backup.env` theke |
+| `SMS_ALLOWLIST` | v1.62 (M12 Q8), staging: shudhu ei number e SMS, baki skip + log; staging e khali hole kichu jay na. `APP_ENV=production` e set thakle config error. v1.72: comma diye number (8.1 er je kono format; bhul hole config error); local e SMS log e-i, list dekha hoy na |
 | `IMAGE_BASE_URL`, `IMAGE_RESIZE` | v1.13, website (Jaspr): chobir base URL ar `cloudflare` ba `none` (local) (10.10) |
 | Website: `API_BASE_URL` | Jaspr server, `http://127.0.0.1:8080` (Cloudflare diye na). Shop ashe `Host` theke; local e `localhost` ke `shop_domains` e ekta row hishebe rakho |
 
@@ -88,7 +88,7 @@ v1.62: server e env file `/etc/shop/` e (`setup.sh` faka file ar permission bana
 | `migrate.env` (600) | Shudhu deploy er migrate ar `APP_ENV` porikkha: `APP_ENV`, `MIGRATE_DATABASE_URL` (`shop_owner`, URL er sheshe `&lock_timeout=5s` jate DDL live traffic na atkay) |
 | `deploy.env` (600) | `shop-deploy`: `CF_ZONE_ID`, `CF_API_TOKEN` (shudhu Cache Purge onumoti); `CF_API_BASE` shudhu test e. Production e prothom duita na thakle deploy shuru tei fail (D3) |
 | `caddy.env` (600) | Caddy ar `firewall.sh`: `CF_IP_RANGES`, domain, `HSTS_MAX_AGE`, certificate path; `shop-deploy` `SHOP_DOMAIN` (health check er `Host`) |
-| `backup.env` (`root:postgres` 640) | Backup ar restore (13.7); udahoron `infra/backup/backup.env.example`: `WALG_LIBSODIUM_KEY` (+ `_TRANSFORM`), `WALG_S3_PREFIX`, `AWS_*`, `AGE_RECIPIENT`, `DUMP_DEST`, `RCLONE_CONFIG_BACKUP_*`, `IMAGES_SOURCE`, `IMAGES_DEST`, `RCLONE_CONFIG_IMAGES_*` |
+| `backup.env` (`root:postgres` 640) | Backup ar restore (13.7); udahoron `infra/backup/backup.env.example`: `WALG_LIBSODIUM_KEY` (+ `_TRANSFORM`), `WALG_S3_PREFIX`, `AWS_*`, `AGE_RECIPIENT`, `DUMP_DEST`, `RCLONE_CONFIG_BACKUP_*`, `IMAGES_SOURCE`, `IMAGES_DEST`, `RCLONE_CONFIG_IMAGES_*`, `ALERT_WEBHOOK_URL` (backup fail) |
 
 GitHub e (`deploy.yml`, protiti environment e alada): secret `DEPLOY_HOST`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`; variable `API_BASE_URL`, `SHOP_URL` (lagbei), `SHOP_SLUG`, `IMAGE_BASE_URL` (admin build); repository variable `DEPLOY_ENABLED`, `DEPLOY_PRODUCTION_ENABLED`. Setting er list `infra/README.md`.
 
@@ -113,13 +113,13 @@ v1.62: file `infra/backup/`; proman `scripts/ops-test.sh backup` (local storage;
 4. WAL archive chalu hoy (D7) shudhu `backup.env` puro ar storage pora gele; prothom bar prefix khali howa lagbe (restore machine ba notun cluster purono backup er upor likhte pare na); chalu archive `setup.sh` nije bondho kore na.
 5. **Mashe ekbar alada machine e (staging) restore kore dekho** (`shop-restore`). Restore na korle backup kaj kore kina jana jay na.
 6. Chobi: R2 te object versioning nai dhore (M12 Q3; dashboard e jachai) protirat backup bucket e `rclone copy --ignore-existing`.
-7. Backup fail hole ekhon shudhu service fail ar journal; alert M12 A5/A6 (`backup.verify`).
+7. Backup fail hole service fail, journal ar webhook alert (v1.72: `backup.env` er `ALERT_WEBHOOK_URL`). `backup.verify` job mashe restore test mone koray (8.17).
 
 ### 13.8 Monitoring
 
 1. Uptime monitor protiti minute e `/healthz` (API) ar home page (website).
 2. `log/slog` JSON log, protiti request e `request_id`, latency, status. Personal data na.
-3. 5xx barle, job `failed_at`, payment validation fail, 30 minute er beshi purono `initiated` payment, IPN na asha, SMS daily cap er 80% hole admin alert (v1.62: webhook, `ALERT_WEBHOOK_URL`; M12 A5, ekhono shudhu log).
+3. 5xx barle, job `failed_at`, payment validation fail, 30 minute er beshi purono `initiated` payment, IPN na asha, SMS daily cap er 80% hole admin alert (v1.62: webhook, `ALERT_WEBHOOK_URL`).
 4. Disk, CPU, memory alert (VPS provider er tool).
 5. Dashboard e business number: ajker order, conversion, COD refuse rate.
 
