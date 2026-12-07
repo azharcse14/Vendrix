@@ -132,3 +132,12 @@ User 16 November 2026 e M7 plan er shob recommendation (a) niyeche ([M7a](../mil
 11. **"1 minute"** (Q11): traffic thakle origin e ≤ 60 second (cache 30 second + background check); proman preview chhara notun load ba hard reload e ghori dhore. CDN purge M12.
 12. **Screen** (Q12): SEO (`noindex` shoho) `/settings/branding` e, `/settings/policies`, `locales` `/settings/language` e. v1.64: policy er Bangla lekha khali thakle shudhu admin er field e bhul dekhay, server er niyom na (save, publish atkay na). `inventory.expiry_alert_days` er admin field M8 e nai (value thake).
 13. **Publish ar save na kora lekha** (v1.64): publish e confirm dialog thake. Settings er baire jawar age leave confirm M8 e nai (save na kora draft jay); translation er save na kora lekha settings er tab bodlale thake.
+
+### 11.9 M9 er decision (v1.65)
+
+Claude decide (advisor agent) 25 November 2026, user bodlate paren (16.1). Review er niyom 8.14.
+
+1. **API**: `GET /reviews?hidden=0|1&rating=&page=` paged (7.1), notun age; row `{id, product_id, product_name: {bn, en}, order_id, order_number, reviewer_name, rating, comment, is_hidden, created_at, updated_at}`. `PATCH /reviews/{id} {is_hidden}` → row; ochena ba onno shop er `404`. Role owner/admin (11.2), baki `403`.
+2. **Hide/unhide**: rating er jog-biyog ek tx e (8.14 item 10); ekoi value no-op (audit o na). Audit `review.hide` / `review.unhide`, entity `review`, `before`/`after` shudhu `{is_hidden}` (naam, comment na). Delete ba staff reply nai.
+3. **Screen** `/reviews`: list, lukano filter, hide/unhide button (confirm dialog na, ulta button ache; bhul snackbar e).
+

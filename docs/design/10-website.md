@@ -18,7 +18,7 @@ English version e shob route er samne `/en`.
 | `/order/{token}` | Order dekha | Na (token) | SMS link; phone/thikana mask, `noindex` |
 | `/order/{token}/done` | Order er por | Na | Payment status check |
 | `/confirm/{confirm_token}` | COD confirm (v1.4: alada token, shudhu SMS e, 8.10) | Na | `noindex`, `no-referrer` |
-| `/order/{token}/review` | Review | Na | Delivered hole |
+| `/order/{token}/review` | Review | Na | Delivered hole (v1.65: 10.14) |
 | `/invoice/{token}` | Printable invoice | Na | Print CSS |
 | `/track` | Order tracking | Na | Order number + phone (POST form). v1.33: form nijer page e SSR POST (`POST /track`), BFF na; uttor oi response e (10.13 item 6) |
 | `/login` | OTP login | | v1.19: `@client LoginForm`, Turnstile (10.11) |
@@ -161,7 +161,7 @@ Browser kokhono Go API te jay na (CORS shudhu admin), tai `@client` component ar
 | POST, DELETE | `/_/wishlist/{product_id}` | `/api/wishlist/{product_id}` (v1.28: shudhu login e; guest e `wl` cookie) |
 | POST | `/_/orders/{token}/cancel`, `pay` | `/api/orders/{token}/...` |
 | POST | `/_/confirm/{confirm_token}` | `POST /api/confirm/{confirm_token}` (v1.4, 8.10) |
-| POST | `/_/complaint`, `/_/review` | `/api/complaints`, `/api/reviews` (v1.33: `/_/track` nai, `/track` nijer page e SSR POST, 10.13 item 6) |
+| POST | `/_/complaint`, `/_/review/{token}` | `/api/complaints`, `/api/reviews` (v1.65: review er path e token, `303` → `/order/{token}/review`, 10.14; v1.33: `/_/track` nai, `/track` nijer page e SSR POST, 10.13 item 6) |
 | PATCH, POST | `/_/account` | v1.26: `PATCH /api/me` (JS chhara form er POST o PATCH hoye jay, `apiMethod`) |
 | PATCH, POST, DELETE | `/_/account/...` | `/api/me/...` (v1.32: address M11 e, 10.13) |
 
@@ -214,7 +214,16 @@ User 15 November 2026 e M6 plan er shob recommendation niyeche ([M6](../mileston
 1. **Checkout form** (Q6, 10.2, 10.6): `@client CheckoutForm` puro form: area, coupon ba payment method bodlale live quote (`/_/checkout/quote`), OTP box (`409 otp_required` e), submit JSON e `/_/checkout`, `409 price_changed` e notun total dekhiye abar confirm. JS chhara path nai (Turnstile JS chhara chole na, `LoginForm` er moto, 10.11 item 1); 10.9 er "JS chhara form e hidden field" ar lage na. `Idempotency-Key` client e `crypto.getRandomValues` 128 bit base32; body (hash er field, 8.6 step 1) bodlale notun key, ekoi body er retry (network fail, OTP er por) ekoi key. Dam/total shudhu quote theke (Rule 1). JS size M6 step 13 e mapa; deferred part shudhu `/checkout` e.
 2. **Turnstile ar CSP**: `/checkout` e Turnstile widget; `script-src`/`frame-src` e `https://challenges.cloudflare.com` `/login` ar `/checkout` e (10.11 item 3).
 3. **Field** (Q11, 10.6): limit 8.19 item 10; bhul hole `fields` er code field er pashe. Login customer: phone readonly (account er phone, 8.19 item 4), naam/email `/api/me` theke prefill (bodlano jay), order profile e likhe na. Area: district er zone er dropdown, district-wide zone thakle "Onno area" + free text (8.19 item 2).
-4. **Order page** (Q7, 10.1): `/order/{token}` ar done page `GET /api/orders/{token}` er mask kora data dekhay (8.19 item 6); `/track` er uttor e shudhu status ar itihash, order er link na. v1.61: order page eo `history` theke `/track` er ekoi timeline (CSS only, JS na).
+4. **Order page** (Q7, 10.1): `/order/{token}` ar done page `GET /api/orders/{token}` er mask kora data dekhay (8.19 item 6); `/track` er uttor e shudhu status ar itihash, order er link na. v1.61: order page eo `history` theke `/track` er ekoi timeline (CSS only, JS na). v1.65: ek parcel er order e timeline e `shipped`, `delivered`, `returned` o (8.19 item 6); website er code bodlay na.
 5. **Account** (Q12): M6 e `/account/orders` (`GET /api/me/orders`, paged); `/account/addresses` ar checkout e saved address M11 e. Login customer er naam prefill (item 3) jothesto.
 6. **`/track`** (v1.33, Claude (advisor agent) 16 November 2026, 16.1; user ulte dite pare): JS chhara `<form method="post">` nijer page e (`POST /track`, `/en/track`), BFF na. Jaspr server Origin check (BFF er moto, `403`), body shima (`413`), `number` + `phone` Go `POST /api/orders/track` e (`X-Client-IP` shoho, Go er 10/minute limit), uttor (status, tarikh, itihash; order er link na) oi response e render. `404` e `track.not_found`, `429` hubohu + `Retry-After`, `400` e field er bhul, Go down e `503` page. GET ar POST duitay `private, no-store`, `noindex`; form e number abar bhora, phone khali. Karon: `303` er por uttor rakhte hole URL e number + phone (log, history) ba notun cookie lagto; `@client` hole JS lagto.
 7. **Token page er form** (v1.33): `/order/{token}` er cancel ar `/confirm/{token}` er confirm JS chhara form (BFF `/_/orders/{token}/cancel`, `/_/confirm/{token}`). Token page `Referrer-Policy: no-referrer`, tai browser Referer pathay na (Origin `null`, BFF `Sec-Fetch-Site` dekhe); BFF ei route e `303` token theke page e (`/order/{token}`, `/confirm/{token}`), bhasha form er `?lang=en` theke. Token page e `X-Robots-Tag: noindex` header o (10.4 item 7).
+
+### 10.14 M9 er decision (v1.65)
+
+Claude decide (advisor agent) 25 November 2026, user bodlate paren (16.1). Backend er niyom 8.14, path 7.2 ar 7.5.
+
+1. **Review page** (`/order/{token}/review`, `/en` shoho): token page (10.13 item 7 er header, `noindex`, bairer script na), `@client` na. `GET /api/orders/{token}/reviews` er protiti item er ekta JS chhara form (`product_id`, `order_token` hidden; rating native radio + label; naam; comment). Naam order er `customer_name` diye bhora **na** (puro naam na jene public hoy na); ager review thakle form e bhora. `can_review` false hole shudhu lekha; item na thakle empty state; bhul token `404`.
+2. **Link**: order page e `can_review` true hole review page er link.
+3. **BFF**: `POST /_/review/{token}` → `POST /api/reviews` (`product_id`, `rating` int), `303` → `/order/{token}/review` (bhul hole `?error=<code>`, bhasha `?lang=en`; 10.13 item 7 er moto). Access ar error log e path er token mask (13.3).
+4. **Product page**: `GET /api/products/{slug}/reviews` er prothom 20 ta `<details>` e (naam, star + lekha, tarikh, comment); review na thakle ongsho nai; "aro" link ba `?rpage=` na (API paged); review call fail holeo product page `200`.

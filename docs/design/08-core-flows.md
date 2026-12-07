@@ -126,6 +126,11 @@ Packing hoy **fulfillment** dhore. Single store e order ar fulfillment ek, tai s
 3. Ek order e ek product er ekta review (`UNIQUE (order_id, product_id)`). 30 din porjonto edit.
 4. Ek-i transaction e `products.rating_sum += rating`, `review_count += 1`. Hide korle biyog, unhide korle abar jog, edit e rating er parthokko. Gor = `rating_sum / review_count`, ek doshomik e dekhano. Review e `vendor_id` (order item theke) o save hoy, pore vendor rating er jonno.
 5. Account delete hole `reviewer_name = 'Deleted user'`, review thake.
+6. v1.65 (M9) **Create**: `order_token` shob shomoy (login customer `/account/orders` → order page theke pay); session lage na, `user_id` = `orders.user_id` (guest order e `NULL`). Order er `active` item e oi product na thakle (bad deya item shoho) `404`; thakle-o kono item er fulfillment `delivered` na hole `409 review_not_allowed`. `vendor_id` oi delivered item er. Product `is_active = false` holeo chole. Ekoi order + product e parallel submit e ek row (`500` na).
+7. v1.65 **Edit**: ekoi `POST`; review thakle `rating`, `comment`, `reviewer_name` bodlay, `created_at + 30 din` porjonto, tarpor `409 review_locked`. Edit e delivered abar dekha hoy na: porer `returned` e ager review thake, ginti te thake (admin lukate pare), notun review hoy na. Lukano review edit e lukano-i thake, product er rating bodlay na.
+8. v1.65 **Dekha**: `GET /api/orders/{token}/reviews` er item = je product delivered ba je product er review ache (ek product ekbar; naam order item er snapshot). `can_review` = ekhon `POST` sofol hobe; `is_editable` = 30 din er moddhe. Order view er `can_review` = kono item er `can_review` true.
+9. v1.65 **Field**: `rating` 1–5 purno shongkha; `reviewer_name` badhyotamulok, trim, 1–50 rune, control/bidi na; `comment` optional, `\r\n` age `\n` (HTML textarea `CRLF` pathay), trim, max 1000 rune, newline chhara control/bidi na, khali = `NULL`. Bhul hole `400 validation_failed` + `fields`.
+10. v1.65 **Rating ar lock**: review row ar `products.rating_sum/review_count` ek tx e; product er `updated_at` bodlay na. Lock er kram: order row (`FOR SHARE`) → review row (`FOR UPDATE`) → product row. Hide/unhide (admin, 11.9) ekoi value hole no-op.
 
 ### 8.15 Delivery deadline
 
@@ -142,7 +147,7 @@ Packing hoy **fulfillment** dhore. Single store e order ar fulfillment ek, tai s
 | Order hoyeche | `sms.order_placed` | Order er por (v1.32: confirm na lagle, `/order/{public_token}` link) |
 | Order confirm korun | `sms.order_confirm` | v1.32: order er por, COD confirmation lagle (`sms.order_placed` er bodole, confirm link shoho) |
 | Ship hoyeche | `sms.shipped` | Tracking shoho (v1.41: `{shop} {number} {link}` + `{tracking}`, bn ≤ 134 unit; 11.7 item 5) |
-| Deliver hoyeche | `sms.delivered` | Review link shoho |
+| Deliver hoyeche | `sms.delivered` | Review link shoho (v1.65: protiti delivered fulfillment e ekbar; niche) |
 | Final dam bodlalo | `sms.amount_updated` (v1.41: key `sms.total_changed`, `{shop} {number} {total}`; v1.42: `{total}` bn e `৳1,23,456.50`, en e `Tk 1,23,456.50` (GSM-7 e ৳ nai), lakh-style comma, English digit, poisha 0 hole doshomik na) | Ojon-variable COD order, pack e total bodlale (11.7 item 13 iv) |
 | Cancel | `sms.cancelled` | v1.32: order number, karon chhara (8.19 item 7) |
 | Payment hoyeche | `sms.paid` | Online payment validate hole |
@@ -157,6 +162,8 @@ v1.32 (M6, user 15 November 2026): `sms.order_placed` job confirm lagle notun ke
 v1.54 (M8, 7.7): admin `sms.*` override (default lekha Go te, API `sms_defaults` e dey) shudhu Go er jana key e (`otp`, `order_placed`, `order_confirm`, `cancelled`, `shipped`, `total_changed`; notun key er milestone list barae). Lagbei: `otp` e `{code}`; `order_placed`, `order_confirm` e `{number}`, `{link}`; `cancelled` e `{number}`; `shipped` e `{number}`, `{link}`, `{tracking}`; `total_changed` e `{number}`, `{total}`; na thakle `missing_placeholder`. `{shop}` ichchha (`otp` e na); onno `{...}` `invalid`. Dairgho: namuna man (`shops.name[locale]`, khali hole `bn`; 13 okkhor er number; 60 er link; 6 digit code; `" (12 okkhor)"` tracking; lakh er total) boshiye UTF-16 unit `otp` e ≤ 70, baki te ≤ 134, ba puro printable ASCII hole ≤ 160; beshi hole `too_long`. Go er default 18 unit er shop naam e ei niyom pass kore (test).
 
 v1.60: "≤ 160" GSM-7 unit e: `[ ] \ ^ | ~ { }` protiti 2 unit; backtick GSM-7 e nai, tai thakle puro lekha UCS-2 (≤ 134). Ekoi gona `sms.shipped` er tracking rakha-bad dewar niyome o (11.7 item 5).
+
+v1.65 (M9): `sms.delivered` `shipped → delivered` er tx e enqueue, payload e order ar fulfillment, `dedupe_key` `sms.delivered:<shop>:<fulfillment>`; pathanor shomoy oi fulfillment ar `delivered` na hole pathay na (job shesh). `{shop} {number} {link}`, link `https://<primary domain>/order/<public_token>/review`; default: bn `{shop}: অর্ডার {number} ডেলিভারি হয়েছে। রিভিউ দিন {link}`, en `{shop}: Order {number} delivered. Review: {link}` (shop owner dekhbe). Admin override er key list e `delivered` jog, `{number}` ar `{link}` lagbei; length baki order SMS er moto.
 
 ### 8.17 Background job
 

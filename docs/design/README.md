@@ -1,6 +1,6 @@
 # Vendrix: puro system design ar build plan
 
-Version 1.64, 29 November 2026
+Version 1.65, 7 December 2026
 
 Ei document e ekta Bangladesh-based ecommerce platform er puro design ache: ki banano hobe, kon technology te, database kemon, API kemon, kon niyom mante hobe, ar kon order e banate hobe. Shuru hobe ekta organic food er dokan diye (single store), kintu ekoi code pore fashion, electronics er moto onno business eo chalano jabe. Design emon je pore ekoi code e **marketplace** (ek website e onek seller) ar **multi-tenant** (ek platform e onek alada dokan) chalano jay, kono boro rewrite chhara. Tin ta mode Section 1.6 e.
 
@@ -117,3 +117,4 @@ Niyom er lekha (8.x) ar code e kono parthokko dekhle age doc thik koro, tarpor c
 | 1.62 | 29 November 2026 | 5.2, 8.12, 8.17, 13.3–13.8, 15 M12, 16.1 (M12 step 0): alert shudhu webhook; alert job M11, channel ar baki job M12; server er env file ar `SMS_ALLOWLIST`; 13.4, 13.6, 13.7 `infra/` ar `deploy.yml` onujayi (systemd er code block bad); staging e Turnstile test secret na; D1–D7 |
 | 1.63 | 29 November 2026 | 16.1: duita khola proshno er row (product share er platform, private repo te production approve). Niyom bodol nai |
 | 1.64 | 29 November 2026 | 11.8, 16.1 (M8 step 16, Claude/advisor decision): publish confirm thake, leave confirm M8 e na, translation er lekha tab bodlale thake; print page e published; draft ana `5xx` e published, cookie thake; Bangla policy shudhu admin field error; `expiry_alert_days` er field nai; admin er theme font file, login e shudhu shop er duita family |
+| 1.65 | 7 December 2026 | 7.1, 7.2, 7.5, 7.7, 7.8, 8.14, 8.16, 8.19 item 6, 10.1, 10.9, 10.13 item 4, 10.14, 11.9, 16.1 (M9 step 0): review er API, niyom, website, admin ar `sms.delivered`; ek parcel er order er timeline e `shipped`, `delivered`, `returned` |
