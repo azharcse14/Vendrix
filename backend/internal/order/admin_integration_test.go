@@ -475,6 +475,16 @@ func TestAdminShopIsolationIntegration(t *testing.T) {
 	if l := f.admJSON(ob, "GET", "/api/admin/complaints", nil, http.StatusOK); l["total"].(json.Number).String() != "0" {
 		t.Errorf("b er complaints: %v", l)
 	}
+	// privacy (M11 step 10): b er owner a er request approve/reject korte pare na
+	pr := s(f.id(`INSERT INTO privacy_requests (shop_id, user_id, phone, kind) VALUES ($1, $2, $3, 'delete') RETURNING id`, f.shop, f.user, userPhone))
+	wantErr(t, "privacy", f.adm(ob, "PATCH", "/api/admin/privacy-requests/"+pr, map[string]string{"status": "done"}),
+		http.StatusNotFound, "not_found")
+	if l := f.admJSON(ob, "GET", "/api/admin/privacy-requests", nil, http.StatusOK); l["total"].(json.Number).String() != "0" {
+		t.Errorf("b er privacy: %v", l)
+	}
+	if n := f.count(`SELECT count(*) FROM users WHERE deleted_at IS NOT NULL`); n != 0 {
+		t.Errorf("b er request e user delete %d", n)
+	}
 	if n := f.count(`SELECT count(*) FROM order_notes`) + f.count(`SELECT count(*) FROM audit_logs`); n != 0 {
 		t.Errorf("note/audit %d", n)
 	}

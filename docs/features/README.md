@@ -41,6 +41,7 @@ Notun feature: [_template.md](_template.md) copy, tarpor ei index ar niche-r cod
 | Admin app (Flutter web): login, TOTP, setup, router guard, role, theme, bhasha, build | [admin-app.md](admin-app.md) | 11.1–11.3, 11.7, 9.7, 9.8, 13.3 | M7b | cholche (login, setup, dashboard, order, packing, shipment, product, category, inventory, staff, coupon, zone, customer, audit; Safari proman baki) |
 | Review: create ar 30 din e edit, product er rating, list, moderation | [review.md](review.md) | 7.2, 7.5, 7.7, 7.8, 8.14, 11.9 | M9 | cholche (API, delivered SMS, website review page ar product er list, admin `/reviews`; browser proman baki) |
 | Complaint: public form, admin status | [complaint.md](complaint.md) | 7.2, 7.7, 7.8, 11.10, 12.1 | M11 | cholche (API; website page ar admin screen baki) |
+| Privacy request: export, delete (anonymize) | [privacy.md](privacy.md) | 7.3, 7.7, 11.10, 12.1 | M11 | cholche (request API; website page ar admin screen baki) |
 | Payment: SSLCommerz client, shuru, `/pay` | [payment.md](payment.md) | 7.5, 8.9, 12.2, 13.5 | M10 | cholche (shuru, `/pay`; IPN, validation, job, refund baki) |
 | Doc er pahara (docsync) | [doc-sync.md](doc-sync.md) | 4.7, 14.2 test 28 | M0 | chalu |
 
@@ -72,6 +73,7 @@ Notun feature: [_template.md](_template.md) copy, tarpor ei index ar niche-r cod
 | `backend/internal/order` | Status er state machine (pure) ar DB transition/cancel, checkout quote ar order create, risk flag/OTP, COD confirm, order view/track/me, order job, admin order (list/detail/transition/note), pack/undo/edit/shipment/return, pick list, print link, admin dashboard | [order-status.md](order-status.md), [checkout.md](checkout.md), [fulfillment.md](fulfillment.md), [print.md](print.md), [admin-api.md](admin-api.md) |
 | `backend/internal/review` | Review create/edit, public ar token list, admin hide/unhide, `products.rating_sum/review_count` | [review.md](review.md) |
 | `backend/internal/complaint` | Public complaint form (`POST /api/complaints`), admin list ar status | [complaint.md](complaint.md) |
+| `backend/internal/privacy` | Customer er privacy request (`/api/me/privacy-requests`), admin onumodon | [privacy.md](privacy.md) |
 | `backend/internal/payment` | SSLCommerz client (session, validation, query), amount, credential, payment shuru ar `/pay` | [payment.md](payment.md) |
 | `backend/internal/phone` | Phone normalize | [phone.md](phone.md) |
 | `backend/internal/docsync` | Doc er test | [doc-sync.md](doc-sync.md) |

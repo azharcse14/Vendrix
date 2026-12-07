@@ -21,6 +21,7 @@ import (
 	"vendrix/backend/internal/inventory"
 	"vendrix/backend/internal/order"
 	"vendrix/backend/internal/payment"
+	"vendrix/backend/internal/privacy"
 	"vendrix/backend/internal/review"
 	"vendrix/backend/internal/shipping"
 	"vendrix/backend/internal/shop"
@@ -110,6 +111,9 @@ func newHandler(cfg config.Config, log *slog.Logger, d *sql.DB, health pinger) (
 	cph.IPLimit.SetClock(limitClock)
 	cph.Routes(mux, public)
 	cph.AdminRoutes(mux, staff)
+	pvh := privacy.NewHandlers(d, log)
+	pvh.Routes(mux, func(h http.Handler) http.Handler { return public(customer(h)) })
+	pvh.AdminRoutes(mux, staff)
 	// cart (7.4, 8.4 item 2): Bearer thakle account cart (bhul/expire 401), na hole X-Cart-Key er guest cart
 	optCustomer := httpx.OptionalCustomer(log, auth.LookupSession(d))
 	ch := cart.NewHandlers(d, log)
