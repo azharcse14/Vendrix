@@ -17,6 +17,7 @@ import 'pages/login.dart';
 import 'pages/order.dart';
 import 'pages/policy.dart';
 import 'pages/print.dart';
+import 'pages/privacy.dart';
 import 'pages/product.dart';
 import 'pages/review.dart';
 import 'pages/search.dart';
@@ -47,6 +48,7 @@ class App extends StatelessComponent {
           ...both('/account/wishlist', (_) => const WishlistPage()),
           ...both('/account/orders', (s) => AccountOrdersPage(s.queryParams)),
           ...both('/account/addresses', (s) => AddressesPage(s.queryParams)),
+          ...both('/account/privacy', (s) => PrivacyPage(s.queryParams)),
           ...both('/checkout', (s) => CheckoutPage(s.queryParams)),
           ...both('/order/:token', (s) => OrderPage(s.params['token']!, s.queryParams)),
           ...both('/order/:token/done', (s) => OrderPage(s.params['token']!, s.queryParams, done: true)),

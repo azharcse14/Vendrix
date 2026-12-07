@@ -61,3 +61,26 @@ class User {
     field(j, 'locale'),
   );
 }
+
+/// Nijer export/delete request (`GET /api/me/privacy-requests`, 7.3).
+class PrivacyRequest {
+  /// `export`, `delete`; `pending`, `done`, `rejected`.
+  final String kind, status;
+
+  /// Chawar shomoy.
+  final DateTime createdAt;
+
+  /// Shesh howar shomoy (`pending` e null).
+  final DateTime? doneAt;
+
+  /// PrivacyRequest.
+  const PrivacyRequest(this.kind, this.status, this.createdAt, this.doneAt);
+
+  /// JSON theke.
+  factory PrivacyRequest.fromJson(Map<String, dynamic> j) => PrivacyRequest(
+    field(j, 'kind'),
+    field(j, 'status'),
+    time(j, 'created_at'),
+    timeOrNull(j, 'done_at'),
+  );
+}

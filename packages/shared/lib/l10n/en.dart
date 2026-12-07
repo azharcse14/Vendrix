@@ -308,4 +308,17 @@ const en = {
   'address.default': 'Default',
   'address.make_default': 'Make this the default',
   'checkout.saved_address': 'Saved address',
+  'privacy.title': 'My data',
+  'privacy.export': 'Request a copy of my data',
+  'privacy.export_hint':
+      'Once approved, you can download the file from this page for 7 days.',
+  'privacy.delete': 'Request account deletion',
+  'privacy.delete_hint':
+      'Once approved, your name, phone, addresses and wishlist are erased. Order records are kept for accounting and legal reasons.',
+  'privacy.confirm': 'I understand this cannot be undone',
+  'privacy.requests': 'My requests',
+  'privacy.status.pending': 'Pending',
+  'privacy.status.done': 'Done',
+  'privacy.status.rejected': 'Rejected',
+  'privacy.download': 'Download the file',
 };

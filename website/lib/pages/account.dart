@@ -57,6 +57,7 @@ class AccountPage extends AsyncStatelessComponent {
           ('/account/orders', Icons.truck, 'account.orders'),
           ('/account/addresses', Icons.home, 'address.title'),
           ('/account/wishlist', Icons.heart, 'wishlist.title'),
+          ('/account/privacy', Icons.certified, 'privacy.title'),
         ])
           li([
             a(href: site.href(path), classes: 'flex min-h-12 items-center gap-3 px-4 hover:bg-tint', [

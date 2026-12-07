@@ -1,10 +1,10 @@
 # Privacy request
 
-Design: 7.3, 7.7, 11.10 item 3–5 ar 13, 12.1, 12.2 · Milestone: M11 · Code: `backend/internal/privacy`
+Design: 7.3, 7.7, 10.9, 10.16 item 3, 11.10 item 3–5 ar 13, 12.1, 12.2 · Milestone: M11 · Code: `backend/internal/privacy`
 
 ## Ki kore
 
-Login kora customer tar data r export ba account delete chay; shop er owner/admin onumodon ba batil kore. Ekhon shudhu API; `/account/privacy` step 13 e, admin screen step 20 e. Delete er onumodon mane anonymize; ferano jay na.
+Login kora customer tar data r export ba account delete chay; shop er owner/admin onumodon ba batil kore. Customer er page `/account/privacy` (website); admin screen step 20 e. Delete er onumodon mane anonymize; ferano jay na.
 
 ## Kivabe kaj kore
 
@@ -14,6 +14,10 @@ Login kora customer tar data r export ba account delete chay; shop er owner/admi
 4. `PATCH /api/admin/privacy-requests/{id} {status: done|rejected, reason?}` → `decide`: user lock → request lock → shudhu `pending` theke → `done_at` → audit, ek tx e. `kind = delete` ar `done` hole sathe `anonymize` (nicher).
 
 5. `GET /api/me/export` → `exportData`: `done` export request er 7 din er moddhe hole JSON file (`Content-Disposition: attachment; filename="my-data.json"`, `no-store`), na hole `404`. Kothao save na.
+
+### Website (`/account/privacy`, `/en` shoho)
+
+`PrivacyPage`: login chhara `/login?next=`; SSR e `GET /api/me/privacy-requests` → download button (kono `done` export er `done_at` 7 din er moddhe), request er list (dhoron, tarikh, obostha), duita JS chhara form `POST /_/account/privacy-requests` (hidden `kind`). Delete er `required` confirm checkbox er `name` nai, tai Go te jay na. BFF `303` page e (bhul hole `?error=<code>`). Download `GET /_/account/export` (`/en` e `?lang=en`): Go er body, `Content-Type`, `Content-Disposition` hubohu; Go `404` hole JSON na dekhiye `303` page e `?error=not_found`, `401` hole `/login`. Delete `done` hole session revoke, tai porer request `/login`.
 
 ### Delete = anonymize
 
@@ -39,6 +43,8 @@ Taka poisha, shomoy UTC. `exported_at`, `profile`, `addresses`, `wishlist`, `car
 | `anonymize.go` → `anonymize`, `blockedError` | Delete = anonymize |
 | `export.go` → `exportData` | Export er ek SQL, allow-list |
 | `store.go` → `lockUser`, `pending`, `insert`, `userRequests`, `adminRows`, `lockRequest`, `finish` | SQL |
+| `website/lib/pages/privacy.dart` → `PrivacyPage`; `website/lib/services/bff.dart` → `bffRoutes` | Customer er page, form ar download |
+| `packages/shared` → `PrivacyRequest`, `AccountRepository.privacyRequests` | Model ar list |
 
 ## Niyom ar tar test
 
@@ -52,6 +58,10 @@ Taka poisha, shomoy UTC. `exported_at`, `profile`, `addresses`, `wishlist`, `car
 | Export shudhu approve er 7 din, nijer data, allow-list field; onno customer/shop ar gopon column na (11.10 item 4, 12.2) | `exportData` | `TestPrivacyExportIntegration`, `TestSessionRouteKind` |
 | Open order ba pending refund e delete `409`, kichu bodlay na (11.10 item 5) | `anonymize` | `TestPrivacyDeleteIntegration` |
 | Anonymize: ki muche, ki thake; `shop_app` role e, `users_deleted_*` CHECK; onno customer ar shop bodlay na; ekoi phone e purono order na (11.10 item 5, 6, 8.2 step 5, 8.14 item 5) | `anonymize`, `decide` | `TestPrivacyDeleteIntegration` |
+
+| Page: login chay; form e Go r jonno shudhu `kind`, delete e `required` checkbox; obostha; download link shudhu `done` export er 7 din; `noindex` (10.16 item 3) | `PrivacyPage` | `website/test/pages/privacy_test.dart` → `group('Privacy page (10.16 item 3)')` |
+| BFF: form `303`; export er body ar `Content-Disposition` hubohu; link er bhul e page ba `/login` e `303` (10.9, 10.16 item 3) | `bff`, `bffRoutes` | `website/test/bff/bff_privacy_test.dart` → `group('BFF privacy (10.9, 10.16 item 3)')` |
+| `/account/privacy`, `/_/account/export` `private, no-store` (10.3, 14.2 test 24) | `cacheControl` | `website/test/server/cache_control_test.dart` |
 
 ## Data
 

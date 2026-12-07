@@ -301,4 +301,17 @@ const bn = {
   'address.default': 'ডিফল্ট',
   'address.make_default': 'ডিফল্ট ঠিকানা করুন',
   'checkout.saved_address': 'সংরক্ষিত ঠিকানা',
+  'privacy.title': 'আমার তথ্য',
+  'privacy.export': 'তথ্যের কপি চাই',
+  'privacy.export_hint':
+      'অনুমোদনের পর ৭ দিন পর্যন্ত ফাইলটি এই পাতা থেকে ডাউনলোড করা যাবে।',
+  'privacy.delete': 'অ্যাকাউন্ট মুছতে চাই',
+  'privacy.delete_hint':
+      'অনুমোদনের পর নাম, মোবাইল, ঠিকানা ও উইশলিস্ট মুছে যাবে। হিসাব ও আইনের জন্য অর্ডারের রেকর্ড থাকবে।',
+  'privacy.confirm': 'আমি বুঝেছি, এটি আর ফেরানো যাবে না',
+  'privacy.requests': 'আমার অনুরোধ',
+  'privacy.status.pending': 'অপেক্ষায়',
+  'privacy.status.done': 'সম্পন্ন',
+  'privacy.status.rejected': 'বাতিল হয়েছে',
+  'privacy.download': 'ফাইল ডাউনলোড করুন',
 };

@@ -100,6 +100,15 @@ final bffRoutes = <BffRoute>[
     apiMethod: 'DELETE',
     formDone: _addresses,
   ),
+  // Privacy (10.16 item 3). Delete er confirm checkbox er naam nai, tai Go shudhu `kind` pay.
+  BffRoute(
+    {'POST'},
+    RegExp(r'^/_/account/privacy-requests$'),
+    (_) => '/api/me/privacy-requests',
+    formDone: '/account/privacy',
+  ),
+  // Download link; `page` thakay bhul hole JSON na, page e `303`.
+  BffRoute({'GET'}, RegExp(r'^/_/account/export$'), (_) => '/api/me/export', page: (_) => '/account/privacy'),
   BffRoute(
     {'POST'},
     RegExp(r'^/_/cart/items$'),
@@ -340,10 +349,11 @@ Middleware bff(Config cfg, http.Client client, List<BffRoute> routes) =>
         if (setCookies.isNotEmpty) 'set-cookie': setCookies,
         'cache-control': setCookies.isEmpty ? 'no-store' : 'private, no-store',
       };
-      if (form) {
+      final ok = res.statusCode >= 200 && res.statusCode < 300;
+      // Link er GET o browser er navigation: bhul hole form er moto.
+      if (form || (request.method == 'GET' && route.page != null && !ok)) {
         // POST-redirect-GET; error hole form er page e `?error=<code>` (10.9 niyom 4)
         final back = Uri.parse(referer);
-        final ok = res.statusCode >= 200 && res.statusCode < 300;
         final done = route.formDone;
         final locale = localeOf(back.path).locale;
         final to = ok
@@ -359,6 +369,7 @@ Middleware bff(Config cfg, http.Client client, List<BffRoute> routes) =>
         headers: {
           'content-type': ?res.headers['content-type'],
           'retry-after': ?res.headers['retry-after'],
+          'content-disposition': ?res.headers['content-disposition'],
           ...personal,
         },
       );

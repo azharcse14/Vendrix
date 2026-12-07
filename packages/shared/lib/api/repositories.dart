@@ -114,6 +114,13 @@ class AccountRepository {
     'items',
     Address.fromJson,
   );
+
+  /// `GET /api/me/privacy-requests`, notun age. Request ar file download website er BFF diye (10.16 item 3).
+  Future<List<PrivacyRequest>> privacyRequests() async => objects(
+    await api.get('/api/me/privacy-requests') as Map<String, dynamic>,
+    'items',
+    PrivacyRequest.fromJson,
+  );
 }
 
 /// Cart (7.4): login (`token`) thakle account cart, na hole `cartKey` er guest cart. Shob route puro
