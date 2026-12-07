@@ -69,6 +69,8 @@ void main() {
 
   late List<http.Request> seen;
   var emptyCart = false;
+  // null = address API fail.
+  List<Map<String, Object?>>? addresses = [];
   final api = MockClient((r) async {
     seen.add(r);
     final auth = r.headers['Authorization'];
@@ -85,6 +87,7 @@ void main() {
       '/api/cart' => emptyCart ? {...cart, 'items': <Object>[], 'count': 0, 'subtotal': 0} : cart,
       '/api/cart/count' => {'count': emptyCart ? 0 : 1},
       '/api/delivery-zones' => zones,
+      '/api/me/addresses' => addresses == null ? null : {'items': addresses},
       '/api/me' => {'phone': '01712345678', 'name': 'রহিম', 'email': 'r@example.com', 'locale': 'bn'},
       _ => null,
     };
@@ -112,7 +115,62 @@ void main() {
     return (res, html, parse(html));
   }
 
-  setUp(() => emptyCart = false);
+  setUp(() {
+    emptyCart = false;
+    addresses = [];
+  });
+
+  group('Saved address (10.16 item 2)', () {
+    Map<String, Object?> address(int id, String name, String phone, String district, String area) => {
+      'id': id,
+      'label': id == 1 ? 'বাসা' : null,
+      'recipient_name': name,
+      'recipient_phone': phone,
+      'district': district,
+      'area': area,
+      'address_line': 'বাড়ি $id',
+      'is_default': id == 1,
+    };
+
+    test('login: select API er kram e, option e form er value; account theke alada hole data-other', () async {
+      addresses = [
+        address(1, 'রহিম', '+8801712345678', 'dhaka', 'মিরপুর'),
+        address(2, 'করিম', '+8801712345678', 'Dhaka', 'Uttara'),
+        address(3, 'রহিম', '+8801812345678', 'Chattogram', 'Halishahar'),
+        address(4, 'রহিম', '+8801712345678', 'Sylhet', 'Zindabazar'),
+      ];
+      final (_, _, doc) = await page('/checkout', cookie: '__Host-sid=GOOD');
+      final options = doc.querySelectorAll('form#checkout select[name="saved_address"] option');
+      expect([for (final o in options) o.attributes['value']], ['1', '2', '3', '4']);
+      expect(options.first.text, allOf(contains('বাসা'), contains('রহিম'), contains('বাড়ি 1')));
+      List<String?> data(int i) => [
+        for (final k in ['name', 'phone', 'district', 'area', 'area-other', 'line']) options[i].attributes['data-$k'],
+      ];
+      // Zone er naam er sathe mile (locale naam, boro-choto hat).
+      expect(data(0), ['রহিম', '+8801712345678', 'Dhaka', 'Mirpur', '', 'বাড়ি 1']);
+      // District-wide e list er baire area "Onno area".
+      expect(data(1), ['করিম', '+8801712345678', 'Dhaka', '', 'Uttara', 'বাড়ি 2']);
+      // Serve na kora area/district: value hubohu (client e bachai khali thake).
+      expect(data(2).sublist(2, 5), ['Chattogram', 'Halishahar', '']);
+      expect(data(3).sublist(2, 5), ['Sylhet', 'Zindabazar', '']);
+      expect([for (final o in options) o.attributes.containsKey('data-other')], [false, true, true, false]);
+      // "Save koro" checkbox na.
+      expect(doc.querySelector('[name="save_address"]'), isNull);
+    });
+
+    test('guest, thikana nai ba address API fail: select na, form thake', () async {
+      var (_, _, doc) = await page('/checkout', cookie: '__Host-cart=$key');
+      expect(seen.where((r) => r.url.path == '/api/me/addresses'), isEmpty);
+      expect(doc.querySelector('[name="saved_address"]'), isNull);
+      for (final list in [<Map<String, Object?>>[], null]) {
+        addresses = list;
+        final (res, _, d) = await page('/checkout', cookie: '__Host-sid=GOOD');
+        expect(res.statusCode, 200);
+        expect(d.querySelector('form#checkout'), isNotNull);
+        expect(d.querySelector('[name="saved_address"]'), isNull);
+      }
+    });
+  });
 
   group('Footer ar consent (12.1, 10.16 item 7)', () {
     test('checkout: consent er pashe terms ar privacy, notun tab; checkbox ek-i', () async {

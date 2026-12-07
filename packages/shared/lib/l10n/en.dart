@@ -288,4 +288,5 @@ const en = {
   'address.label': 'Name for this address, e.g. Home (optional)',
   'address.default': 'Default',
   'address.make_default': 'Make this the default',
+  'checkout.saved_address': 'Saved address',
 };

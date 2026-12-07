@@ -149,6 +149,7 @@ Ei kram e poro:
 
 ## Bodlanor age mone rakho
 
+- Website er saved address `select` shudhu form bhore ([address.md](address.md)); order er body ar API te address id nai.
 - Flag er naam `orders.risk_flags` e save hoy ar admin e dekhay (M7): naam bodlale purono order er sathe mele na.
 - `phone_refused_before` e ager order er shudhu `customer_phone` mele (`orders_phone_idx`); ager order er `recipient_phone` dhorte hole notun index (`002`) lagbe.
 - Checkout er lock kram: idempotency lock → OTP consume (row update, onno flow er lock er sathe joray na) → variant (`variant_id` sajano) → coupon → counter (8.8). Notun lock jog korle ei kram e.

@@ -41,7 +41,7 @@ const _errors = [
 // `text-base` `.input` e-o ache; checkout_test 16px (10.5) class dhore tai rakha.
 const _input = 'input text-base';
 
-/// `/checkout` (10.1, 10.6, 10.13 item 1–3): SSR e cart, delivery zone ar (login e) `/api/me`; form er kaj
+/// `/checkout` (10.1, 10.6, 10.13 item 1–3): SSR e cart, delivery zone ar (login e) `/api/me` ar saved address (10.16 item 2); form er kaj
 /// [CheckoutForm] e (JS lage, Turnstile JS chhara chole na). Dam/total shudhu quote theke (Rule 1). Cookie ba item na
 /// thakle form na.
 class CheckoutPage extends AsyncStatelessComponent {
@@ -58,14 +58,20 @@ class CheckoutPage extends AsyncStatelessComponent {
     Cart? cart;
     List<DeliveryZone> zones = const [];
     User? me;
+    List<Address> saved = const [];
     if (api != null) {
       try {
         cart = await CartRepository(api).cart();
         if (cart.items.isNotEmpty) {
           final zonesF = CheckoutRepository(api).zones();
           final meF = api.token == null ? null : AccountRepository(api).me();
+          // Saved address shudhu shubidha: fail hole-o checkout chole.
+          final savedF = api.token == null
+              ? null
+              : AccountRepository(api).addresses().catchError((Object _) => <Address>[]);
           zones = await zonesF;
           me = await meF;
+          saved = await savedF ?? const [];
         }
       } on ApiError catch (e) {
         if (e.status == 401) return toLogin(context, site.href('/checkout'));
@@ -150,6 +156,33 @@ class CheckoutPage extends AsyncStatelessComponent {
           Price(x.lineTotal),
         ]),
     ]);
+    // Option e form er value (zone er sathe milano); CheckoutForm shudhu copy kore.
+    Component savedOption(Address x) {
+      final z = zones.where((z) => z.district.toLowerCase() == x.district.toLowerCase()).firstOrNull;
+      final area = z?.areas.where((y) => y.area.toLowerCase() == x.area.toLowerCase() || y.name == x.area).firstOrNull;
+      final wide = area == null && (z?.districtWide ?? false);
+      // Account e naam na thakle shudhu phone diye.
+      final other =
+          me != null &&
+          (normalizePhone(x.recipientPhone) != normalizePhone(me.phone) ||
+              (me.name != null && x.recipientName != me.name));
+      return option(
+        value: '${x.id}',
+        attributes: {
+          'data-name': x.recipientName,
+          'data-phone': x.recipientPhone,
+          'data-district': z?.district ?? x.district,
+          'data-area': area?.area ?? (wide ? '' : x.area),
+          'data-area-other': wide ? x.area : '',
+          'data-line': x.line,
+          if (other) 'data-other': '',
+        },
+        [
+          .text([?x.label, x.recipientName, x.line, x.area, x.district].join(', ')),
+        ],
+      );
+    }
+
     const tel = {'inputmode': 'numeric', 'autocomplete': 'tel'};
     final methods = site.settings.paymentMethods.isEmpty ? const ['cod'] : site.settings.paymentMethods;
     final first = zones.isEmpty ? null : zones.first;
@@ -244,6 +277,11 @@ class CheckoutPage extends AsyncStatelessComponent {
               ),
             ]),
             card(2, 'checkout.shipping', [
+              if (saved.isNotEmpty)
+                field(
+                  site.t('checkout.saved_address'),
+                  select(name: 'saved_address', classes: _input, [for (final x in saved) savedOption(x)]),
+                ),
               field(
                 site.t('checkout.district'),
                 select(

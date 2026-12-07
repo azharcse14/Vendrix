@@ -4,7 +4,7 @@ Design: 7.3, 11.10 item 6, 8.19 item 10, 12.2 · Milestone: M11 · Code: `backen
 
 ## Ki kore
 
-Login kora customer nijer delivery thikana (max 10) rakhe, bodlay, muche, ekta default thake. Website e `/account/addresses` page; checkout e `select` M11 step 3 e.
+Login kora customer nijer delivery thikana (max 10) rakhe, bodlay, muche, ekta default thake. Website e `/account/addresses` page ar checkout e `select`.
 
 ## Kivabe kaj kore
 
@@ -16,6 +16,7 @@ Login kora customer nijer delivery thikana (max 10) rakhe, bodlay, muche, ekta d
 6. Shob response `Cache-Control: no-store`.
 7. Page `/account/addresses` (`/en` shoho, 10.16 item 1): login chhara ba `401` → `/login?next=`; `noindex`. List API er kram e (default badge), protitir `?edit={id}` link ar delete button; niche add form, `?edit` e oi row er form (ochena id → add). District zone er `select` (saved district zone e na thakle-o option e), area `input` + `datalist`; 10 ta hole add form er bodole lekha. JS nai.
 8. BFF: `POST /_/account/addresses` → `POST`, `.../{id}` → `PATCH`, `.../{id}/delete` → `DELETE`; checkbox `is_default=on` → `true` (`BffRoute.bools`); `303` page e, bhul hole `?error=<code>` (`edit` thake).
+9. Checkout (10.16 item 2): login customer er thikana `select` e, default bachai; bachle form bhore, order API bodlay na ([website-pages.md](website-pages.md) item 10–11).
 
 ## Code er map
 

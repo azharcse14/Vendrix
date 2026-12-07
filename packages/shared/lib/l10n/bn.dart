@@ -282,4 +282,5 @@ const bn = {
   'address.label': 'ঠিকানার নাম, যেমন বাসা (ঐচ্ছিক)',
   'address.default': 'ডিফল্ট',
   'address.make_default': 'ডিফল্ট ঠিকানা করুন',
+  'checkout.saved_address': 'সংরক্ষিত ঠিকানা',
 };

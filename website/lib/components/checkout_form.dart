@@ -60,7 +60,7 @@ class IdempotencyKeys {
   }
 }
 
-/// `/checkout` er `form#checkout` (10.13 item 1): district/area/coupon/payment/phone bodlale `/_/checkout/quote`
+/// `/checkout` er `form#checkout` (10.13 item 1; saved address bachle field bhore, 10.16 item 2): district/area/coupon/payment/phone bodlale `/_/checkout/quote`
 /// (total shudhu quote theke, Rule 1), submit JSON e `/_/checkout` (`Idempotency-Key`), `409 otp_required` e
 /// `#checkout-otp`, `price_changed` e notun total, `201` e `<orderBase><token>/done`. Lekha server e render
 /// (`[data-error]`, `[data-otp-text]`); client er data shudhu digit ar path.
@@ -109,15 +109,8 @@ class _CheckoutFormState extends State<CheckoutForm> {
       _quote();
     });
     on('[name="area_other"], [name="coupon_code"], [name="customer.phone"], [name="payment_method"]', _quote);
-    on('[name="other_recipient"]', () {
-      final on = _checked('other_recipient');
-      final box = form.querySelector('#checkout-recipient');
-      box?.toggleAttribute('hidden', !on);
-      final inputs = box?.querySelectorAll('input');
-      for (var i = 0; i < (inputs?.length ?? 0); i++) {
-        (inputs!.item(i) as web.Element).toggleAttribute('required', on);
-      }
-    });
+    on('[name="other_recipient"]', _recipient);
+    on('[name="saved_address"]', _pick);
     final resend = form.querySelector('[data-otp-resend]');
     if (resend != null) web.EventStreamProviders.clickEvent.forTarget(resend).listen((_) => _submit(resend: true));
     // Customer field bodlate shuru korle tar bhul jay.
@@ -129,11 +122,45 @@ class _CheckoutFormState extends State<CheckoutForm> {
       e.preventDefault();
       _submit();
     });
+    // JS ashar age customer thikana likhe thakle tar opor boshai na.
+    if (_el('[name="saved_address"]') != null && _v('address.line').isEmpty) return _pick();
     _areas();
     _quote();
   }
 
   web.Element? _el(String selector) => _form?.querySelector(selector);
+
+  void _recipient() {
+    final on = _checked('other_recipient');
+    final box = _el('#checkout-recipient');
+    box?.toggleAttribute('hidden', !on);
+    final inputs = box?.querySelectorAll('input');
+    for (var i = 0; i < (inputs?.length ?? 0); i++) {
+      (inputs!.item(i) as web.Element).toggleAttribute('required', on);
+    }
+  }
+
+  // Bachai kora saved address (10.16 item 2): value server er `data-*` theke.
+  void _pick() {
+    final s = _el('[name="saved_address"]') as web.HTMLSelectElement;
+    final o = s.options.item(s.selectedIndex)!;
+    String data(String k) => o.getAttribute('data-$k') ?? '';
+    void set(String name, String value) => (_el('[name="$name"]') as web.HTMLInputElement?)?.value = value;
+    set('recipient.name', data('name'));
+    set('recipient.phone', data('phone'));
+    (_el('[name="other_recipient"]') as web.HTMLInputElement?)?.checked = o.hasAttribute('data-other');
+    _recipient();
+    set('address.district', data('district'));
+    _areas();
+    // List e na thakle kichu bachai hoy na (selectedIndex -1).
+    _areaSelect?.value = data('area');
+    set('area_other', data('area-other'));
+    set('address.line', data('line'));
+    _areas();
+    _clear();
+    _quote();
+    _error(_area.isEmpty ? 'area_not_served' : null);
+  }
 
   // Disabled (onno district er) field bad.
   String _v(String name) => ((_el('[name="$name"]:not([disabled])') as web.HTMLInputElement?)?.value ?? '').trim();
@@ -159,7 +186,7 @@ class _CheckoutFormState extends State<CheckoutForm> {
       s.disabled = off;
     }
     final sel = _areaSelect;
-    final other = sel?.value == '';
+    final other = sel != null && sel.selectedIndex >= 0 && sel.value == '';
     _el('#checkout-area-other')?.toggleAttribute('hidden', !other);
     // Delivery er shomoy: lekha server bosiyeche (10.6).
     final pick = sel == null || sel.selectedIndex < 0 ? null : sel.options.item(sel.selectedIndex);
