@@ -60,6 +60,20 @@ func paymentByTran(ctx context.Context, d *sql.DB, tranID string) (payment, erro
 	return p, err
 }
 
+// donePage: return er redirect, https://<primary domain>[/en]/order/<public_token>/done (8.9).
+func donePage(ctx context.Context, d *sql.DB, tranID string) (string, error) {
+	var url string
+	err := d.QueryRowContext(ctx, `SELECT 'https://' || sd.domain || CASE WHEN o.locale = 'en' THEN '/en' ELSE '' END
+		  || '/order/' || o.public_token || '/done'
+		FROM payments p JOIN orders o ON o.shop_id = p.shop_id AND o.id = p.order_id
+		JOIN shop_domains sd ON sd.shop_id = p.shop_id AND sd.is_primary
+		WHERE p.tran_id = $1 AND p.provider = 'sslcommerz'`, tranID).Scan(&url)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", order.ErrNotFound
+	}
+	return url, err
+}
+
 // lockPayment (8.9 step 5): order row, tarpor payment row; false = already succeeded (kichu korar nai).
 func lockPayment(ctx context.Context, tx *sql.Tx, p payment) (bool, error) {
 	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM orders WHERE shop_id = $1 AND id = $2 FOR UPDATE`,

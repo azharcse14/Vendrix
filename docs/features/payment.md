@@ -4,7 +4,7 @@ Design: 8.9, 12.2, 13.5 · Milestone: M10 · Code: `backend/internal/payment`
 
 ## Ki kore
 
-Shop `payment_methods` e `sslcommerz` chalu korle (credential row lagbe) customer online order dite pare: checkout `payment_url` dey, fail hole ba tab bondho hole `POST /api/orders/{token}/pay` e abar cheshta (M10 step 2). Taka asha dhora `Service.Validate` e (step 3). **Ekhono nai**: IPN/return route (tai `Validate` ke ekhono keu dake na), reconcile, auto-cancel er handler ar refund API (step 4–6); totodin online order `pending` e thake, tai production e chalu kora jabe na.
+Shop `payment_methods` e `sslcommerz` chalu korle (credential row lagbe) customer online order dite pare: checkout `payment_url` dey, fail hole ba tab bondho hole `POST /api/orders/{token}/pay` e abar cheshta (M10 step 2). Taka asha dhora `Service.Validate` e (step 3), IPN ar return route diye (step 4). **Ekhono nai**: reconcile, auto-cancel er handler ar refund API (step 5–6), website er pay button (step 7); tai production e chalu kora jabe na.
 
 ## Kivabe kaj kore
 
@@ -29,6 +29,13 @@ Validation (`Service.Validate(tranID, status, valID)`; IPN, success return ar re
 
 Return `true` shudhu jei call row `succeeded` korlo.
 
+IPN ar return (7.7; shop middleware chhara, client IP te mile minute e 120):
+
+1. Form (`MaxBytesReader` 64 KB; boro ba bhanga hole `400`). `tran_id` > 64, NUL ba bhanga UTF-8 = khali (`404`); `val_id` > 128 hole o khali.
+2. `POST /api/payments/sslcommerz/ipn`: `Validate`; `200`, ochena `tran_id` `404`, onno error `500` (SSLCommerz abar pathay).
+3. `GET`/`POST .../return/{result}`: `success` e `Validate` (fail holeo log kore cholte thake), `fail`/`cancel` e DB bodlay na; `303 https://<primary domain>[/en]/order/{public_token}/done?payment=<result>`, `no-store`. Ochena `tran_id` ba result `404`.
+4. `POST .../return/{result}` customer er browser theke SSLCommerz er page diye ashe, tai CrossOriginProtection bypass (4.2); IPN e bypass nai (server call, `Origin` thake na).
+
 Gateway client:
 
 1. `LoadCredential`: `shop.Credential` (`sslcommerz` row decrypt) → `shop.ParseSSLCommerz`; `APP_ENV=production` e `sandbox: true` hole error.
@@ -46,6 +53,8 @@ Ei kram e poro:
 | File → function | Ki kore |
 |---|---|
 | `backend/internal/payment/handler.go` → `Handlers`, `NewHandlers`, `Routes`, `Pay` | `/pay` route ar limit |
+| `handler.go` → `IPN`, `Return`, `gatewayForm`; `store.go` → `donePage` | Gateway er ferot ar redirect |
+| `backend/cmd/api/router.go` → `newHandler` | Return er CrossOriginProtection bypass |
 | `backend/internal/payment/service.go` → `Service`, `Start`, `Checkout` | Payment shuru |
 | `backend/internal/payment/service.go` → `Validate`, `valid` | Validation step 1–7 |
 | `backend/internal/payment/store.go` → `orderByToken`, `newPayment`, `sessionData`, `paymentByTran`, `lockPayment`, `failPayment`, `succeedPayment` | Query |
@@ -78,6 +87,10 @@ Ei kram e poro:
 | Cancel er por taka → `late_payment` refund, `sms.paid` na (14.2 test 6e) | `PaymentReceived` | `TestIPNLatePaymentIntegration` |
 | Ditiyo success → `duplicate` refund; porer cancel er refund asol payment e (14.2 test 6f; 8.8 v1.66) | `PaymentReceived`, `insertRefund` | `TestIPNDuplicateIntegration` |
 | `risk_level` 1 → confirm na; `partially_refunded` o paid (8.9 step 5, 8.8 v1.66) | `PaymentReceived`, `isPaid` | `TestIPNRiskIntegration` |
+| IPN `200`/`404`/`500`; boro body `400`, NUL/lomba `tran_id` `404`; minute e 120 (IPN + return); uttor ba log e secret na (7.8, 8.9) | `IPN`, `gatewayForm` | `TestIPNRouteIntegration` |
+| Fake return (bhul ba onno payment er `val_id`), failed IPN, `fail`/`cancel` → payment bodlay na (14.2 test 6i) | `Return`, `Validate` | `TestFakeReturnIntegration` |
+| Return `303` done page (`/en`), gateway fail eo; ochena `tran_id`/result `404` (8.9) | `Return`, `donePage` | `TestReturnRedirectIntegration` |
+| Shudhu return POST cross-site e chole, IPN browser theke `403` (4.2) | `newHandler` | `TestCrossOrigin` |
 
 ## Data
 
@@ -85,7 +98,7 @@ Ei kram e poro:
 
 ## Bhul hole ki hoy
 
-- Validation fail (gateway, credential, DB): error, kichu likha na; IPN abar ashe, reconcile dhore (step 4, 5).
+- Validation fail (gateway, credential, DB): error, kichu likha na; IPN `500` bole abar ashe, reconcile dhore (step 5).
 - Session fail: order thake, `payment_url: null`, log e `payment session` (secret chhara).
 - Credential nai: `shop.ErrNoCredential`. Akar bhul ba production e sandbox: error, secret chhara.
 - Gateway call fail: `sslcommerz session|validation|query: ...`; URL (tate `store_passwd`) error e thake na. Session er `failedreason` error e jay (200 okkhor, password `***`).

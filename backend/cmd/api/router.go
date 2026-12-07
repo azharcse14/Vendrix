@@ -131,6 +131,8 @@ func newHandler(cfg config.Config, log *slog.Logger, d *sql.DB, health pinger) (
 	inventory.NewHandlers(d, log).Routes(mux, staff)
 
 	cop := http.NewCrossOriginProtection()
+	// SSLCommerz er page theke customer er browser POST kore (4.2, 8.9); handler browser er kothay bisshash kore na
+	cop.AddInsecureBypassPattern("POST /api/payments/sslcommerz/return/{result}")
 	for _, o := range cfg.AdminOrigins {
 		if err := cop.AddTrustedOrigin(o); err != nil {
 			return nil, fmt.Errorf("ADMIN_ORIGINS %q: %w", o, err)
