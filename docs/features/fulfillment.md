@@ -87,7 +87,7 @@ Ei kram e poro:
 - Na-allowed obostha (order confirmed na, fulfillment open na, active shipment, prepaid undo): `409 invalid_transition`; online unpaid edit `409 payment_required`.
 - Batch kom `409 out_of_stock`; +10% er beshi `409 weight_over_limit`; duitai rollback, kichu likha na.
 - Role: `staff` er refund ba vendor er shob item bad `403 forbidden` (rollback); onno shop/vendor `404 not_found`.
-- Refund baki taka-r beshi hole komano hoy, baki 0 hole row na (`insertRefund`). Refund row `pending`; gateway refund record M10 step 6.
+- Refund baki taka-r beshi hole komano hoy, baki 0 hole row na (`insertRefund`). Refund row `pending`; `done`/`failed` admin lekhe ([payment.md](payment.md)).
 
 ## Bodlanor age mone rakho
 

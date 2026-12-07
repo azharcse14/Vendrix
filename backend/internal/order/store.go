@@ -418,6 +418,11 @@ type OrderDetail struct {
 	Fulfillments []AdminFulfillment `json:"fulfillments"`
 	History      []HistoryRow       `json:"history"`
 	Notes        []Note             `json:"notes,omitempty"`
+	// moneyDetail: vendor role e kono ta na; staff e payments/refunds na
+	PaymentRisk *bool              `json:"payment_risk,omitempty"`
+	Shipments   *[]ShipmentRow     `json:"shipments,omitempty"`
+	Payments    *[]json.RawMessage `json:"payments,omitempty"`
+	Refunds     *[]json.RawMessage `json:"refunds,omitempty"`
 }
 
 // orderDetail: vendor (> 0 ba -1) er fulfillment na thakle ErrNotFound (onno vendor er order ache kina bola na).

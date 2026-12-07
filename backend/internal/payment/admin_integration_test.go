@@ -114,7 +114,7 @@ func (f *payFx) codDelivered(variant int64) (orderID, shipmentID int64) {
 	f.t.Helper()
 	_, orderID = f.online(variant)
 	f.exec(`DELETE FROM payments WHERE order_id = $1`, orderID)
-	f.exec(`UPDATE orders SET payment_method = 'cod', payment_status = 'paid', status = 'confirmed' WHERE id = $1`, orderID)
+	f.exec(`UPDATE orders SET payment_method = 'cod', payment_status = 'paid', status = 'confirmed', display_status = 'delivered' WHERE id = $1`, orderID)
 	f.exec(`UPDATE order_fulfillments SET status = 'delivered' WHERE order_id = $1`, orderID)
 	shipmentID = f.id(`INSERT INTO shipments (shop_id, order_id, fulfillment_id, vendor_id, carrier, status, cod_amount, delivered_at)
 		SELECT shop_id, order_id, id, vendor_id, 'steadfast', 'delivered', total, now() FROM order_fulfillments WHERE order_id = $1
@@ -159,8 +159,8 @@ func TestRefundRecordIntegration(t *testing.T) {
 	}
 
 	r := f.ok("create", f.adm(own, "POST", create, in("fulfillment_id", ful)), http.StatusCreated)
-	if fmt.Sprint(r["status"], r["kind"], r["amount"], r["payment_id"], r["fulfillment_id"], r["order_id"], r["method"]) !=
-		fmt.Sprint("pending", "manual", 10000, pid, ful, id, "sslcommerz") || r["order_number"] == "" || r["created_at"] == nil {
+	if fmt.Sprintln(r["status"], r["kind"], r["amount"], r["payment_id"], r["fulfillment_id"], r["order_id"], r["method"]) !=
+		fmt.Sprintln("pending", "manual", 10000, pid, ful, id, "sslcommerz") || r["order_number"] == "" || r["created_at"] == nil {
 		t.Errorf("row: %v", r)
 	}
 	if f.payStatus(id) != "paid" || f.refundSMS() != 0 {
@@ -283,14 +283,14 @@ func TestRefundRecordIntegration(t *testing.T) {
 	d := f.ok("detail", f.adm(own, "GET", detail, nil), http.StatusOK)
 	sh := d["shipments"].([]any)[0].(m)
 	if d["payment_risk"] != false || len(d["refunds"].([]any)) != 2 || len(d["payments"].([]any)) != 0 ||
-		fmt.Sprint(sh["carrier"], sh["status"], sh["cod_amount"], sh["tracking_code"]) != fmt.Sprint("steadfast", "delivered", 56000, nil) ||
+		fmt.Sprintln(sh["carrier"], sh["status"], sh["cod_amount"], sh["tracking_code"]) != fmt.Sprintln("steadfast", "delivered", 56000, nil) ||
 		sh["fulfillment_id"] == nil {
 		t.Errorf("owner detail: %v", d)
 	}
 	f.exec(`UPDATE payments SET risk_level = 1 WHERE id = $1`, pid)
 	d = f.ok("admin detail", f.adm(f.staff("a", "admin"), "GET", fmt.Sprintf("/api/admin/orders/%d", id), nil), http.StatusOK)
 	p := d["payments"].([]any)[0].(m)
-	if d["payment_risk"] != true || fmt.Sprint(p["status"], p["amount"], p["store_amount"], p["bank_tran_id"]) != fmt.Sprint("succeeded", 56000, 54600, "BANK-v1") {
+	if d["payment_risk"] != true || fmt.Sprintln(p["status"], p["amount"], p["store_amount"], p["bank_tran_id"]) != fmt.Sprintln("succeeded", 56000, 54600, "BANK-v1") {
 		t.Errorf("admin detail: %v", d)
 	}
 	d = f.ok("staff detail", f.adm(f.staff("a", "staff"), "GET", detail, nil), http.StatusOK)
@@ -322,8 +322,8 @@ func TestSettlementIntegration(t *testing.T) {
 		t.Fatalf("list: %v", list)
 	}
 	p := list[0].(m)
-	if fmt.Sprint(p["id"], p["order_id"], p["amount"], p["store_amount"], p["risk_level"], p["bank_tran_id"], p["settled_at"], p["settlement_ref"]) !=
-		fmt.Sprint(pid, id, 56000, 54600, 0, "BANK-v1", nil, nil) || p["tran_id"] == "" || p["order_number"] == "" || p["created_at"] == nil {
+	if fmt.Sprintln(p["id"], p["order_id"], p["amount"], p["store_amount"], p["risk_level"], p["bank_tran_id"], p["settled_at"], p["settlement_ref"]) !=
+		fmt.Sprintln(pid, id, 56000, 54600, 0, "BANK-v1", nil, nil) || p["tran_id"] == "" || p["order_number"] == "" || p["created_at"] == nil {
 		t.Errorf("row: %v", p)
 	}
 	f.fails("bhul filter", f.adm(own, "GET", "/api/admin/payments?unsettled=x", nil), 400, "validation_failed", "unsettled")

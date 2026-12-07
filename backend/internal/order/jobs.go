@@ -119,6 +119,22 @@ func JobHandlers(d *sql.DB, sms notify.SMS, log *slog.Logger, confirmSecret stri
 			}
 			return sms.Send(ctx, j.ShopID, o.phone, notify.AmountText("sms.paid", o.locale, o.override["sms.paid"], o.shop, o.number, amount))
 		},
+		"sms.refund": func(ctx context.Context, j jobs.Job) error {
+			o, err := loadSMSOrder(ctx, d, j, "sms.refund")
+			if err != nil {
+				return err
+			}
+			var p refundPayload
+			if err := json.Unmarshal(j.Payload, &p); err != nil {
+				return err
+			}
+			var amount int64
+			if err := d.QueryRowContext(ctx, `SELECT amount FROM refunds WHERE shop_id = $1 AND id = $2 AND order_id = $3`,
+				j.ShopID, p.RefundID, o.id).Scan(&amount); err != nil {
+				return err
+			}
+			return sms.Send(ctx, j.ShopID, o.phone, notify.AmountText("sms.refund", o.locale, o.override["sms.refund"], o.shop, o.number, amount))
+		},
 		// 8.16, 11.7 item 5: protiti shipment e (abar pathale notun tracking); cancelled order e na
 		"sms.shipped": func(ctx context.Context, j jobs.Job) error {
 			o, err := loadSMSOrder(ctx, d, j, "sms.shipped")

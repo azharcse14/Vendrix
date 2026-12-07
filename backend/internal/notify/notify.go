@@ -139,6 +139,10 @@ var orderDefault = map[string]map[string]string{
 		"bn": "{shop}: অর্ডার {number} এর পেমেন্ট পেয়েছি {total}।",
 		"en": "{shop}: Payment received for order {number}: {total}.",
 	},
+	"sms.refund": {
+		"bn": "{shop}: অর্ডার {number} এর {total} ফেরত দেওয়া হয়েছে।",
+		"en": "{shop}: Refund of {total} sent for order {number}.",
+	},
 }
 
 // OrderText: OTPText er kram (9.8); {number} ar (link thakle) {link} chhara lekha bad, karon oi SMS kaje lage na.
@@ -210,6 +214,7 @@ var smsRequired = map[string][]string{
 	"sms.shipped":       {"{number}", "{link}", "{tracking}"},
 	"sms.total_changed": {"{number}", "{total}"},
 	"sms.paid":          {"{number}", "{total}"},
+	"sms.refund":        {"{number}", "{total}"},
 	"sms.delivered":     {"{number}", "{link}"},
 }
 

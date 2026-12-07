@@ -382,29 +382,18 @@ func restock(ctx context.Context, tx *sql.Tx, shopID int64, items []int64, reaso
 }
 
 // insertRefund (8.8, 8.11): cancel, reprice, return, late_payment. fid 0 = NULL (edit, puro order); cancel e
-// refunds_cancel_once e ekbar-i. Baki taka porjonto komano, baki 0 hole row na (v1.66 item 3: age manual refund thakle
-// cancel atke na). Baki = succeeded payment + delivered shipment er cod_amount (COD e payment row nai) − refund
-// (failed bad); duplicate payment ar tar refund ei hishab er baire (item 2). Caller order lock dhore ache.
-// Method payment er (COD e cash, v1.43). Status pending.
+// refunds_cancel_once e ekbar-i. refundLeft porjonto komano, baki 0 hole row na (v1.66 item 3: age manual refund
+// thakle cancel atke na). Caller order lock dhore ache. Method payment er (COD e cash, v1.43).
 func insertRefund(ctx context.Context, tx *sql.Tx, shopID int64, o *locked, fid, amount int64, kind, reason string) error {
-	var left int64
-	if err := tx.QueryRowContext(ctx, `SELECT (SELECT COALESCE(sum(p.amount), 0) FROM payments p
-			WHERE p.shop_id = $1 AND p.order_id = $2 AND p.status = 'succeeded' AND NOT EXISTS (SELECT 1 FROM refunds d
-				WHERE d.shop_id = $1 AND d.order_id = $2 AND d.payment_id = p.id AND d.kind = 'duplicate'))
-		+ (SELECT COALESCE(sum(cod_amount), 0) FROM shipments WHERE shop_id = $1 AND order_id = $2 AND status = 'delivered')
-		- (SELECT COALESCE(sum(amount), 0) FROM refunds
-			WHERE shop_id = $1 AND order_id = $2 AND status <> 'failed' AND kind <> 'duplicate')`, shopID, o.id).Scan(&left); err != nil {
+	left, err := refundLeft(ctx, tx, shopID, o.id)
+	if amount = min(amount, left); err != nil || amount <= 0 {
 		return err
 	}
-	if amount = min(amount, left); amount <= 0 {
-		return nil
+	method := o.method
+	if method == "cod" {
+		method = "cash"
 	}
-	_, err := tx.ExecContext(ctx, `INSERT INTO refunds (shop_id, order_id, fulfillment_id, payment_id, amount, method, kind, reason)
-		VALUES ($1, $2, NULLIF($3::bigint, 0), (SELECT max(p.id) FROM payments p
-				WHERE p.shop_id = $1 AND p.order_id = $2 AND p.status = 'succeeded' AND NOT EXISTS (SELECT 1 FROM refunds d
-					WHERE d.shop_id = $1 AND d.order_id = $2 AND d.payment_id = p.id AND d.kind = 'duplicate')),
-			$4, CASE WHEN $5 = 'cod' THEN 'cash' ELSE $5 END, $6, $7)`,
-		shopID, o.id, fid, amount, o.method, kind, reason)
+	_, err = addRefund(ctx, tx, shopID, o.id, fid, 0, amount, method, kind, reason, 0)
 	return err
 }
 

@@ -133,7 +133,11 @@ func (h *Handlers) AdminOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	st, _ := httpx.StaffFrom(r.Context())
-	d, err := orderDetail(r.Context(), h.db, st.ShopID, id, scope(ByStaff(st)))
+	vendor := scope(ByStaff(st))
+	d, err := orderDetail(r.Context(), h.db, st.ShopID, id, vendor)
+	if err == nil && vendor == 0 {
+		err = moneyDetail(r.Context(), h.db, st.ShopID, st.Role, &d)
+	}
 	if err != nil {
 		h.adminError(w, r, err)
 		return

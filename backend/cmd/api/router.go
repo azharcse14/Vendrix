@@ -125,7 +125,9 @@ func newHandler(cfg config.Config, log *slog.Logger, d *sql.DB, health pinger) (
 		StartPayment: pay.Checkout, OnlineMin: payment.MinAmount, OnlineMax: payment.MaxAmount})
 	oh.Alert = hook
 	oh.Routes(mux, func(h http.Handler) http.Handler { return public(optCustomer(h)) })
-	payment.NewHandlers(pay).Routes(mux, func(h http.Handler) http.Handler { return public(optCustomer(h)) })
+	ph := payment.NewHandlers(pay)
+	ph.Routes(mux, func(h http.Handler) http.Handler { return public(optCustomer(h)) })
+	ph.AdminRoutes(mux, staff)
 	oh.MeRoutes(mux, func(h http.Handler) http.Handler { return public(customer(h)) })
 	oh.AdminRoutes(mux, staff)
 	inventory.NewHandlers(d, log).Routes(mux, staff)

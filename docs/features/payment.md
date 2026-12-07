@@ -4,7 +4,7 @@ Design: 8.9, 12.2, 13.5 · Milestone: M10 · Code: `backend/internal/payment`
 
 ## Ki kore
 
-Shop `payment_methods` e `sslcommerz` chalu korle (credential row lagbe) customer online order dite pare: checkout `payment_url` dey, fail hole ba tab bondho hole `POST /api/orders/{token}/pay` e abar cheshta (M10 step 2). Taka asha dhora `Service.Validate` e (step 3), IPN ar return route diye (step 4); IPN na ashle `payment.reconcile` job dhore, 30 minute e unpaid order auto-cancel (step 5). Website: checkout theke gateway te redirect, order/done page e obostha ar pay button (step 7, [website-pages.md](website-pages.md) item 11–12, [website.md](website.md) BFF ar CSP). **Ekhono nai**: refund API (step 6); tai production e chalu kora jabe na.
+Shop `payment_methods` e `sslcommerz` chalu korle (credential row lagbe) customer online order dite pare: checkout `payment_url` dey, fail hole ba tab bondho hole `POST /api/orders/{token}/pay` e abar cheshta (M10 step 2). Taka asha dhora `Service.Validate` e (step 3), IPN ar return route diye (step 4); IPN na ashle `payment.reconcile` job dhore, 30 minute e unpaid order auto-cancel (step 5). Website: checkout theke gateway te redirect, order/done page e obostha ar pay button (step 7, [website-pages.md](website-pages.md) item 11–12, [website.md](website.md) BFF ar CSP). Refund er record ar gateway settlement admin API te (step 6). Website er pay button M10 step 7, admin screen step 8.
 
 ## Kivabe kaj kore
 
@@ -44,6 +44,15 @@ Job (`jobs.go`; `cmd/api/main.go` register kore):
 4. `order.auto_cancel_unpaid` (checkout er 30 minute por): order `pending`, online, unpaid na hole kichu na (risk hold paid, tai chhoy na). `succeeded` na shob payment ekbar `check` (call mile 45 second). Call fail e error (retry, 6 attempt); order 2 ghontar purono hole fail holeo cancel.
 5. Cancel `order.CancelUnpaid`: lock er por abar unpaid dekhe `TransitionOrder(cancelled, system)`: fulfillment, stock, coupon ferot, `sms.cancelled`.
 
+Refund ar settlement (`admin.go`; shudhu owner/admin, `no-store`, shop session theke; niyom 7.7 v1.66, 8.8 v1.66):
+
+1. `POST /api/admin/orders/{id}/refunds {amount, method, reason, fulfillment_id?, payment_id?}` → `201` row (`pending`). `order.CreateRefund` order row lock kore: online e `method` payment er, COD e `cash`/`bank_transfer`/`bkash`/`nagad`; shima `refundLeft` (duplicate chhara succeeded payment + delivered `cod_amount` − `failed` chhara refund); `payment_id` duplicate payment hole `kind = 'duplicate'`, shima oi payment er `amount`. Duibar submit e duita row hote pare (idempotency key nai), kintu mot kokhono shimar beshi na.
+2. `PATCH /api/admin/refunds/{id} {status: done|failed, provider_ref?}` → `200` row. `order.FinishRefund`: order → refund row lock, `pending` theke ekbar (`409`), `done` e `cash` chhara `provider_ref`; `done` e `payment_status` (`paid`/`partially_refunded`/`refunded`; `duplicate` gona hoy na) ar `sms.refund`.
+3. `GET /api/admin/refunds?status=&page=`: `pending` age (purono theke), tarpor baki (notun age).
+4. `GET /api/admin/payments?unsettled=true&page=`: shudhu `succeeded`. `PATCH /api/admin/payments/{id}/settlement {settled_at, settlement_ref}` → `204`; `settled_at` shop er ajker por na; abar dile bodlay (audit e ager man).
+5. `GET /api/admin/orders/{id}` (`order.moneyDetail`): shop staff `payment_risk`, `shipments`; owner/admin `payments`, `refunds`; vendor role kichu na.
+6. Audit: `refund.create`, `refund.update`, `payment.settlement` (karon ba phone na).
+
 Gateway client:
 
 1. `LoadCredential`: `shop.Credential` (`sslcommerz` row decrypt) → `shop.ParseSSLCommerz`; `APP_ENV=production` e `sandbox: true` hole error.
@@ -71,6 +80,8 @@ Ei kram e poro:
 | `backend/internal/payment/store.go` → `orderByToken`, `newPayment`, `sessionData`, `paymentByTran`, `lockPayment`, `failPayment`, `succeedPayment` | Query |
 | `backend/internal/order/payable.go` → `canPay`, `LockPayable` | Payable kina (view er `can_pay` o) |
 | `backend/internal/order/payable.go` → `PaymentReceived`, `PaymentOutcome` | Taka ashle order: paid, confirm, late/duplicate refund, `sms.paid` |
+| `backend/internal/payment/admin.go` → `AdminRoutes`, `createRefund`, `finishRefund`, `refunds`, `payments`, `settle`, `pastDate`, `logAudit`, `adminError` | Admin er refund ar settlement route |
+| `backend/internal/order/money.go` → `CreateRefund`, `FinishRefund`, `refundLeft`, `addRefund`, `RefundRows`, `PaymentRows`, `moneyDetail` | Refund er shima, `payment_status`, list, order detail |
 | `backend/internal/payment/gateway.go` → `LoadCredential` | Shop er credential, production e sandbox na |
 | `gateway.go` → `Client`, `NewClient`, `Session`, `Validate`, `Query`, `call` | Gateway call |
 | `gateway.go` → `Transaction`, `Amount`, `ParseAmount`, `MinAmount`, `MaxAmount` | Uttor er whitelist field, taka ↔ poisha |
@@ -107,6 +118,8 @@ Ei kram e poro:
 | Dhap 15m/1h/6h/24h → `NULL`, call fail e 1h, mismatch `NULL`; purono `initiated` alert ekbar; ek run e 20; job 10 minute e ekta (8.9, 13.8) | `reschedule`, `ScheduleReconcile`, `alert` | `TestReconcileScheduleIntegration` |
 | Auto-cancel: age reconcile, stock/coupon ferot; paid, risk hold, COD te na; lock er por abar; fail e retry, 2 ghontay cancel (8.9, 14.2 test 26) | `autoCancel`, `CancelUnpaid` | `TestAutoCancelUnpaidIntegration` |
 | IPN × `/pay` × auto-cancel ekshathe deadlock na (14.2 test 30) | `lockPayment`, `LockPayable`, `CancelUnpaid` | `TestPaymentPayIPNRaceIntegration` |
+| Refund: shima, method, `pending` theke ekbar (parallel o), `provider_ref`, `payment_status`, duplicate, `sms.refund`, audit, role, shop, order detail (7.7, 8.8 v1.66) | `CreateRefund`, `FinishRefund`, `moneyDetail` | `TestRefundRecordIntegration`, `TestRefundSMSLength`, `TestAdminRouteRoles`, `TestAdminWriteAuditIntegration` |
+| Settlement: shudhu `succeeded`, tarikh bhobishyote na, ager man audit e (7.7) | `settle` | `TestSettlementIntegration` |
 
 ## Data
 
