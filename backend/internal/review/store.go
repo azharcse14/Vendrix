@@ -3,6 +3,7 @@ package review
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 )
 
@@ -150,4 +151,54 @@ func ForOrder(ctx context.Context, d *sql.DB, shopID, orderID int64) ([]Item, er
 		out = append(out, it)
 	}
 	return out, rows.Err()
+}
+
+// filter: admin list er filter; invalid (zero) = shob.
+type filter struct {
+	id, rating sql.NullInt64
+	hidden     sql.NullBool
+}
+
+type querier interface {
+	QueryContext(ctx context.Context, q string, args ...any) (*sql.Rows, error)
+}
+
+// adminRows: admin er row (11.9 item 1), notun age; list ar PATCH er response duitai ekhan theke.
+func adminRows(ctx context.Context, q querier, shopID int64, f filter, limit, offset int) (out []json.RawMessage, total int64, err error) {
+	rows, err := q.QueryContext(ctx, `SELECT jsonb_build_object('id', r.id, 'product_id', r.product_id, 'product_name', p.name,
+		'order_id', r.order_id, 'order_number', o.order_number, 'reviewer_name', r.reviewer_name, 'rating', r.rating,
+		'comment', r.comment, 'is_hidden', r.is_hidden, 'created_at', r.created_at, 'updated_at', r.updated_at), count(*) OVER ()
+		FROM reviews r
+		JOIN products p ON p.shop_id = r.shop_id AND p.id = r.product_id
+		JOIN orders o ON o.shop_id = r.shop_id AND o.id = r.order_id
+		WHERE r.shop_id = $1 AND ($2::bigint IS NULL OR r.id = $2) AND ($3::boolean IS NULL OR r.is_hidden = $3)
+		AND ($4::int IS NULL OR r.rating = $4)
+		ORDER BY r.created_at DESC, r.id DESC LIMIT $5 OFFSET $6`, shopID, f.id, f.hidden, f.rating, limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var row json.RawMessage
+		if err := rows.Scan(&row, &total); err != nil {
+			return nil, 0, err
+		}
+		out = append(out, row)
+	}
+	return out, total, rows.Err()
+}
+
+func lockByID(ctx context.Context, tx *sql.Tx, shopID, id int64) (productID int64, rating int, hidden bool, err error) {
+	err = tx.QueryRowContext(ctx, `SELECT product_id, rating, is_hidden FROM reviews WHERE shop_id = $1 AND id = $2 FOR UPDATE`,
+		shopID, id).Scan(&productID, &rating, &hidden)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = ErrNotFound
+	}
+	return productID, rating, hidden, err
+}
+
+// updateHidden: updated_at customer er edit er shomoy, tai ekhane bodlay na.
+func updateHidden(ctx context.Context, tx *sql.Tx, shopID, id int64, hidden bool) error {
+	_, err := tx.ExecContext(ctx, `UPDATE reviews SET is_hidden = $3 WHERE shop_id = $1 AND id = $2`, shopID, id, hidden)
+	return err
 }

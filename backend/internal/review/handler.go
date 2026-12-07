@@ -81,7 +81,7 @@ func (h *Handlers) save(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// fail: Save, List ar ForToken er error → HTTP code.
+// fail: Save, List, ForToken ar admin er error → HTTP code.
 func (h *Handlers) fail(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, ErrNotFound):

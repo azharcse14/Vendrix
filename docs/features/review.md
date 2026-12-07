@@ -1,10 +1,10 @@
 # Review
 
-Design: 7.2, 7.5, 7.8, 8.14 · Milestone: M9 · Code: `backend/internal/review`
+Design: 7.2, 7.5, 7.7, 7.8, 8.14, 11.9 · Milestone: M9 · Code: `backend/internal/review`
 
 ## Ki kore
 
-Delivered product e customer order er token diye rating (1–5), naam ar comment dey; 30 din porjonto ekoi form e bodlay. Product er rating shathe shathe bodlay. Product er review list public (`GET /api/products/{slug}/reviews`); review page er data order er token diye (`GET /api/orders/{token}/reviews`), ar order view er `can_review`. Moderation, website ar admin screen M9 er porer step.
+Delivered product e customer order er token diye rating (1–5), naam ar comment dey; 30 din porjonto ekoi form e bodlay. Product er rating shathe shathe bodlay. Product er review list public (`GET /api/products/{slug}/reviews`); review page er data order er token diye (`GET /api/orders/{token}/reviews`), ar order view er `can_review`. Owner/admin review lukay ba abar dekhay (`/api/admin/reviews`); delete ba reply nai. Website ar admin screen M9 er porer step.
 
 ## Kivabe kaj kore
 
@@ -15,6 +15,8 @@ Delivered product e customer order er token diye rating (1–5), naam ar comment
 5. Row na thakle `orderProduct` (active item, delivered, item er `vendor_id`) → `insert` (`ON CONFLICT DO NOTHING`) → `addRating(+rating, +1)`. Parallel submit e je insert hare se abar `lockReview` kore edit hoy (`200`).
 6. `list` → `List`: slug er product `GET /api/products/{slug}` er moto dekha gele (`visibleProduct`) lukano na emon review, notun age, paged (7.1).
 7. `forOrder` → `ForToken` → `ForOrder` (`no-store`): delivered ba age review kora product ek-ekbar, naam order item er snapshot. `can_review`: review thakle 30 din er moddhe, na thakle true (delivered). Nijer lukano review o ferot ashe. `order.ViewByToken` eki `ForOrder` theke `can_review` banay.
+8. `AdminRoutes` (`admin.go`, owner/admin): `adminList` → `adminRows` (`?hidden=0|1&rating=&page=&limit=`, paged, notun age, `no-store`).
+9. `moderate` → `setHidden`, ek tx: `lockByID` (`FOR UPDATE`) → value bodlale `updateHidden` → `addRating(∓rating, ∓1)` → `audit.Log` (`review.hide` / `review.unhide`); response notun row.
 
 ## Code er map
 
@@ -25,8 +27,10 @@ Ei kram e poro:
 | `handler.go` → `Routes`, `save`, `list`, `forOrder`, `fail` | Route, limit, error → HTTP code |
 | `service.go` → `Save`, `clean`, `List`, `ForToken` | Field niyom, create/edit er siddhanto, transaction; list er dui path |
 | `store.go` → `ForOrder` ar baki | SQL: lock, order er product, insert, update, rating, public list, review-joggo product |
+| `admin.go` → `AdminRoutes`, `adminList`, `moderate`, `setHidden` | Admin list ar hide/unhide |
+| `store.go` → `adminRows`, `lockByID`, `updateHidden` | Admin er SQL; list ar PATCH er row ek query theke |
 | `internal/order/view.go` → `ViewByToken` | Order view er `can_review` |
-| `cmd/api/router.go` | `review.NewHandlers(d, log).Routes(mux, public)` |
+| `cmd/api/router.go` | `review.NewHandlers(d, log).Routes(mux, public)` ar `.AdminRoutes(mux, staff)` |
 
 ## Niyom ar tar test
 
@@ -40,10 +44,13 @@ Ei kram e poro:
 | Ek IP te minute e 10 (7.8) | `Routes` | `TestReviewCreateIntegration` |
 | Public list e lukano, order, user, phone, ID na; product dekha na gele `404` (7.2) | `listPublic`, `visibleProduct` | `TestReviewListIntegration` |
 | Review-joggo item, `can_review`, `is_editable`, order view er `can_review` (8.14 item 8) | `ForOrder` | `TestReviewOrderViewIntegration` |
+| Admin list, filter; hide biyog, unhide jog, ekoi value no-op (audit o na); audit e shudhu `{is_hidden}` (8.14 item 10, 11.9) | `adminRows`, `setHidden` | `TestReviewModerationIntegration` |
+| Edit × hide parallel e `rating_sum` = dekha jawa review er jog (8.14 item 10) | `lockByID`, `lockReview` | `TestReviewConcurrentIntegration` |
+| Shudhu owner/admin; onno shop er review list e na, `PATCH` `404` (11.2, Rule 3) | `AdminRoutes`, `adminRows`, `lockByID` | `TestAdminRouteRoles`, `TestReviewShopIsolationIntegration` |
 
 ## Data
 
-`reviews` (`UNIQUE (order_id, product_id)`, `shop_app` er DELETE nai), `products.rating_sum`, `products.review_count` (`001_init.sql`). Product er `updated_at` bodlay na.
+`reviews` (`UNIQUE (order_id, product_id)`, `shop_app` er DELETE nai), `products.rating_sum`, `products.review_count` (`001_init.sql`). Product er `updated_at` bodlay na; review er `updated_at` shudhu customer er edit e (hide/unhide e na).
 
 ## Bhul hole ki hoy
 
@@ -56,6 +63,9 @@ Ei kram e poro:
 | Review er 30 din par | `409 review_locked` |
 | Field bhul | `400 validation_failed` + `fields` |
 | Minute e 10 er beshi | `429 rate_limited` |
+| Admin: ochena ba onno shop er review id | `404 not_found` |
+| Admin: `hidden`, `rating` filter ba `is_hidden` bhul | `400 validation_failed` + `fields` |
+| Admin: `staff` ba vendor role | `403 forbidden` |
 
 ## Bodlanor age mone rakho
 
