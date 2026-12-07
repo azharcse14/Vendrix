@@ -19,12 +19,12 @@ English version e shob route er samne `/en`.
 | `/order/{token}/done` | Order er por | Na | Payment status check (v1.66: `payment_status`, pay button; 10.15) |
 | `/confirm/{confirm_token}` | COD confirm (v1.4: alada token, shudhu SMS e, 8.10) | Na | `noindex`, `no-referrer` |
 | `/order/{token}/review` | Review | Na | Delivered hole (v1.65: 10.14) |
-| `/invoice/{token}` | Printable invoice | Na | Print CSS |
+| `/invoice/{token}` | Printable invoice | Na | Print CSS (v1.67: 10.16) |
 | `/track` | Order tracking | Na | Order number + phone (POST form). v1.33: form nijer page e SSR POST (`POST /track`), BFF na; uttor oi response e (10.13 item 6) |
 | `/login` | OTP login | | v1.19: `@client LoginForm`, Turnstile (10.11) |
-| `/account`, `/account/orders`, `/account/addresses`, `/account/wishlist`, `/account/profile`, `/account/privacy` | Account | Hya | v1.19: M4 e shudhu `/account` (naam, bhasha, logout); baki tar milestone e (10.11). v1.28: `/account/wishlist` M5 e (10.12). v1.32: `/account/orders` M6 e, `/account/addresses` M11 e (10.13) |
+| `/account`, `/account/orders`, `/account/addresses`, `/account/wishlist`, `/account/profile`, `/account/privacy` | Account | Hya | v1.19: M4 e shudhu `/account` (naam, bhasha, logout); baki tar milestone e (10.11). v1.28: `/account/wishlist` M5 e (10.12). v1.32: `/account/orders` M6 e, `/account/addresses` M11 e (10.13) . v1.67: `addresses`, `privacy` (10.16); `/account/profile` alada route na, `/account` form ei |
 | `/policy/{terms,return,refund,delivery,privacy}` | Policy | Na | Bangla badhyotamulok |
-| `/contact`, `/faq`, `/complaint` | Support | Na | DBID, BFSA number footer e |
+| `/contact`, `/faq`, `/complaint` | Support | Na | DBID, BFSA number footer e (v1.67: 10.16) |
 | `/print/{kind}?token=` | Staff er packing slip, pick list | Signed token (10 min) | Admin theke khole; `Referrer-Policy: no-referrer` |
 | `/sitemap.xml`, `/robots.txt` | SEO | Na | |
 
@@ -164,6 +164,7 @@ Browser kokhono Go API te jay na (CORS shudhu admin), tai `@client` component ar
 | POST | `/_/complaint`, `/_/review/{token}` | `/api/complaints`, `/api/reviews` (v1.65: review er path e token, `303` → `/order/{token}/review`, 10.14; v1.33: `/_/track` nai, `/track` nijer page e SSR POST, 10.13 item 6) |
 | PATCH, POST | `/_/account` | v1.26: `PATCH /api/me` (JS chhara form er POST o PATCH hoye jay, `apiMethod`) |
 | PATCH, POST, DELETE | `/_/account/...` | `/api/me/...` (v1.32: address M11 e, 10.13) |
+| GET | `/_/account/export` | v1.67: `GET /api/me/export`, body ar `Content-Disposition` hubohu (10.16) |
 
 Niyom:
 
@@ -236,4 +237,17 @@ Claude decide (advisor agent) 25 November 2026, user bodlate paren (16.1). Backe
 2. **Order ar done page**: `payment_status` er obostha (bn/en); `can_pay` hole pay button, JS chhara form `POST /_/orders/{token}/pay`. Done page e `?payment=fail|cancel|success` shudhu lekha bachai; paid kina shudhu API theke. "Abar dekho" link, auto poll na.
 3. **BFF** `/_/orders/{token}/pay`: `payment_url` er host list e thakle `303` shekhane, na hole (`null`, onno host) `303 /order/{token}/done?payment=fail`.
 4. **CSP**: shudhu order ar done page er `form-action` e `'self' https://sandbox.sslcommerz.com https://securepay.sslcommerz.com` (form er porer redirect o eta dhore). Onno gateway host jog hole ei list o. Token page e third-party script na (age thekei).
+
+### 10.16 M11 er decision (v1.67)
+
+Niyom 11.10, path 7.2, 7.3, 7.5. 16.1 (Claude decide). Shob page `/en` shoho.
+
+1. **Address** (`/account/addresses`): SSR list, add form, `?edit={id}` e edit; JS chhara. BFF `POST /_/account/addresses`, `.../{id}` (Go te `PATCH`), `.../{id}/delete`; `303` page e, bhul hole `?error=<code>`. Login chhara `/login`. `/account` e link ar profile form e email field.
+2. **Checkout**: login customer er address thakle `CheckoutForm` e `select` (default age theke bachai); bachle recipient, district, area ("Onno area" shoho), line bhore ar quote abar; recipient account er naam/phone theke alada hole "onno kauke pathacchi" on. "Save koro" checkbox na; guest e kichu na; order API bodlay na.
+3. **Privacy** (`/account/privacy`): export ar delete request er form (delete e `required` confirm checkbox), protitir obostha; `done` export er 7 din download link. Delete `done` hole session revoke, tai porer request `/login`.
+4. **Invoice** (`/invoice/{token}`): token page (`no-referrer`, `noindex`, `private, no-store`, bairer script na), A4 print CSS, print button na (browser er menu), `?paper` na; bhasha order er `locale` (URL er na). Order page e link (cancelled e na); robots e disallow.
+5. **Complaint** (`/complaint`): `@client ComplaintForm` (`LoginForm` er moto, Turnstile, honeypot), BFF `POST /_/complaint`; CSP er Turnstile page e `/complaint` jog.
+6. **Contact ar FAQ**: `/contact` settings er `branding` (phone, WhatsApp, email, thikana; khali ta lukano); `/faq` `GET /api/policies/faq`. Footer e `/contact`, `/faq`, `/complaint` link; sitemap e tinta.
+7. **Consent** (Q12`*`): checkout checkbox er pashe terms ar privacy link (notun tab, form thake); `/login` e ek line "agiye gele mene nicchen" + duita link, checkbox na; alada consent record na.
+8. **Product page**: `attributes.origin` (bhasha onujayi) ar `attributes.bfsa_number` thakle dekhay, escape kore.
 

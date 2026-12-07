@@ -58,7 +58,7 @@ Error er format shob jaygay ekoi:
 | GET | `/api/settings` | Published settings er public onsho. v1.10: whitelist (9.2): `branding`, `theme`, `locales`, `features`, `homepage`, `seo`, `integrations`, `checkout.payment_methods`, `checkout.return_window_days`, `marketplace.show_vendor_name`; baki jay na |
 | GET | `/api/settings/version` | Shudhu version number (Jaspr cache check) |
 | GET | `/api/settings/preview?token=` | Draft settings (signed preview token, 30 min). v1.54: `GET /api/settings` er moto public whitelist, `no-store`; je kono fail e (signature, expiry, token er shop != host er shop, staff inactive ba ar owner/admin na) `404 not_found` |
-| GET | `/api/policies/{kind}` | v1.13: shop er policy lekha (`terms`, `return`, `refund`, `delivery`, `privacy`), published settings er `policies` block theke `{"bn","en"}` resolve kore (ochena kind `404`) |
+| GET | `/api/policies/{kind}` | v1.13: shop er policy lekha (`terms`, `return`, `refund`, `delivery`, `privacy`), published settings er `policies` block theke `{"bn","en"}` resolve kore (ochena kind `404`) v1.67: `faq` o ekta kind (9.2) |
 | GET | `/api/translations?locale=bn` | Admin override gulo (default file er upore) |
 | GET | `/api/categories` | Category tree |
 | GET | `/api/products` | List: `category`, `q`, `min_price`, `max_price`, `in_stock`, `vendor` (marketplace), `sort` (`newest`, `price_asc`, `price_desc`, `popular`), `page`, `limit`. v1.10: `q` thakle ar `sort` na dile relevance (6.4); search o 7.1 er moto paged; `popular` = `review_count DESC, rating_sum DESC` |
@@ -67,7 +67,7 @@ Error er format shob jaygay ekoi:
 | GET | `/api/vendors/{slug}` | Vendor er profile ar product (shudhu marketplace mode e; single e `404`) |
 | GET | `/api/delivery-zones` | Checkout er district/area list. v1.32: `[{district, areas: [{area, name}], district_wide: bool}]`, shudhu `is_active`; `district_wide` = district e `area NULL` zone ache (form e "Onno area" + free text, 8.19 item 2). v1.35: area e `days`, district e `district_wide_days` (`district_wide` na hole `null`): delivery er din (8.15 er niyom server e, client jane na), checkout e order er age dekhano (10.6) |
 | POST | `/api/delivery/quote` | `{district, area, subtotal}` → charge, deadline, same-day possible kina. v1.32: M6 e na (checkout quote-i jothesto); Phase 2 te product page er delivery estimate |
-| POST | `/api/complaints` | Complaint form (Turnstile + rate limit) |
+| POST | `/api/complaints` | Complaint form (Turnstile + rate limit) v1.67: `{name, phone, message, order_number?, turnstile_token, website}` → `201 {received: true}`. `name` 1–100, `message` 1–2000 rune, `order_number` max 20; `website` honeypot (khali na hole `400`); `400 validation_failed` + `fields`, `turnstile_failed`; `429` (7.8); niyom 11.10 item 2 |
 
 ### 7.3 Customer login ar account
 
@@ -79,10 +79,12 @@ v1.19: M4 e `otp/*`, `logout`, `GET`/`PATCH /api/me`; `/api/me/addresses` ar `or
 | POST | `/api/auth/otp/verify` | `{phone, code}` → `{token, user}`. Ek-i shathe guest cart merge (`X-Cart-Key`), oi phone er (`customer_phone`) guest order account e jog. v1.30: response e `cart_notices` (shob shomoy array, khali hole `[]`): merge e 50 variant er jayga na thakay bad guest item `[{code: "item_dropped", name}]` (naam request er bhashay, 8.4 item 6) |
 | POST | `/api/auth/logout` | Session revoke, `204` |
 | GET, PATCH | `/api/me` | Profile `{phone, name, email, locale}` (v1.26: `id` nai). PATCH e shudhu deya field bodlay: `name` trim, max 100 okkhor (rune); `email` trim, `net/mail` e ekta thikana (naam ba `<>` chhara), max 254; `""` dile `NULL`; `locale` `bn` ba `en`. Bhul hole `400 validation_failed` + `fields` (`too_long`, `invalid`) |
-| GET, POST | `/api/me/addresses` | Address list, notun (v1.32: M11) |
-| PATCH, DELETE | `/api/me/addresses/{id}` | Address bodlano, muche fela |
+| GET, POST | `/api/me/addresses` | Address list, notun (v1.32: M11) v1.67: login lagbe, `no-store`, shudhu nijer `user_id`. `GET` → `{items}` (default age, tarpor notun); item `{id, label, recipient_name, recipient_phone, district, area, address_line, is_default}`; `POST` ei field (`id` chhara) → `201` item; 10 er beshi `400 fields.address: too_many` (11.10 item 6) |
+| PATCH, DELETE | `/api/me/addresses/{id}` | Address bodlano, muche fela v1.67: `PATCH` e shudhu deya field → `200` item; `DELETE` → `204`; onno user/shop ba ochena id `404` |
 | GET | `/api/me/orders` | Nijer order list (Rule 16: `user_id` filter). v1.32: paged (7.1), card `{order_number, public_token, display_status, total, placed_at}` |
-| POST | `/api/me/privacy-requests` | `{kind: "export" \| "delete"}` |
+| POST | `/api/me/privacy-requests` | `{kind: "export" \| "delete"}` v1.67: notun `201`, oi kind er `pending` thakle seta `200`; body `{kind, status, created_at, done_at}` |
+| GET | `/api/me/privacy-requests` | v1.67: `{items}` (ei body), notun age, max 20, `no-store` |
+| GET | `/api/me/export` | v1.67: JSON file (`Content-Disposition: attachment`, `no-store`); `done` export request er 7 din er moddhe, na hole `404` (11.10 item 4) |
 
 ### 7.4 Cart ar wishlist
 
@@ -120,7 +122,7 @@ v1.31 spashto niyom (M5 er code, review e lekha):
 | GET, POST | `/api/confirm/{confirm_token}` | COD confirm (8.10): GET e order er shar-songkhep (phone/thikana mask), POST e confirm. Token shudhu SMS e; v1.4 theke `public_token` diye confirm hoy na |
 | POST | `/api/orders/{token}/cancel` | Customer cancel (order `pending`, ba `confirmed` ar shob fulfillment `open`). v1.32: body `{reason?}` (max 200) → `orders.cancel_reason` |
 | POST | `/api/orders/{token}/pay` | Fail hoya online payment abar cheshta → `payment_url` v1.66: `200 {payment_url}` (`no-store`); shudhu `sslcommerz` + order `pending` + `payment_status` `pending`/`unpaid` + method chalu, na hole `409 invalid_transition`; token na mille `404`; gateway fail e `200 {payment_url: null}` (8.9) |
-| GET | `/api/orders/{token}/invoice` | Invoice page er data |
+| GET | `/api/orders/{token}/invoice` | Invoice page er data v1.67: print er invoice er data (11.7 item 8), mask kora (11.10 item 7), `no-store`; ochena token ba `cancelled` `404` |
 | POST | `/api/orders/track` | `{number, phone}` (phone URL ba log e jay na). Login chhara tracking. Shudhu status, tarikh, courier tracking. Rate limited. v1.32: phone `customer_phone` ba `recipient_phone` mille `{order_number, display_status, placed_at, history: [{status, at}], tracking: null}` (v1.48: `tracking` Phase 2 e courier API/`shipment_events` er sathe, protiti active shipment `{carrier, tracking_code, status, shipped_at}`, rider/fee/`cod_amount` na; tar age tracking code shudhu `sms.shipped` e (11.7 item 5); `history` shudhu status bodol, edit er note row na), token na; na mille `404 not_found` (8.19 item 6) |
 | GET | `/api/orders/{token}/reviews` | v1.65: review page er data `{items: [{product_id, name: {bn, en}, can_review, review: {rating, comment, reviewer_name, is_editable} \| null}]}`, `no-store`; delivered ba age review kora product (8.14 item 8); token na mille `404` |
 | POST | `/api/reviews` | v1.65: `{order_token, product_id, rating, comment, reviewer_name}`; upsert: notun `201`, ager ta thakle edit `200`, body `{rating, comment, reviewer_name, is_editable}`, `no-store`. `order_token` shob shomoy, login chhara o (`Authorization` pora hoy na). `404 not_found` (token ba order er active item e product na), `409 review_not_allowed` / `review_locked`, `400 validation_failed` (8.14) |
@@ -211,6 +213,21 @@ v1.66 (M10, `*`). Shob owner/admin (`staff`, vendor `403`), audit, shop session 
 | `GET /payments?unsettled=true&page=` | `succeeded` payment (`unsettled=true` e `settled_at` NULL): `{items: [{id, order_id, order_number, tran_id, bank_tran_id, amount, store_amount, risk_level, created_at, settled_at, settlement_ref}]}` |
 | `PATCH /payments/{id}/settlement {settled_at, settlement_ref}` | `204`; shudhu `succeeded` (`409 invalid_transition`); abar dile bodlay (audit e ager man). `settlement_ref` 1–100 |
 | `GET /orders/{id}` | v1.66: owner/admin e `payments` (upore-r field + `status`) ar `refunds`; shop er shob staff e `payment_risk` (bool: `risk_level = 1`) ar `shipments: [{fulfillment_id, carrier, tracking_code, status, cod_amount}]`; vendor role e payment, refund na |
+
+v1.67 (M11; niyom 11.10). Shob owner/admin (baki `403`), shop session theke, onno shop er id `404`; taka poisha.
+
+| Request | Response ar error |
+|---|---|
+| `GET /cod-settlements/unsettled?carrier=&page=` | paged `{shipment_id, order_id, order_number, carrier, tracking_code, status, cod_amount, delivered_at}` |
+| `POST /cod-settlements {carrier, reference?, received_at, note?, amount, fee, items: [{shipment_id, collected, fee}]}` | `201` detail. `items` 1–200, alada shipment; `reference` max 100, `note` max 500; `received_at` `YYYY-MM-DD`, shop er ajker por na. `400 validation_failed` + `fields` (`amount`, `fee`, `note`, `items`, ...); onno carrier er shipment `400 fields.items`; status mile na ba age settled `409 invalid_transition` + `details {shipment_id}` |
+| `GET /cod-settlements?carrier=&page=` | paged, notun age: `{id, carrier, reference, received_at, amount, fee, short, item_count, created_at}` |
+| `GET /cod-settlements/{id}` | list er field + `note`, `items: [{shipment_id, order_id, order_number, status, cod_amount, collected, fee, short}]` |
+| `PATCH /cod-settlements/{id} {reference?, received_at, note?, amount, fee, items}` | `200` detail; puro header ar item er taka, `items` e ager shipment gulo-i (na hole `400 fields.items`); `POST` er moto check |
+| `GET /complaints?status=&page=` | paged `{id, order_id, order_number, name, phone, message, status, resolution, due_at, created_at, resolved_at}`; shesh na howa age (`due_at` kram), tarpor `resolved` (notun age) |
+| `PATCH /complaints/{id} {status, resolution?}` | `200` row; ulta ba ekoi status `409 invalid_transition`; `resolution` (1–2000) shudhu ar obosshoi `resolved` e (`400`) |
+| `GET /privacy-requests?status=&page=` | paged, purono `pending` age: `{id, user_id, phone, kind, status, created_at, done_at}` |
+| `PATCH /privacy-requests/{id} {status, reason?}` | `done` ba `rejected` (`reason` 1–500 lagbe) → `200` row; `pending` na hole `409 invalid_transition`; delete `done` e open order/refund thakle `409` (11.10 item 5) |
+| `GET /dashboard`, `GET /inventory/variants` | notun count (11.10 item 8), `expiring=1` filter (item 9) |
 
 ### 7.8 Rate limit
 

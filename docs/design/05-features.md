@@ -18,14 +18,16 @@
 | Khuja | Search auto-suggest | 2 |
 | Khuja | Recommendation | 3 |
 | Product | Gallery (swipe), variant, stock, review, wishlist, share | MVP |
-| Product | Organic tottho: ojon onujayi dam, utpadoner jayga, harvest/expiry, certification, BFSA number | MVP |
+| Product | Organic tottho: ojon onujayi dam, utpadoner jayga, certification, BFSA number | MVP |
+| Product | Harvest/expiry tarikh customer ke dekhano (v1.67: kon batch, design baki) | 2 |
 | Product | "Stock ashle janao" | 2 |
 | Product | Seasonal pre-order (advance shudhu 10% porjonto ba escrow, 12.1), combo pack | 2 |
 | Cart | Guest cart, login e merge | MVP |
 | Checkout | Login chhara order (guest checkout) | MVP |
 | Checkout | Onner thikanay pathano (recipient alada) | MVP |
 | Checkout | Coupon, area onujayi delivery charge, free delivery shima, order note | MVP |
-| Checkout | Delivery area check, same-day cutoff time | MVP |
+| Checkout | Delivery area check | MVP |
+| Checkout | Same-day cutoff time (v1.67; 11.7 item 13 vi) | 2 |
 | Checkout | Jhuki thakle OTP, bot protection (Turnstile + honeypot) | MVP |
 | Checkout | Cash on Delivery, SSLCommerz | MVP |
 | Checkout | Privacy/terms consent, delivery er shomoy dekhano (perishable hole aro kom) | MVP |
@@ -60,7 +62,8 @@
 | Order | List, filter, status change, cancel, refund mark, edit (item bad ba quantity kom, partial refund) | MVP |
 | Order | Confirm er opekkhay order er list, phone call note (`order_notes`) | MVP |
 | Packing | Pick list, packing slip (A4 + 80mm thermal), packing e asol ojon entry | MVP |
-| Delivery | Delivery zone, charge, cutoff, nijer rider assign, courier tracking ID manual | MVP |
+| Delivery | Delivery zone, charge, courier tracking ID manual | MVP |
+| Delivery | Same-day cutoff, nijer rider assign er picker (v1.67; API `rider_staff_id` ache) | 2 |
 | Delivery | Courier API booking + webhook | 2 |
 | Taka | COD settlement mela, SSLCommerz settlement mela | MVP |
 | Customer | List, order history, phone block | MVP |

@@ -30,7 +30,7 @@ Code: [`backend/internal/phone/phone.go`](../../backend/internal/phone/phone.go)
    ```
 3. Hash tulona `hmac.Equal` diye (constant time). Mille consume, v1.7: conditional, `UPDATE otp_codes SET consumed_at = now() WHERE id = $1 AND consumed_at IS NULL RETURNING id`; kichu na ele already use hoyeche, `400 otp_invalid` (ekoi code e duita parallel verify duita session pay na, 8.3 er TOTP er moto). Purpose `checkout` e consume order er transaction e (8.6 step 9). Na mille, oi phone er 24 ghontar bhul 10 chhuyle 24 ghonta lock ar alert (7.8; v1.19: alert `alert.security` job, 8.17).
 4. `users` e `(shop_id, phone)` diye upsert. Delete kora account er phone `NULL`, tai shei manush notun account pay, purono data ashe na. v1.19: notun user er `locale` = request er `Accept-Language`.
-5. Oi phone er guest order account e jog: `UPDATE orders SET user_id = $1 WHERE shop_id = $2 AND customer_phone = $3 AND user_id IS NULL`. Eta **shudhu OTP verify er por**, kokhono age na.
+5. Oi phone er guest order account e jog: `UPDATE orders SET user_id = $1 WHERE shop_id = $2 AND customer_phone = $3 AND user_id IS NULL`. Eta **shudhu OTP verify er por**, kokhono age na. v1.67: account delete o anonymize er age ei jora-ta kore (11.10 item 5).
 6. `X-Cart-Key` thakle guest cart merge (8.4). v1.28: ei transaction e-i (8.4 item 6), tai verify fail hole merge na.
 7. Session: `token = rand.Text()`, database e `sha256(token)`, `subject_type = 'customer'`, `user_id`, `expires_at = now + 30 din`. `last_used_at` ghontay ekbar-er beshi update na.
 
@@ -125,7 +125,7 @@ Packing hoy **fulfillment** dhore. Single store e order ar fulfillment ek, tai s
 2. Duibhabe: login kora customer nijer order theke, ba guest SMS er link theke (`order_token`). Duitai "verified purchase".
 3. Ek order e ek product er ekta review (`UNIQUE (order_id, product_id)`). 30 din porjonto edit.
 4. Ek-i transaction e `products.rating_sum += rating`, `review_count += 1`. Hide korle biyog, unhide korle abar jog, edit e rating er parthokko. Gor = `rating_sum / review_count`, ek doshomik e dekhano. Review e `vendor_id` (order item theke) o save hoy, pore vendor rating er jonno.
-5. Account delete hole `reviewer_name = 'Deleted user'`, review thake.
+5. Account delete hole `reviewer_name = 'Deleted user'`, review thake. v1.67: 11.10 item 5.
 6. v1.65 (M9) **Create**: `order_token` shob shomoy (login customer `/account/orders` → order page theke pay); session lage na, `user_id` = `orders.user_id` (guest order e `NULL`). Order er `active` item e oi product na thakle (bad deya item shoho) `404`; thakle-o kono item er fulfillment `delivered` na hole `409 review_not_allowed`. `vendor_id` oi delivered item er. Product `is_active = false` holeo chole. Ekoi order + product e parallel submit e ek row (`500` na).
 7. v1.65 **Edit**: ekoi `POST`; review thakle `rating`, `comment`, `reviewer_name` bodlay, `created_at + 30 din` porjonto, tarpor `409 review_locked`. Edit e delivered abar dekha hoy na: porer `returned` e ager review thake, ginti te thake (admin lukate pare), notun review hoy na. Lukano review edit e lukano-i thake, product er rating bodlay na.
 8. v1.65 **Dekha**: `GET /api/orders/{token}/reviews` er item = je product delivered ba je product er review ache (ek product ekbar; naam order item er snapshot). `can_review` = ekhon `POST` sofol hobe; `is_editable` = 30 din er moddhe. Order view er `can_review` = kono item er `can_review` true.
@@ -138,6 +138,11 @@ Packing hoy **fulfillment** dhore. Single store e order ar fulfillment ek, tai s
 2. Ghontay ekbar job: deadline er 24 ghontar moddhe kintu deliver hoyni emon fulfillment er alert (shop admin ke; marketplace e oi vendor ke-o). Dashboard e lal kore dekhano.
 3. Prepaid order 36 ghontar moddhe ship na hole alert (advance payment er 48 ghontar moddhe delivery service e dewar niyom er jonno).
 4. Supply na korte parle (stock, expiry): order er 48 ghontar moddhe customer ke janano, ar prepaid hole 72 ghontay refund er alert (12.1).
+5. v1.67 (M11, `*`) **Alert er shorto** (dashboard o ekoi, 11.10 item 8):
+   - `alert.delivery_deadline`: `confirmed` order, `display_status` `delivered`/`returned`/`cancelled` na, `delivery_deadline < now + 24h`; ar prepaid: prothom `succeeded` payment er `created_at` 36 ghontar purono, order cancelled na, kono fulfillment ekhono `open`/`packed`.
+   - `alert.refund_due`: `pending` refund 48 ghontar purono (72 ghontar 24 ghonta age).
+   - `alert.complaint_due`: `resolved` na emon complaint, `due_at < now + 12h`.
+   - "48 ghontay janano": staff phone kore order note e lekhe (`alert.batch_short` ache); notun column na. Pre-order er 10 din Phase 2.
 
 ### 8.16 SMS
 
@@ -176,17 +181,20 @@ v1.66 (M10): `sms.paid` ar `sms.refund`, `customer_phone` e, order er `locale`, 
 | `alert.security` | Event e (OTP phone lock, staff login 10/50 bhul, `failed_mfa` lock) | v1.19: `dedupe_key` shoho (v1.24: staff e `alert.staff_login_failed:<shop>:<staff>:<10 ba 50>:<din>`, `alert.staff_mfa_lock:<shop>:<staff>:<din>`; v1.26: OTP lock e `alert.otp_lock:<shop>:<phone tag>:<din>`, tag `HMAC-SHA256(OTP_SECRET, "otp_lock:" + phone)` er 16 hex, plain phone na; din shop er timezone e), payload e phone mask ar staff id; handler ekhon `slog.Warn`, M12 e webhook (v1.62: `ALERT_WEBHOOK_URL`; `ALERT_EMAIL` bad) |
 | `order.auto_cancel_unconfirmed` | Order + N ghonta | Ekhono `pending` COD hole cancel |
 | `order.auto_cancel_unpaid` | Order + 30 minute | Age reconcile (8.9), tarpor-o unpaid online hole cancel v1.66: `MaxAttempts: 6`; 2 ghontar purono hole gateway fail holeo cancel (8.9) |
-| `alert.delivery_deadline` | Ghontay | 8.15 |
-| `alert.inventory` | Protidin shokal 8 ta (shop er timezone) | Low stock, expiry |
+| `alert.delivery_deadline` | Ghontay | 8.15 ; v1.67: item onujayi shop er dine ekbar (`dedupe_key`) |
+| `alert.inventory` | Protidin shokal 8 ta (shop er timezone) | Low stock, expiry ; v1.67: shop e dine ek alert, shudhu low stock ar expiry kache variant/batch er shonkhya (dui-i 0 hole na) |
 | `payment.reconcile` | Protiti 10 minute | `reconcile_after` er shomoy hoya payment (local `cancelled` o) er status gateway theke (8.9, v1.4) v1.66: ek run e max 20, 10 minute er `dedupe_key` |
 | `inventory.expire`, `inventory.reconcile` | Protidin (shop er timezone) | 8.12. v1.41: M7a e shudhu `inventory.expire` (00:10; 11.7 item 3); `inventory.reconcile`, `alert.inventory`, `alert.delivery_deadline` M12 e. v1.62 (bhag): `alert.inventory`, `alert.delivery_deadline`, `alert.refund_due`, `alert.complaint_due` job M11 e (`slog` e); M12 e webhook channel, `inventory.reconcile`, `session.cleanup`, `backup.verify` |
-| `data.retention` | Protidin | `orders.ip`, `sessions.ip`, `audit_logs.ip` 180 din por `NULL` (`shop_app` er `audit_logs` e shudhu `ip` column e UPDATE, `001`) |
+| `data.retention` | Protidin | `orders.ip`, `sessions.ip`, `audit_logs.ip` 180 din por `NULL` (`shop_app` er `audit_logs` e shudhu `ip` column e UPDATE, `001`) . v1.67: shob shop ek job e (platform job, Rule 3 er chhar; `cart.cleanup` er moto) |
 | `cart.cleanup` | Protidin | 30 diner purono guest cart. v1.28: `session_key` thaka cart, `updated_at` 30 din er purono (`carts_updated_idx`); login cart na; din er `dedupe_key` (`jobs.cleanup` er moto). v1.31: shob shop ek `DELETE` e, `shop_id` filter chhara (Rule 3 er chhar: platform job, kichu dekhay na, shudhu muche; `carts_updated_idx` shop chhara); din UTC (Rule 5 er chhar: 30 din e shop timezone er ek din er parthokko nai) |
 | `session.cleanup` | Protidin | Expire hoya session ar OTP |
 | `jobs.cleanup` | Protidin | v1.19: `done_at` 30 din ar `failed_at` 90 din er purono `jobs` row muche (`dedupe_key` shoho); failed beshi din thake jate alert er por dekha jay. `shop_app` er `jobs` e DELETE ache (`001`), migration na |
 | `jobs.sweep` | Protiti 5 minute | Shesh attempt e crash kora job (`attempts = max_attempts`, lock 5 minute er purono) `failed_at` ar admin alert (6.4) |
 | `alert.complaint_due` | Ghontay | `complaints.due_at` (72 ghonta) er 12 ghontar moddhe ba par hoye geche emon open complaint (12.1) |
+| `alert.refund_due` | Ghontay | v1.67: 8.15 item 5 |
 | `backup.verify` | Mashe | Restore test reminder (Section 13) |
+
+v1.67: M11 er alert job er handler `slog.Warn` ar M12 er `internal/alert` webhook duitai (URL na thakle shudhu log; fail e retry). Text e shudhu shop id, record id, order number, shonkhya; naam, phone, message na (12.2).
 
 Worker niyom: 6.4 er query diye kaj nay (`failed_at IS NULL`, `attempts < max_attempts`), handler idempotent, `max_attempts` chhuyle `failed_at` ar admin alert (crash hole `jobs.sweep`), ek kaj 5 minute er beshi locked thakle abar neya jay. Recurring job scheduler `dedupe_key` (din ba ghonta shoho) diye insert kore, tai duibar hoy na. Multi-tenant e ek shop er onek job jate onno shop ke atke na rakhe, Phase 3 e shop onujayi round-robin.
 

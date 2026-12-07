@@ -61,7 +61,7 @@ Theme shop er. Marketplace e vendor er shudhu logo ar description (`vendors.prof
 
 `PUT /api/admin/settings/draft` e backend validate korbe: rong `#RRGGBB`, font allowed list theke, `radius` 0 theke 24, `features` jana list theke, `locales.enabled` e `bn` thakbei, taka integer poisha, banner `link` shudhu `/` diye shuru (kintu `//` na: protocol-relative URL onno site e jay; v1.5: `\`, tab, newline ba onno control character o na, karon browser `/\evil.com` ke `//evil.com` dhore; string na dekhe URL parse kore host khali kina dekho) ba `https://`, social link `https://` (`javascript:` na), logo PNG/JPEG (SVG ar WebP na, 2.2), `marketplace.delivery_charge_mode` `per_order` ba `per_vendor` (single mode e `marketplace` block use hoy na). Public `GET /api/settings` e `checkout.risk` er moto vitorer setting jabe na; v1.10: whitelist (7.2 er list), notun setting default e private. `seo.noindex` limited launch e `true` (14.4).
 
-v1.13: `policies` block (policy page er plain text, 10.10) public whitelist e na; `GET /api/policies/{kind}` alada (settings payload choto rakhte); notun shop e Bangla placeholder, admin editor M8 e.
+v1.13: `policies` block (policy page er plain text, 10.10) public whitelist e na; `GET /api/policies/{kind}` alada (settings payload choto rakhte); notun shop e Bangla placeholder, admin editor M8 e. v1.67 (M11): `policies.faq` `{"bn","en"}` plain text (baki policy er moto validate, admin editor e); na thakle ba khali hole `/faq` e "ekhono lekha nai".
 
 v1.54 (M8 validation, 11.8; error 7.7):
 
