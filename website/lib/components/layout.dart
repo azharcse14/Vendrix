@@ -205,7 +205,7 @@ class _BottomNav extends StatelessComponent {
   }
 }
 
-// 3 column (md) ba stack: brand + DBID/BFSA, contact, policy (plan 4). Puro compliance (DBID page, complaint) M11 e.
+// 3 column (md) ba stack: brand + DBID/BFSA (12.1; na thakle line na), contact, policy (plan 4).
 class _Footer extends StatelessComponent {
   const _Footer();
 

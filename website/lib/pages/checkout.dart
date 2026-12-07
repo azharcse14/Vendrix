@@ -9,6 +9,7 @@ import '../components/price.dart';
 import '../components/site.dart';
 import '../seo/meta.dart';
 import 'cart.dart';
+import 'policy.dart';
 import 'status.dart';
 
 // Quote ar order e ashte pare emon code; lekha server e, client shudhu dekhay.
@@ -392,9 +393,12 @@ class CheckoutPage extends AsyncStatelessComponent {
                 attributes: {'role': 'status', 'hidden': ''},
                 [],
               ),
-              label(classes: 'flex min-h-11 items-center gap-2', [
-                input(type: InputType.checkbox, name: 'consent', classes: 'size-5', attributes: {'required': ''}),
-                span([.text(site.t('checkout.consent'))]),
+              div(id: 'checkout-consent', classes: 'text-sm', [
+                label(classes: 'flex min-h-11 items-center gap-2 text-base', [
+                  input(type: InputType.checkbox, name: 'consent', classes: 'size-5', attributes: {'required': ''}),
+                  span([.text(site.t('checkout.consent'))]),
+                ]),
+                consentLinks(site),
               ]),
               div(
                 classes: 'cf-turnstile',

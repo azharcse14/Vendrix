@@ -127,4 +127,13 @@ FROM shop_domains d, (VALUES
 WHERE d.domain = 'sobujbazar.localhost'
 ON CONFLICT (shop_id, upper(code)) DO NOTHING;
 
+-- M11 (12.1): footer er DBID/BFSA, nokol; age theke thakle bodlay na
+UPDATE shop_settings s
+SET draft = jsonb_set(s.draft, '{branding}', '{"dbid_number":"DEV-DBID-0000","bfsa_number":"DEV-BFSA-0000"}'::jsonb || coalesce(s.draft->'branding', '{}')),
+    published = jsonb_set(s.published, '{branding}', '{"dbid_number":"DEV-DBID-0000","bfsa_number":"DEV-BFSA-0000"}'::jsonb || coalesce(s.published->'branding', '{}')),
+    version = s.version + 1
+FROM shop_domains d
+WHERE d.domain = 'sobujbazar.localhost' AND s.shop_id = d.shop_id
+  AND NOT coalesce(s.published->'branding', '{}') ? 'dbid_number';
+
 COMMIT;

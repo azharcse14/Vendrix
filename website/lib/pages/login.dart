@@ -4,6 +4,7 @@ import 'package:jaspr/server.dart';
 import '../components/login_form.dart';
 import '../components/site.dart';
 import '../seo/meta.dart';
+import 'policy.dart';
 
 /// Login er por jawar path (10.11 item 1): shudhu `/` diye shuru; `//`, `\` ba control okkhor (browser tab/newline
 /// muche `//` banay) hole [fallback]. Open redirect na.
@@ -110,6 +111,10 @@ class LoginPage extends StatelessComponent {
             ),
           ],
         ),
+        div(id: 'login-consent', classes: 'text-sm text-muted', [
+          p([.text(site.t('login.consent'))]),
+          consentLinks(site),
+        ]),
         p(
           id: 'login-error',
           classes: 'notice notice-danger text-sm',

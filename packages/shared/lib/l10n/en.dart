@@ -118,6 +118,7 @@ const en = {
   'nav.account': 'Account',
   'login.title': 'Log in',
   'login.phone': 'Mobile number',
+  'login.consent': 'By continuing you accept our terms and privacy policy.',
   'login.send': 'Send code',
   'login.code_sent': 'We sent a code to your mobile by SMS.',
   'login.code': 'Code',
