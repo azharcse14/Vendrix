@@ -191,6 +191,8 @@ class OrderPage extends AsyncStatelessComponent {
           ),
         ]),
       ]),
+      if (o.canReview)
+        a(href: site.href('/order/$token/review'), classes: 'btn btn-primary w-full', [.text(site.t('review.title'))]),
       if (o.canCancel)
         form(
           action: tokenFormAction(site, '/_/orders/$token/cancel'),

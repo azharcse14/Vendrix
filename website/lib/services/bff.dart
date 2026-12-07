@@ -62,7 +62,7 @@ const maxBody = 1 << 20;
 
 String _cartApi(Match m) => '/api/cart/items/${m[1]}';
 
-/// Asol route (10.9): M4 e auth ar account, M5 e cart ar wishlist, M6 e checkout ar order (10.13).
+/// Asol route (10.9): M4 e auth ar account, M5 e cart ar wishlist, M6 e checkout ar order (10.13), M9 e review (10.14).
 final bffRoutes = <BffRoute>[
   BffRoute({'POST'}, RegExp(r'^/_/auth/otp/send$'), (_) => '/api/auth/otp/send'),
   BffRoute({'POST'}, RegExp(r'^/_/auth/otp/verify$'), (_) => '/api/auth/otp/verify', session: _login),
@@ -113,6 +113,14 @@ final bffRoutes = <BffRoute>[
     RegExp(r'^/_/confirm/([A-Za-z0-9_-]+)$'),
     (m) => '/api/confirm/${m[1]}',
     page: (m) => '/confirm/${m[1]}',
+  ),
+  // Notun ar edit duitai `POST /api/reviews` (10.14 item 3).
+  BffRoute(
+    {'POST'},
+    RegExp(r'^/_/review/([A-Za-z0-9_-]+)$'),
+    (_) => '/api/reviews',
+    ints: {'product_id', 'rating'},
+    page: (m) => '/order/${m[1]}/review',
   ),
   // `/track` BFF e na: nijer page e SSR POST (10.13 item 6).
 ];

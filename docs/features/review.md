@@ -4,7 +4,7 @@ Design: 7.2, 7.5, 7.7, 7.8, 8.14, 11.9 · Milestone: M9 · Code: `backend/intern
 
 ## Ki kore
 
-Delivered product e customer order er token diye rating (1–5), naam ar comment dey; 30 din porjonto ekoi form e bodlay. Product er rating shathe shathe bodlay. Product er review list public (`GET /api/products/{slug}/reviews`); review page er data order er token diye (`GET /api/orders/{token}/reviews`), ar order view er `can_review`. Owner/admin review lukay ba abar dekhay (`/api/admin/reviews`); delete ba reply nai. Admin screen `/reviews` ([admin-app.md](admin-app.md)); website er page M9 er porer step.
+Delivered product e customer order er token diye rating (1–5), naam ar comment dey; 30 din porjonto ekoi form e bodlay. Product er rating shathe shathe bodlay. Product er review list public (`GET /api/products/{slug}/reviews`); review page er data order er token diye (`GET /api/orders/{token}/reviews`), ar order view er `can_review`. Owner/admin review lukay ba abar dekhay (`/api/admin/reviews`); delete ba reply nai. Admin screen `/reviews` ([admin-app.md](admin-app.md)); website: `/order/{token}/review` er JS chhara form ([website-pages.md](website-pages.md) item 12).
 
 ## Kivabe kaj kore
 
@@ -30,6 +30,7 @@ Ei kram e poro:
 | `admin.go` → `AdminRoutes`, `adminList`, `moderate`, `setHidden` | Admin list ar hide/unhide |
 | `store.go` → `adminRows`, `lockByID`, `updateHidden` | Admin er SQL; list ar PATCH er row ek query theke |
 | `internal/order/view.go` → `ViewByToken` | Order view er `can_review` |
+| `website/lib/pages/review.dart` → `ReviewPage`; `services/bff.dart` → `/_/review/{token}` | Customer er page ar form forward |
 | `cmd/api/router.go` | `review.NewHandlers(d, log).Routes(mux, public)` ar `.AdminRoutes(mux, staff)` |
 
 ## Niyom ar tar test
@@ -41,6 +42,7 @@ Ei kram e poro:
 | Field shima, `\r\n` → `\n` (8.14 item 9) | `clean`, `Save` | `TestReviewCreateIntegration` |
 | 30 din e edit, parthokko, lukano edit e rating bodlay na (8.14 item 3, 7) | `Save`, `lockReview` | `TestReviewEditIntegration` |
 | Order + product e ek row, parallel e `500` na (8.14 item 3, 6) | `insert` er `ON CONFLICT` | `TestReviewConcurrentIntegration` |
+| Log e review page, BFF ar `/api/orders/{token}/reviews` er token mask (10.14 item 3, 13.3) | `infra/caddy/Caddyfile`, `Caddyfile.local` | `scripts/caddy-test.sh` |
 | Ek IP te minute e 10 (7.8) | `Routes` | `TestReviewCreateIntegration` |
 | Public list e lukano, order, user, phone, ID na; product dekha na gele `404` (7.2) | `listPublic`, `visibleProduct` | `TestReviewListIntegration` |
 | Review-joggo item, `can_review`, `is_editable`, order view er `can_review` (8.14 item 8) | `ForOrder` | `TestReviewOrderViewIntegration` |
@@ -77,4 +79,4 @@ Ei kram e poro:
 
 ## Proshno-uttor
 
-Nai.
+- **BFF er rate limit?** Website er request e Go customer er IP pay (`X-Client-IP`), tai minute e 10 customer proti.

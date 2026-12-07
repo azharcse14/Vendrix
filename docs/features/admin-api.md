@@ -55,7 +55,7 @@ Ei kram e poro:
 
 - Audit ba log e phone dile 12.2 bhange; `TestAdminCustomerIntegration` audit e phone khoje.
 - Block er prabhab `order` (`phoneBlocked`) ar `auth` (`isBlocked`) e; ekhane bodlale oi duita o dekho.
-- `q` e phone thake: API log shudhu route pattern (`httpx.Log`), query na; Caddy log (production ar local) query filter e `q` muche, `check-rules.sh` dekhe (13.3).
+- `q` e phone thake: API log shudhu route pattern (`httpx.Log`), query na; Caddy log (production ar local) filter e `q` muche, `check-rules.sh` dekhe (13.3).
 
 ## Proshno-uttor
 

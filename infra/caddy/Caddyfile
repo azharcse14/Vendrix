@@ -11,27 +11,38 @@
     trusted_proxies static {$CF_IP_RANGES:CF_IP_RANGES-env-nai}   # Cloudflare er IPv4/IPv6 range (13.5)
     client_ip_headers CF-Connecting-IP
   }
-  log {                               # error log o request uri dey (upstream down hole): token ar q muche
+  log {                               # error log o request uri dey (upstream down hole): niche-r moto mask
     format filter {
       fields {
-        request>uri query {
-          delete token
-          delete q
+        request>uri multi_regexp {
+          regexp ^(/+(?:en/+)?(?:order|confirm|invoice)/+|/+_/+(?:orders|confirm|review)/+|/+api/+(?:orders|confirm)/+)[^/?]+ ${1}REDACTED
+          regexp ([?&])(?:token|q|next)=[^&]* ${1}
+          regexp \?&+ ?
+          regexp &&+ &
+          regexp [?&]$ ""
         }
+        request>headers>Referer delete
+        resp_headers>Location delete
       }
     }
   }
 }
-# Print (11.7 item 8) ar preview (11.8 item 3) link er token ar khoja `q` (phone, 12 Data 5) query te: access log e
-# duitai muche (13.3). Cookie ar Set-Cookie (`preview`) Caddy nijei REDACTED kore.
+# Log e secret na (13.3, 10.14 item 3): path er order/confirm token, query er `token` (print, preview), `q` (phone,
+# 12 Data 5), `next` (login er porer token path), Referer ar BFF er Location. Ek field e ekta-i filter, tai query o
+# regexp e. Duita block (global ar eta) ekoi rakho. Cookie ar Set-Cookie Caddy nijei REDACTED kore.
 (no_token_log) {
   log {
     format filter {
       fields {
-        request>uri query {
-          delete token
-          delete q
+        request>uri multi_regexp {
+          regexp ^(/+(?:en/+)?(?:order|confirm|invoice)/+|/+_/+(?:orders|confirm|review)/+|/+api/+(?:orders|confirm)/+)[^/?]+ ${1}REDACTED
+          regexp ([?&])(?:token|q|next)=[^&]* ${1}
+          regexp \?&+ ?
+          regexp &&+ &
+          regexp [?&]$ ""
         }
+        request>headers>Referer delete
+        resp_headers>Location delete
       }
     }
   }

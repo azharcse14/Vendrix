@@ -14,6 +14,7 @@ import 'pages/order.dart';
 import 'pages/policy.dart';
 import 'pages/print.dart';
 import 'pages/product.dart';
+import 'pages/review.dart';
 import 'pages/search.dart';
 import 'pages/status.dart';
 import 'pages/track.dart';
@@ -44,6 +45,7 @@ class App extends StatelessComponent {
           ...both('/checkout', (s) => CheckoutPage(s.queryParams)),
           ...both('/order/:token', (s) => OrderPage(s.params['token']!, s.queryParams)),
           ...both('/order/:token/done', (s) => OrderPage(s.params['token']!, s.queryParams, done: true)),
+          ...both('/order/:token/review', (s) => ReviewPage(s.params['token']!, s.queryParams)),
           ...both('/confirm/:token', (s) => ConfirmPage(s.params['token']!, s.queryParams)),
           ...both('/track', (_) => const TrackPage()),
           // Ochena kind e API call na, sheshe router er 404.
