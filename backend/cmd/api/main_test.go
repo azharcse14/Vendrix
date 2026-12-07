@@ -434,6 +434,10 @@ func TestSessionRouteKind(t *testing.T) {
 		{"staff cookie privacy e", "GET", "/api/me/privacy-requests", "", "staff-token", 401, "unauthenticated"},
 		{"staff token Bearer privacy e", "POST", "/api/me/privacy-requests", "staff-token", "", 401, "unauthenticated"},
 		{"customer privacy", "GET", "/api/me/privacy-requests", "cust-token", "", 200, ""},
+		{"guest export", "GET", "/api/me/export", "", "", 401, "unauthenticated"},
+		{"staff cookie export e", "GET", "/api/me/export", "", "staff-token", 401, "unauthenticated"},
+		{"staff token Bearer export e", "GET", "/api/me/export", "staff-token", "", 401, "unauthenticated"},
+		{"customer export (approve nai)", "GET", "/api/me/export", "cust-token", "", 404, "not_found"},
 		{"setup_pending logout", "POST", "/api/admin/auth/logout", "", "setup-token", 204, ""},
 		{"logout er por", "POST", "/api/admin/auth/totp/setup", "", "setup-token", 401, "unauthenticated"},
 	} {

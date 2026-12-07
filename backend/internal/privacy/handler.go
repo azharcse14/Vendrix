@@ -23,6 +23,7 @@ func NewHandlers(d *sql.DB, log *slog.Logger) *Handlers { return &Handlers{db: d
 func (h *Handlers) Routes(mux *http.ServeMux, wrap func(http.Handler) http.Handler) {
 	mux.Handle("GET /api/me/privacy-requests", wrap(http.HandlerFunc(h.mine)))
 	mux.Handle("POST /api/me/privacy-requests", wrap(http.HandlerFunc(h.create)))
+	mux.Handle("GET /api/me/export", wrap(http.HandlerFunc(h.export)))
 }
 
 // AdminRoutes (7.7): PII, ar delete ferano jay na, tai shudhu owner/admin.
@@ -74,6 +75,19 @@ func (h *Handlers) create(w http.ResponseWriter, r *http.Request) {
 		code = http.StatusCreated
 	}
 	httpx.WriteJSON(w, code, row)
+}
+
+// export (7.3): request er shomoy banano file, kothao save na (11.10 item 4).
+func (h *Handlers) export(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	shopID, userID := owner(r)
+	data, err := exportData(r.Context(), h.db, shopID, userID)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Disposition", `attachment; filename="my-data.json"`)
+	httpx.WriteJSON(w, http.StatusOK, data)
 }
 
 func (h *Handlers) list(w http.ResponseWriter, r *http.Request) {

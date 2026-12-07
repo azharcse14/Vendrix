@@ -56,7 +56,7 @@ func (f *fx) order(c cust, number string, guest bool, fstatus string) int64 {
 	staff := f.id(`SELECT id FROM staff WHERE shop_id = $1`, c.shop)
 	f.exec(`INSERT INTO order_notes (shop_id, order_id, staff_id, note) VALUES ($1, $2, $3, 'SECRETNOTE')`, c.shop, oid, staff)
 	pay := f.id(`INSERT INTO payments (shop_id, order_id, provider, tran_id, amount, status, val_id, bank_tran_id, store_amount, raw)
-		VALUES ($1, $2, 'sslcommerz', 'SECRETTRAN-' || $3, 10000, 'succeeded', 'SECRETVAL', 'SECRETBANK', 5555, '{"x":"SECRETRAW"}')
+		VALUES ($1, $2, 'sslcommerz', 'SECRETTRAN-' || $3, 10000, 'succeeded', 'SECRETVAL-' || $3, 'SECRETBANK', 5555, '{"x":"SECRETRAW"}')
 		RETURNING id`, c.shop, oid, number)
 	f.exec(`INSERT INTO refunds (shop_id, order_id, payment_id, amount, method, reason, provider_ref, status, done_at)
 		VALUES ($1, $2, $3, 500, 'sslcommerz', 'SECRETREASON', 'SECRETREF', 'done', now())`, c.shop, oid, pay)
