@@ -127,7 +127,9 @@ v1.38 (MU): font kom korar kaj M12 theke MU te (9.6); MU er acceptance: Lighthou
 3. **Trust strip** (home, product): shudhu settings theke ja shotto: COD (`payment_methods` e `cod`), delivery din (zone er min din thakle), certification (`features` e `certification` ar certificate thakle, 9.5), return window (`checkout.return_window_days`). Faka dabi na. Lekha l10n key (Claude default bn/en likhbe, shop owner review korbe).
 4. **Logo fallback**: logo PNG (2.2) na thakle heading font e shop er naam + leaf icon.
 5. **Chobi**: asol product/krishok chobi M12 er age shop owner dibe; tar age `tint` pichon + icon placeholder (1:1), UI chobi chhara-o thik dekhay.
-6. Dark mode, animation, carousel, PWA MU te na.
+6. Dark mode, carousel, PWA MU te na.
+
+**Motion (v1.68, MU2; user 7 December 2026: animation chai)**: CSS `transition` ar `@keyframes`, library ba JS animation na; keyframe e shudhu `transform`/`opacity`; shob `prefers-reduced-motion: no-preference` er bhetore. Content kokhono animation er opor nirbhor kore lukiye thake na: scroll reveal shudhu `animation-timeline: view()` (`@supports`), LCP chobi/card e reveal ba fade na, hero te shudhu `transform`. MU er "client JS +0" MU2 te ≤ +0.5 KB (`AddToCart` er badge bump ar busy); CSS budget ager moto. Header sticky (phone e shudhu search sari).
 
 **Test er device**: sosta Android er Chrome, **Facebook/Messenger er in-app browser** (login, OTP, cart, SSLCommerz redirect shob), iPhone Safari, desktop Chrome. Width: 360, 390, 412, 768, 1280. Duita bhashay-i.
 

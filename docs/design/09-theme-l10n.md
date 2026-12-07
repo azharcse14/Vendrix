@@ -131,7 +131,7 @@ v1.38 (MU, user 16 November 2026, [plan](../plans/ui-upgrade-plan.md)): admin er
 
 Contrast test (`packages/shared/test/theme/`): 3 preset × notun jora (badge lekha/soft pichon 4.5, `primary`/`primary-soft` 4.5, `focus`/`background` 3.0) ar ekta kharap rong (halka primary) e derive nijei thik kore. Admin warning er jora (upore v1.12 er list) bodlay na: notun jora admin er dewa rong na, derive er bhetore auto-fix; tai M8 er Go draft save e notun hishab lage na.
 
-Tailwind (website) e notun naam: `primary-soft`, `accent-soft`, `success`, `success-soft`, `danger`, `danger-soft`, `warning`, `warning-soft`, `focus` (rong); `rounded-sm`, `rounded-lg` (radius); `shadow-1`, `shadow-2`. Spacing Tailwind er 4px scale; motion shudhu CSS `transition` 150ms (`color`, `background`, `box-shadow`, `transform` ≤ 2px), `prefers-reduced-motion: reduce` e off, JS animation na. Brand rong: organic preset (9.4) bodlay na.
+Tailwind (website) e notun naam: `primary-soft`, `accent-soft`, `success`, `success-soft`, `danger`, `danger-soft`, `warning`, `warning-soft`, `focus` (rong); `rounded-sm`, `rounded-lg` (radius); `shadow-1`, `shadow-2`. Spacing Tailwind er 4px scale; motion 10.5 er "Motion (v1.68)" e. Brand rong: organic preset (9.4) bodlay na.
 
 ### 9.4 Preset
 
