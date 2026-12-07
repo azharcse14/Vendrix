@@ -105,6 +105,28 @@ func TestCrossOrigin(t *testing.T) {
 	if c := post("http://localhost:3001"); c != http.StatusMethodNotAllowed { // CrossOriginProtection paar, tarpor mux er 405
 		t.Errorf("admin origin: %d", c)
 	}
+	// 4.2, 8.9: shudhu SSLCommerz er return POST bypass; IPN server theke (Origin nai). tran_id chhara 404 (DB na).
+	sslcommerz := func(path, origin string) int {
+		r := httptest.NewRequest(http.MethodPost, "/api/payments/sslcommerz/"+path, nil)
+		if origin != "" {
+			r.Header.Set("Origin", origin)
+			r.Header.Set("Sec-Fetch-Site", "cross-site")
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, r)
+		return rec.Code
+	}
+	for _, p := range []string{"return/success", "return/fail", "return/cancel"} {
+		if c := sslcommerz(p, "https://sandbox.sslcommerz.com"); c != http.StatusNotFound {
+			t.Errorf("%s: %d", p, c)
+		}
+	}
+	if c := sslcommerz("ipn", ""); c != http.StatusNotFound {
+		t.Errorf("IPN Origin chhara: %d", c)
+	}
+	if c := sslcommerz("ipn", "https://sandbox.sslcommerz.com"); c != http.StatusForbidden {
+		t.Errorf("IPN browser theke: %d", c)
+	}
 }
 
 // TestServeShutdown (2.2): ctx bondho hole server thame, timeout 4.2 er moto.

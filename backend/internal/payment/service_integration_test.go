@@ -113,6 +113,7 @@ func newPayFx(t *testing.T) *payFx {
 	h := NewHandlers(svc)
 	now := time.Now()
 	h.PayLimit.SetClock(func() time.Time { return now }) // window er shimay flake na
+	h.GatewayLimit.SetClock(func() time.Time { return now })
 	h.Routes(mux, wrap)
 	f.srv = httpx.JSONErrors(mux)
 	return f
