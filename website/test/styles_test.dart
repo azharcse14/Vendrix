@@ -26,5 +26,16 @@ void main() {
     ]) {
       expect(s.contains(rule), isTrue, reason: 'styles.css e nai: $rule');
     }
+    // MU2 motion: reduced-motion e nai (scroll timeline e duration 0 kaj kore na, tai no-preference er bhetore),
+    // purono browser e reveal na (content dekha jay), keyframe shudhu transform/opacity.
+    expect(s.contains('prefers-reduced-motion:no-preference'), isTrue);
+    expect(s.indexOf('animation-timeline:view()'), greaterThan(s.indexOf('@supports (animation-timeline:view())')));
+    final frames = RegExp(r'@keyframes [\w-]+\{((?:[^{}]*\{[^{}]*\})+)\}').allMatches(s).toList();
+    expect(frames, isNotEmpty);
+    for (final f in frames) {
+      for (final d in RegExp(r'[{;]([a-z-]+):').allMatches(f[1]!)) {
+        expect(['transform', 'opacity'], contains(d[1]), reason: f[0]);
+      }
+    }
   }, timeout: const Timeout(Duration(minutes: 2)));
 }

@@ -59,6 +59,18 @@ void main() {
       }
     });
 
+    testServer('LCP card e scroll reveal na (MU2: LCP chobi te fade na), baki card e reveal', (t) async {
+      t.pumpComponent(site({}));
+      // Page 1 er prothom duita LCP (ProductListing); page 2 e kono ta na.
+      for (final (url, revealed) in [('/c/lal', false), ('/c/lal?page=2', true)]) {
+        final cards = (await t.request(url)).document!.querySelectorAll('a[href^="/p/"]');
+        expect(cards, isNotEmpty, reason: url);
+        for (final c in cards) {
+          expect(c.classes.contains('reveal'), revealed, reason: url);
+        }
+      }
+    });
+
     testServer('khali list: icon, lekha, category te link', (t) async {
       t.pumpComponent(site({}));
       final doc = (await t.request('/search?q=nothing')).document!;
