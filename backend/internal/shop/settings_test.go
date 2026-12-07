@@ -106,12 +106,15 @@ func TestSettingsIsolationIntegration(t *testing.T) {
 	if p := get("b.com", "/api/policies/terms"); !strings.Contains(p, policyPlaceholder) {
 		t.Errorf("b terms: %s", p)
 	}
-	r := httptest.NewRequest("GET", "/api/policies/faq", nil)
+	if p := get("a.com", "/api/policies/faq"); !strings.Contains(p, `"body":""`) {
+		t.Errorf("faq: %s", p)
+	}
+	r := httptest.NewRequest("GET", "/api/policies/about", nil)
 	r.Header.Set("X-Shop-Host", "a.com")
 	rec := httptest.NewRecorder()
 	srv.ServeHTTP(rec, r)
 	if rec.Code != 404 {
-		t.Errorf("faq: %d", rec.Code)
+		t.Errorf("about: %d", rec.Code)
 	}
 
 	// Admin (7.7, Rule 3): shop session er; a er owner b er draft, history ba row dekhe na, bodlay na.

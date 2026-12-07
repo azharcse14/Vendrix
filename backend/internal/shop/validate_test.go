@@ -340,7 +340,8 @@ func TestSettingsValidate(t *testing.T) {
 		{"homepage.featured_product_slugs", []any{"a", "a"}, "homepage.featured_product_slugs.1", "invalid"},
 		{"integrations.ga4_id", "G-1", "integrations.ga4_id", "invalid"},
 		{"integrations.facebook_pixel_id", "1", "integrations.facebook_pixel_id", "invalid"},
-		{"policies.faq", map[string]any{"bn": "x"}, "policies.faq", "invalid"},
+		{"policies.about", map[string]any{"bn": "x"}, "policies.about", "invalid"}, // faq v1.67 theke thik kind
+		{"policies.faq.en", r(20001), "policies.faq.en", "too_long"},
 		{"policies.terms.fr", "x", "policies.terms.fr", "invalid"},
 		{"policies.terms.en", r(20001), "policies.terms.en", "too_long"},
 		{"policies.privacy.bn", "ক\x00", "policies.privacy.bn", "invalid"},
