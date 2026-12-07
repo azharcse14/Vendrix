@@ -41,7 +41,7 @@ Notun feature: [_template.md](_template.md) copy, tarpor ei index ar niche-r cod
 | Admin app (Flutter web): login, TOTP, setup, router guard, role, theme, bhasha, build | [admin-app.md](admin-app.md) | 11.1–11.3, 11.7, 9.7, 9.8, 13.3 | M7b | cholche (login, setup, dashboard, order, packing, shipment, product, category, inventory, staff, coupon, zone, customer, audit; Safari proman baki) |
 | Review: create ar 30 din e edit, product er rating, list, moderation | [review.md](review.md) | 7.2, 7.5, 7.7, 7.8, 8.14, 11.9 | M9 | cholche (API, delivered SMS, website review page ar product er list, admin `/reviews`; browser proman baki) |
 | Complaint: public form, admin status | [complaint.md](complaint.md) | 7.2, 7.7, 7.8, 11.10, 12.1 | M11 | cholche (API, website `/complaint`; admin screen baki) |
-| Privacy request: export, delete (anonymize) | [privacy.md](privacy.md) | 7.3, 7.7, 11.10, 12.1 | M11 | cholche (request API; website page ar admin screen baki) |
+| Privacy request: export, delete (anonymize) | [privacy.md](privacy.md) | 7.3, 7.7, 11.10, 12.1 | M11 | cholche (request, export, delete API; website page ar admin screen baki) |
 | Payment: SSLCommerz client, shuru, `/pay` | [payment.md](payment.md) | 7.5, 8.9, 12.2, 13.5 | M10 | cholche (shuru, `/pay`; IPN, validation, job, refund baki) |
 | Doc er pahara (docsync) | [doc-sync.md](doc-sync.md) | 4.7, 14.2 test 28 | M0 | chalu |
 

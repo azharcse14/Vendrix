@@ -1,6 +1,8 @@
 package privacy_test
 
 import (
+	"context"
+	"database/sql"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -171,7 +173,8 @@ func TestPrivacyDeleteIntegration(t *testing.T) {
 		f.a, rahim, auth.HashOTP("s", rahim, "login", "123456"))
 	log := slog.New(slog.DiscardHandler)
 	login := httpx.ShopFromHost(log, shop.NewResolver(f.d).Resolve)(http.HandlerFunc(
-		auth.NewHandlers(f.d, log, "s", auth.Turnstile{}, nil).VerifyOTP))
+		auth.NewHandlers(f.d, log, "s", auth.Turnstile{},
+			func(context.Context, *sql.Tx, int64, int64, string, string) (any, error) { return nil, nil }).VerifyOTP))
 	req := httptest.NewRequest("POST", "/api/auth/otp/verify", strings.NewReader(`{"phone":"`+rahim+`","code":"123456"}`))
 	req.Header.Set("X-Shop-Host", "a.com")
 	rec := httptest.NewRecorder()

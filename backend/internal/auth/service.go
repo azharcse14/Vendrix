@@ -227,7 +227,7 @@ func verifyOTP(ctx context.Context, d *sql.DB, secret string, merge CartMerge, i
 			return err
 		}
 		u = user
-		if err := linkGuestOrders(ctx, tx, in.ShopID, userID, in.Phone); err != nil {
+		if err := LinkGuestOrders(ctx, tx, in.ShopID, userID, in.Phone); err != nil {
 			return err
 		}
 		if notices, err = merge(ctx, tx, in.ShopID, userID, in.CartKey, in.Locale); err != nil {

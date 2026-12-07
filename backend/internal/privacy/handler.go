@@ -151,7 +151,11 @@ func (h *Handlers) decide(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) fail(w http.ResponseWriter, r *http.Request, err error) {
+	var blocked blockedError
 	switch {
+	case errors.As(err, &blocked):
+		httpx.WriteError(w, r, http.StatusConflict, httpx.ErrorBody{Code: "invalid_transition",
+			Details: map[string]any{"open_orders": blocked.orders, "pending_refunds": blocked.refunds}})
 	case errors.Is(err, sql.ErrNoRows):
 		httpx.WriteError(w, r, http.StatusNotFound, httpx.ErrorBody{Code: "not_found"})
 	case errors.Is(err, errTransition):

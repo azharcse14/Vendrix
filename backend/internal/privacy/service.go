@@ -38,19 +38,26 @@ func decide(ctx context.Context, d *sql.DB, st httpx.Staff, id int64, to, reason
 		if err != nil {
 			return err
 		}
-		// delete hoye jaoa user er row nai; tar request ar pending thake na (11.10 item 5)
-		if _, err := lockUser(ctx, tx, st.ShopID, userID); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		phone, err := lockUser(ctx, tx, st.ShopID, userID)
+		gone := errors.Is(err, sql.ErrNoRows) // age-i delete hoye geche
+		if err != nil && !gone {
 			return err
 		}
 		kind, status, err := lockRequest(ctx, tx, st.ShopID, id)
 		if err != nil {
 			return err
 		}
-		if status != "pending" || (kind == "delete" && to == "done") { // delete: anonymize ekhono nai
+		if status != "pending" || (gone && to == "done") {
 			return errTransition
 		}
+		// age finish: anonymize user er baki pending request rejected kore, eta-ke na
 		if err := finish(ctx, tx, st.ShopID, id, to); err != nil {
 			return err
+		}
+		if kind == "delete" && to == "done" {
+			if err := anonymize(ctx, tx, st.ShopID, userID, phone); err != nil {
+				return err
+			}
 		}
 		action := "privacy.done"
 		if to == "rejected" {

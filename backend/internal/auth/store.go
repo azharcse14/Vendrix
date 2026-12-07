@@ -148,8 +148,9 @@ func upsertUser(ctx context.Context, tx *sql.Tx, shopID int64, phone, locale str
 		ON CONFLICT (shop_id, phone) DO UPDATE SET phone = EXCLUDED.phone RETURNING id, phone, name, email, locale`, shopID, phone, locale))
 }
 
-// linkGuestOrders (8.2 verify step 5): shudhu OTP verify er por; onno user er order chhoy na.
-func linkGuestOrders(ctx context.Context, tx *sql.Tx, shopID, userID int64, phone string) error {
+// LinkGuestOrders (8.2 verify step 5): shudhu OTP verify er por, ar account delete er age (11.10 item 5); onno
+// user er order chhoy na.
+func LinkGuestOrders(ctx context.Context, tx *sql.Tx, shopID, userID int64, phone string) error {
 	_, err := tx.ExecContext(ctx, `UPDATE orders SET user_id = $1 WHERE shop_id = $2 AND customer_phone = $3 AND user_id IS NULL`,
 		userID, shopID, phone)
 	return err
