@@ -15,6 +15,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"vendrix/backend/internal/alert"
 	"vendrix/backend/internal/auth"
 	"vendrix/backend/internal/cart"
 	"vendrix/backend/internal/coupon"
@@ -28,6 +29,7 @@ type Handlers struct {
 	db    *sql.DB
 	log   *slog.Logger
 	guard Guard
+	Alert *alert.Webhook // batch short (13.8); nil hole shudhu log
 }
 
 // Guard: 8.6 step 3 er Turnstile ar step 8 er checkout OTP (auth er login er ekoi niyom).

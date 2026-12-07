@@ -19,6 +19,7 @@ import (
 	"runtime/debug"
 	"syscall"
 
+	"vendrix/backend/internal/alert"
 	"vendrix/backend/internal/auth"
 	"vendrix/backend/internal/cart"
 	"vendrix/backend/internal/config"
@@ -85,14 +86,19 @@ func runServe(ctx context.Context, lookup func(string) (string, bool), log *slog
 		return err
 	}
 	sms := notify.NewSMS(cfg.Env, log)
-	handlers := order.JobHandlers(database, sms, log, cfg.ConfirmSecret)
+	hook := alert.New(cfg.AlertWebhookURL, cfg.Env, log)
+	if cfg.AlertWebhookURL == "" && cfg.Env != "local" {
+		log.Warn("ALERT_WEBHOOK_URL nai: admin alert shudhu log e")
+	}
+	handlers := order.JobHandlers(database, sms, log, cfg.ConfirmSecret, hook)
 	maps.Copy(handlers, map[string]jobs.Handler{
 		"sms.send":         notify.SendSMSJob(sms, auth.SMSCode(database, cfg.OTPSecret)),
-		"alert.security":   notify.SecurityAlertJob(log),
+		"alert.security":   notify.SecurityAlertJob(log, hook),
 		"cart.cleanup":     cart.CleanupJob(database),
 		"inventory.expire": inventory.ExpireJob(database),
 	})
 	w := jobs.NewWorker(database, log, handlers)
+	w.Alert = hook
 	w.Recurring = append(w.Recurring, inventory.ScheduleExpire)
 	wctx, stopWorker := context.WithCancel(ctx)
 	done := make(chan struct{})

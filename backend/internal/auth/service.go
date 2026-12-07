@@ -90,8 +90,15 @@ func issueOTP(ctx context.Context, d *sql.DB, secret string, in sendInput) error
 				return cmpErr(err, limitError{retry})
 			}
 		}
-		if retry, hit, err := smsCap(ctx, tx, in.ShopID); err != nil || hit {
-			return cmpErr(err, limitError{retry})
+		capRetry, n, capacity, err := smsCap(ctx, tx, in.ShopID)
+		if err != nil || n >= capacity {
+			return cmpErr(err, limitError{capRetry})
+		}
+		// ei OTP shoho 80% (13.8, M12 Q11)
+		if (n+1)*5 >= capacity*4 {
+			if err := capAlert(ctx, tx, in.ShopID, n+1, capacity); err != nil {
+				return err
+			}
 		}
 		id, err := insertOTP(ctx, tx, in.ShopID, in.Phone, in.Purpose, HashOTP(secret, in.Phone, in.Purpose, code), otpTTL)
 		if err != nil {
@@ -129,6 +136,17 @@ func lockAlert(ctx context.Context, tx *sql.Tx, secret string, in sendInput) err
 	return jobs.Enqueue(ctx, tx, jobs.New{ShopID: in.ShopID, Kind: "alert.security",
 		DedupeKey: "alert.otp_lock:" + strconv.FormatInt(in.ShopID, 10) + ":" + phoneTag(secret, in.Phone) + ":" + day,
 		Payload:   map[string]string{"event": "otp_phone_lock", "phone": phone.Mask(in.Phone)}})
+}
+
+// capAlert: shop e dine ekta (dedupe_key); cap shesh hole baki diner OTP login bondho, tai age janano.
+func capAlert(ctx context.Context, tx *sql.Tx, shopID int64, n, capacity int) error {
+	day, err := shopDay(ctx, tx, shopID)
+	if err != nil {
+		return err
+	}
+	return jobs.Enqueue(ctx, tx, jobs.New{ShopID: shopID, Kind: "alert.security",
+		DedupeKey: fmt.Sprintf("alert.sms_cap:%d:%s", shopID, day),
+		Payload:   map[string]any{"event": "sms_cap_80", "count": n, "cap": capacity}})
 }
 
 // otpPayload (8.2 step 4 v1.19, Q1 (a)): sms.send e code AES-GCM e, AAD otp_codes.id; plain code WAL/backup e na.

@@ -51,6 +51,7 @@ type Config struct {
 	R2Bucket            string
 	R2AccessKeyID       string
 	R2SecretAccessKey   string
+	AlertWebhookURL     string // ALERT_WEBHOOK_URL: admin alert (13.8); khali hole alert shudhu log e
 }
 
 // turnstileTestSecrets: Cloudflare er dummy secret (pass, fail, spent); shudhu local e (v1.20).
@@ -152,6 +153,12 @@ func Load(lookup func(string) (string, bool), cmd Command) (Config, error) {
 		default:
 			bad("STORAGE %q ochena (r2 ba local)", c.Storage)
 		}
+		c.AlertWebhookURL = get("ALERT_WEBHOOK_URL")
+		if c.AlertWebhookURL != "" {
+			if err := webhookURL(c.AlertWebhookURL, c.Env); err != nil {
+				bad("ALERT_WEBHOOK_URL: %v", err)
+			}
+		}
 	case Migrate:
 		c.MigrateDatabaseURL = get("MIGRATE_DATABASE_URL")
 		if err := postgresURL(c.MigrateDatabaseURL); err != nil {
@@ -218,6 +225,17 @@ func postgresURL(s string) error {
 		return errors.New("postgres://user:password@host:port/db akare dao")
 	}
 	return nil
+}
+
+// webhookURL: URL e token thake, tai error e URL na. http shudhu local e (test er fake server).
+func webhookURL(s, env string) error {
+	u, err := url.Parse(s)
+	if err == nil && u.Host != "" {
+		if u.Scheme == "https" || u.Scheme == "http" && env == "local" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1") {
+			return nil
+		}
+	}
+	return errors.New("https URL dao (http shudhu APP_ENV=local e localhost)")
 }
 
 // origin: browser er Origin er moto scheme://host[:port], path chhara. http shudhu local e localhost.

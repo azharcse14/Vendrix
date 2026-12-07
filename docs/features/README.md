@@ -22,7 +22,8 @@ Notun feature: [_template.md](_template.md) copy, tarpor ei index ar niche-r cod
 | Website er page: home, product, cart, checkout, order, track ... (UI, l10n key) | [website-pages.md](website-pages.md) | 10.1, 10.5–10.7, 10.11–10.13 | M3, M4, M5, M6, MU | cholche |
 | SEO: meta, OG, JSON-LD, sitemap, robots | [seo.md](seo.md) | 10.4 | M3 | cholche |
 | Shop er credential | [credentials.md](credentials.md) | 2.2, 3.8, 11.8, 12.2 | M0, M8 | chalu (CLI, admin API, porar helper; SMS provider ar M10 use korbe) |
-| Background job ar SMS | [jobs.md](jobs.md) | 6.4, 8.16, 8.17 | M0, M4, M5, M6 | chalu (OTP SMS, cleanup, `cart.cleanup`, order SMS, `alert.new_order`, auto-cancel; SMS provider ar alert email M12 e) |
+| Background job ar SMS | [jobs.md](jobs.md) | 6.4, 8.16, 8.17 | M0, M4, M5, M6 | chalu (OTP SMS, cleanup, `cart.cleanup`, order SMS, `alert.new_order`, auto-cancel; SMS provider M12 e) |
+| Ops: admin alert | [ops.md](ops.md) | 8.17, 13.7, 13.8 | M12 | cholche (webhook alert; payment alert M10 er sathe, uptime monitor user er) |
 | Dam er hishab | [pricing.md](pricing.md) | 8.5 | checkout (M6), packing (M7) e use | chalu (code-i spec) |
 | Order ar fulfillment er status | [order-status.md](order-status.md) | 3.7, 8.8 | M6, M7 e use | chalu (code-i spec; DB e cancel ar confirm, admin order list/detail/transition/note M7a; pack/shipment er kram [fulfillment.md](fulfillment.md)) |
 | Fulfillment: pick list, pack (FIFO, ojon, +10%), undo, order edit, shipment, deliver, return + refund | [fulfillment.md](fulfillment.md) | 8.5, 8.8, 8.11, 8.12, 11.7 | M7a, M7b | cholche (backend shob; admin screen [admin-app.md](admin-app.md)) |
@@ -57,6 +58,8 @@ Notun feature: [_template.md](_template.md) copy, tarpor ei index ar niche-r cod
 | `backend/internal/auth` | Staff password hash, OTP/TOTP primitive, OTP send/verify, checkout OTP (send/verify/consume), customer session, staff login (`/api/admin/auth/login`, `/totp`, `/recovery`), setup (`/password`, `/totp/setup`, `/totp/enable`), admin session, `/api/admin/me`, `staff reset-2fa`, staff management (`/api/admin/staff`) | [auth.md](auth.md) |
 | `backend/internal/jobs` | Job queue, worker, sweep, cleanup | [jobs.md](jobs.md) |
 | `backend/internal/notify` | SMS sender, `sms.send` (OTP template), order SMS template (`OrderText`), `alert.security` | [jobs.md](jobs.md) |
+| `backend/internal/alert` | Admin alert webhook, 5xx gona | [ops.md](ops.md) |
+| `backend/internal/alert/alerttest` | Test er fake webhook | [ops.md](ops.md) |
 | `backend/internal/pricing` | Taka er hishab (pure) | [pricing.md](pricing.md) |
 | `backend/internal/cart` | Cart: guest key, quantity niyom, cart API, merge, wishlist, `cart.cleanup`, checkout er line (`CheckoutLines`, `ClearVariants`) | [cart.md](cart.md) |
 | `backend/internal/shipping` | Delivery zone: lookup (area → district-wide), `GET /api/delivery-zones`, admin zone CRUD | [delivery-zone.md](delivery-zone.md) |

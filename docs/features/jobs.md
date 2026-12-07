@@ -64,7 +64,7 @@ Ei kram e poro:
 - Ochena `kind`: error, retry, shesh e `failed_at` ar alert.
 - Database e jete na parle: `job worker` error log, 2 second por abar.
 - Local chhara env e `sms.send`: `ErrNoProvider` (retry, shesh e failed ar alert); provider M12 er age (16.1).
-- Admin alert ekhon shudhu `level=ERROR` log `admin alert: job failed`; email/webhook (`ALERT_EMAIL`, `ALERT_WEBHOOK_URL`, 13.5) M12 e.
+- Failed job: `level=ERROR` log `admin alert: job failed` ar webhook ([ops.md](ops.md); handler er error shudhu log e).
 
 ## Bodlanor age mone rakho
 
@@ -75,8 +75,8 @@ Ei kram e poro:
 - OTP er `sms.send` `max_attempts` 2: `backoff(1)` = 1 minute, tai alada retry niyom nai; backoff bodlale OTP o bodlay.
 - `otpDefault` bodlale `TestOTPTemplateLength` (bn 70 unit) dekho: juktakkhor ar kar-fola alada unit (8.16). Shop er override er length save er shomoy `CheckSMS` e (admin translation API).
 - `jobs.cleanup` er por purono `dedupe_key` abar khali; recurring key e tarikh thake bole purono slot abar ashe na.
-- `alert.security` ekhon shudhu `level=WARN` log `security alert`, `alert.new_order` `level=INFO` log `new order`; email/webhook M12 e.
-- `alert.security` er payload event onujayi: login ar OTP lock e `event` shoho `dedupe_key` (din e ekbar); credential bodole ([credentials.md](credentials.md)) shudhu `{provider, staff_id}`, `dedupe_key` nai (11.8 item 9, v1.59).
+- `alert.security` (`level=WARN` log `security alert`) ar `alert.new_order` (`level=INFO` log `new order`) webhook eo jay; webhook fail e job retry ([ops.md](ops.md)).
+- `alert.security` er payload event onujayi: login ar OTP lock e `event` shoho `dedupe_key` (din e ekbar); credential bodole ([credentials.md](credentials.md)) shudhu `{provider, staff_id}`, `dedupe_key` nai (11.8 item 9, v1.59); OTP cap er 80% (`sms_cap_80`, dine ekta) ar notun owner (`owner_added`) ([auth.md](auth.md)).
 - `orderDefault` bodlale `TestOrderSMSTemplateLength` (bn 134 unit, lomba shop/domain diye) dekho.
 
 ## Proshno-uttor

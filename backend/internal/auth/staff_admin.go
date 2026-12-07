@@ -19,6 +19,7 @@ import (
 
 	"vendrix/backend/internal/db"
 	"vendrix/backend/internal/httpx"
+	"vendrix/backend/internal/jobs"
 )
 
 // StaffAdmin: staff management (7.7, 11.7 item 11, v1.46), shudhu owner.
@@ -211,6 +212,11 @@ func (h *StaffAdmin) Create(w http.ResponseWriter, r *http.Request) {
 		if row, err = staffOne(ctx, tx, st.ShopID, id); err != nil {
 			return err
 		}
+		if in.Role == "owner" {
+			if err := ownerAdded(ctx, tx, st, id); err != nil {
+				return err
+			}
+		}
 		return logStaff(r, tx, st, "staff.create", id, nil, map[string]any{"email": email, "name": name, "role": in.Role})
 	})
 	var b []byte
@@ -222,6 +228,12 @@ func (h *StaffAdmin) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeSecret(w, http.StatusCreated, b)
+}
+
+// ownerAdded (16.1 v1.47, M12 Q4): churi kora owner session notun owner banale onno ra jane.
+func ownerAdded(ctx context.Context, tx *sql.Tx, st httpx.Staff, id int64) error {
+	return jobs.Enqueue(ctx, tx, jobs.New{ShopID: st.ShopID, Kind: "alert.security",
+		Payload: map[string]any{"event": "owner_added", "staff_id": id, "by_staff_id": st.ID}})
 }
 
 // lockOwners: shop er active owner (id kram e) FOR UPDATE; caller oi set e na thakle errStaffForbidden. Duijon
@@ -324,6 +336,11 @@ func (h *StaffAdmin) Update(w http.ResponseWriter, r *http.Request) {
 			if roleChanged || activeChanged {
 				if _, err := tx.ExecContext(ctx, `UPDATE sessions SET revoked_at = now()
 					WHERE shop_id = $1 AND staff_id = $2 AND revoked_at IS NULL`, st.ShopID, id); err != nil {
+					return err
+				}
+			}
+			if roleChanged && role == "owner" {
+				if err := ownerAdded(ctx, tx, st, id); err != nil {
 					return err
 				}
 			}

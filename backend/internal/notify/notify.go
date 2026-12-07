@@ -16,6 +16,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
+	"vendrix/backend/internal/alert"
 	"vendrix/backend/internal/jobs"
 	"vendrix/backend/internal/phone"
 )
@@ -248,10 +249,38 @@ func taka(poisha int64, locale string) string {
 	return "৳" + out
 }
 
-// SecurityAlertJob (8.17 alert.security, Q9): ekhon shudhu slog.Warn (payload e phone mask); email/webhook M12 e.
-func SecurityAlertJob(log *slog.Logger) jobs.Handler {
+// SecurityAlertJob (8.17 alert.security, Q9): slog.Warn (payload e phone mask) ar webhook. Webhook e shudhu ei
+// field gulo: phone (mask-o) ba notun field nije theke bairer service e jay na (12.2). event chhara payload
+// credential bodol er (11.8 item 9).
+func SecurityAlertJob(log *slog.Logger, hook *alert.Webhook) jobs.Handler {
 	return func(ctx context.Context, j jobs.Job) error {
 		log.WarnContext(ctx, "security alert", "job_id", j.ID, "shop_id", j.ShopID, "payload", string(j.Payload))
-		return nil
+		var p struct {
+			Event     string `json:"event"`
+			Provider  string `json:"provider"`
+			StaffID   int64  `json:"staff_id"`
+			ByStaffID int64  `json:"by_staff_id"`
+			Count     int64  `json:"count"`
+			Cap       int64  `json:"cap"`
+		}
+		if err := json.Unmarshal(j.Payload, &p); err != nil {
+			return fmt.Errorf("alert.security payload: %w", err)
+		}
+		if p.Event == "" {
+			p.Event = "credential_changed"
+		}
+		text := fmt.Sprintf("security: %s (shop %d)", p.Event, j.ShopID)
+		for _, f := range []struct {
+			name string
+			v    int64
+		}{{"staff_id", p.StaffID}, {"by_staff_id", p.ByStaffID}, {"count", p.Count}, {"cap", p.Cap}} {
+			if f.v != 0 {
+				text += fmt.Sprintf(" %s=%d", f.name, f.v)
+			}
+		}
+		if p.Provider != "" {
+			text += " provider=" + p.Provider
+		}
+		return hook.Send(ctx, text)
 	}
 }

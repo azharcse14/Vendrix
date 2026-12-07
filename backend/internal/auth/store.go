@@ -50,21 +50,20 @@ func sendLimit(ctx context.Context, tx *sql.Tx, shopID int64, phone string, n in
 	return seconds(secs), err == nil, err
 }
 
-// smsCap (7.8 v1.7, Q10 v): shop er timezone er ajker din e OTP (shob phone) >= published
-// checkout.sms_daily_cap (na thakle 500) hole limit, shop er rat 12 ta porjonto.
+// smsCap (7.8 v1.7, Q10 v): shop er timezone er ajker din e OTP (shob phone) n; published
+// checkout.sms_daily_cap (na thakle 500) capacity; retry = shop er rat 12 ta porjonto.
 // ponytail: lock phone er, shop er na; parallel e alada phone er send cap ek-dui ta par korte pare.
-func smsCap(ctx context.Context, tx *sql.Tx, shopID int64) (time.Duration, bool, error) {
-	var hit bool
+func smsCap(ctx context.Context, tx *sql.Tx, shopID int64) (retry time.Duration, n, capacity int, err error) {
 	var secs float64
-	err := tx.QueryRowContext(ctx, `WITH s AS (
+	err = tx.QueryRowContext(ctx, `WITH s AS (
 		  SELECT date_trunc('day', now() AT TIME ZONE timezone) AT TIME ZONE timezone AS day_start,
 		    (date_trunc('day', now() AT TIME ZONE timezone) + interval '1 day') AT TIME ZONE timezone AS day_end
 		  FROM shops WHERE id = $1)
-		SELECT (SELECT count(*) FROM otp_codes o, s WHERE o.shop_id = $1 AND o.created_at >= s.day_start)
-		    >= coalesce((SELECT (published #>> '{checkout,sms_daily_cap}')::int FROM shop_settings WHERE shop_id = $1), 500),
+		SELECT (SELECT count(*) FROM otp_codes o, s WHERE o.shop_id = $1 AND o.created_at >= s.day_start),
+		  coalesce((SELECT (published #>> '{checkout,sms_daily_cap}')::int FROM shop_settings WHERE shop_id = $1), 500),
 		  extract(epoch FROM day_end - now())
-		FROM s`, shopID).Scan(&hit, &secs)
-	return time.Duration(secs * float64(time.Second)), hit, err
+		FROM s`, shopID).Scan(&n, &capacity, &secs)
+	return time.Duration(secs * float64(time.Second)), n, capacity, err
 }
 
 func insertOTP(ctx context.Context, tx *sql.Tx, shopID int64, phone, purpose string, hash []byte, ttl time.Duration) (int64, error) {

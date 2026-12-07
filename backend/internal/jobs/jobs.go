@@ -12,6 +12,8 @@ import (
 	"fmt"
 	"log/slog"
 	"time"
+
+	"vendrix/backend/internal/alert"
 )
 
 // Job: worker handler ke ja dey. ShopID 0 = platform er kaj (shop_id NULL).
@@ -86,6 +88,8 @@ type Worker struct {
 	log       *slog.Logger
 	handlers  map[string]Handler
 	lastSweep time.Time
+	// Alert: failed job er webhook (13.8); nil hole shudhu log.
+	Alert *alert.Webhook
 	// Recurring: onno package er recurring job enqueue (jemon shop er timezone e dine ekbar), protiti slot e;
 	// nijer dedupe_key diye duibar hoy na.
 	Recurring []func(context.Context, *sql.DB) error
@@ -288,7 +292,8 @@ func (w *Worker) cleanup(ctx context.Context, _ Job) error {
 	return err
 }
 
-// ponytail: admin alert ekhon shudhu error log; ALERT_EMAIL/ALERT_WEBHOOK_URL (13.5) M12 e.
+// alert: log e handler er error shoho; webhook e na, karon tate PII thakte pare (12.2).
 func (w *Worker) alert(id, shopID int64, kind, lastErr string) {
 	w.log.Error("admin alert: job failed", "job_id", id, "shop_id", shopID, "kind", kind, "err", lastErr)
+	w.Alert.Go(fmt.Sprintf("job failed: %s (job %d, shop %d)", kind, id, shopID))
 }

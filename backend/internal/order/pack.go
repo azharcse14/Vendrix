@@ -86,9 +86,11 @@ func (h *Handlers) AdminPack(w http.ResponseWriter, r *http.Request) {
 	var fe FieldError
 	switch {
 	case errors.As(err, &short):
-		// tx rollback hoye geche; alert M12 e email/webhook, ekhon log (11.7 item 13 iii)
+		// tx rollback hoye geche, tai alert ekhane (11.7 item 13 iii)
 		h.log.WarnContext(r.Context(), "alert.batch_short", "shop_id", st.ShopID, "fulfillment_id", id,
 			"item_id", short.ItemID, "variant_id", short.VariantID, "available", short.Available)
+		h.Alert.Go(fmt.Sprintf("batch short: fulfillment %d, variant %d, available %d (shop %d)",
+			id, short.VariantID, short.Available, st.ShopID))
 		httpx.WriteError(w, r, http.StatusConflict, httpx.ErrorBody{Code: "out_of_stock",
 			Details: map[string]any{"item_id": short.ItemID, "variant_id": short.VariantID, "available": short.Available}})
 	case errors.As(err, &over):

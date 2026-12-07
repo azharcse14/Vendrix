@@ -36,6 +36,7 @@ Ei kram e poro:
 | `ADMIN_ORIGINS` https; local e `http://localhost` (13.5) | `config.origin` | `TestLoadServe`, `TestLoadRejects` |
 | Migrate e shudhu `MIGRATE_DATABASE_URL` (6.1) | `config.Load` | `TestLoadMigrate` |
 | env.example er `local-only` secret local chhara na (13.5) | `config.Load` | `TestRejectExampleSecrets` |
+| `ALERT_WEBHOOK_URL` ichchha, dile https ([ops.md](ops.md); 13.5) | `config.webhookURL` | `TestLoadAlertWebhook` |
 | `serve` e secret lagbe: `OTP_SECRET`, `RECOVERY_SECRET`, `CONFIRM_SECRET` (COD confirm link, 8.10), `PRINT_SECRET` (print link, 11.7 item 8), `PREVIEW_SECRET` (settings preview link, 11.8 item 3) (32+ okkhor), `TURNSTILE_SECRET`, `TOTP_KEY` ar `CREDENTIALS_KEY` (admin credential `PUT`, [credentials.md](credentials.md); base64 32 byte); error e secret na (13.5) | `config.Load`, `base64Key` | `TestLoadServe`, `TestLoadRejects` |
 | Turnstile er Cloudflare test secret (`1x`/`2x`/`3x...AA`) local chhara na (13.5 v1.20) | `config.Load` (`turnstileTestSecrets`) | `TestLoadRejects`, `TestRejectExampleSecrets` |
 | Router build e panic na (12.2 Server 7); admin route staff chhara `401`, public route shop chhara `404` (v1.10) | `newHandler` | `TestRouterBuild` |

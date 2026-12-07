@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"vendrix/backend/internal/alert"
 	"vendrix/backend/internal/audit"
 	"vendrix/backend/internal/auth"
 	"vendrix/backend/internal/cart"
@@ -49,6 +50,7 @@ type pinger interface {
 // Log recover er bairer, tai panic er 500 o log e ashe.
 func newHandler(cfg config.Config, log *slog.Logger, d *sql.DB, health pinger) (http.Handler, error) {
 	mux := http.NewServeMux()
+	hook := alert.New(cfg.AlertWebhookURL, cfg.Env, log)
 	mux.HandleFunc("GET /healthz", healthz(health))
 
 	shopMW, limit := httpx.ShopFromHost(log, shop.NewResolver(d).Resolve), httpx.RateLimit(120, time.Minute)
@@ -106,6 +108,7 @@ func newHandler(cfg config.Config, log *slog.Logger, d *sql.DB, health pinger) (
 	ch.WishlistRoutes(mux, func(h http.Handler) http.Handler { return public(customer(h)) })
 	// checkout (7.5): cart er moto owner
 	oh := order.NewHandlers(d, log, order.Guard{Turnstile: ts, OTPSecret: cfg.OTPSecret, ConfirmSecret: cfg.ConfirmSecret, PrintSecret: cfg.PrintSecret, OTPIP: otpIP})
+	oh.Alert = hook
 	oh.Routes(mux, func(h http.Handler) http.Handler { return public(optCustomer(h)) })
 	oh.MeRoutes(mux, func(h http.Handler) http.Handler { return public(customer(h)) })
 	oh.AdminRoutes(mux, staff)
@@ -120,7 +123,7 @@ func newHandler(cfg config.Config, log *slog.Logger, d *sql.DB, health pinger) (
 	return httpx.Chain(httpx.JSONErrors(mux),
 		httpx.RequestID,
 		httpx.ClientIP(cfg.JasprInternalSecret),
-		httpx.Log(log, mux),
+		httpx.Log(log, mux, hook.Watch5xx()),
 		httpx.Recover(log),
 		httpx.CORS(cfg.AdminOrigins),
 		cop.Handler,

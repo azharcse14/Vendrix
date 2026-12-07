@@ -8,8 +8,8 @@ import (
 
 // Log: protiti request er ek line JSON log (13.8): request_id, method, route, status, bytes, duration.
 // Route holo ServeMux er pattern ("GET /api/orders/{token}"), path na: path e public_token ba
-// confirm_token thake. Query, IP ar body o log e na (12.2: personal data na).
-func Log(log *slog.Logger, mux *http.ServeMux) Middleware {
+// confirm_token thake. Query, IP ar body o log e na (12.2: personal data na). observe response er status pay (5xx alert, 13.8).
+func Log(log *slog.Logger, mux *http.ServeMux, observe ...func(status int)) Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			start := time.Now()
@@ -21,6 +21,9 @@ func Log(log *slog.Logger, mux *http.ServeMux) Middleware {
 			next.ServeHTTP(sw, r)
 			if sw.status == 0 {
 				sw.status = http.StatusOK
+			}
+			for _, o := range observe {
+				o(sw.status)
 			}
 			log.LogAttrs(r.Context(), slog.LevelInfo, "request",
 				slog.String("request_id", RequestIDFrom(r.Context())),

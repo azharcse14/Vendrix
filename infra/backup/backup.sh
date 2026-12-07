@@ -30,12 +30,25 @@ set -a
 # shellcheck disable=SC1090
 . "${BACKUP_ENV:-/etc/shop/backup.env}"
 set +a
+tmp= succeeded=0
+# je kono fail (config bhul, dhap fail, kill) e webhook (13.7 item 7). URL secret, tai argument e na (ps), stdin e.
+# $? er upor bhorosha na: bash 3.2 te `:?` fail e trap er por exit 0 hoy.
+finish() {
+  [ -z "$tmp" ] || rm -rf "$tmp"
+  [ $succeeded = 0 ] || return 0
+  if [ -n "${ALERT_WEBHOOK_URL:-}" ]; then
+    printf 'url = "%s"\n' "$ALERT_WEBHOOK_URL" |
+      curl -K - -fsS -m 10 -o /dev/null -H 'Content-Type: application/json' \
+        -d "{\"text\": \"[$(hostname)] backup fail: journalctl -u shop-backup\"}" || echo "backup: alert pathano jay ni" >&2
+  fi
+  exit 1
+}
+trap finish EXIT
 : "${AGE_RECIPIENT:?backup.env e AGE_RECIPIENT nai}" "${DUMP_DEST:?backup.env e DUMP_DEST nai}"
 walg=${SHOP_WALG:-/usr/local/sbin/shop-wal-g}
 fail=0
 err() { echo "backup: FAIL: $*" >&2; fail=1; }
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
 
 pgdata=$(psql -XtAc 'SHOW data_directory')
 base=0
@@ -76,5 +89,5 @@ if [ $base = 1 ]; then
   "$walg" delete before FIND_FULL "$before" --confirm || err "wal-g delete"
 fi
 
-[ $fail = 0 ] && echo "backup: ok ($stamp)"
+[ $fail = 0 ] && succeeded=1 && echo "backup: ok ($stamp)"
 exit $fail

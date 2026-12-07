@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"time"
 
+	"vendrix/backend/internal/alert"
 	"vendrix/backend/internal/db"
 	"vendrix/backend/internal/jobs"
 	"vendrix/backend/internal/notify"
@@ -52,7 +53,7 @@ func enqueueCancelled(ctx context.Context, tx *sql.Tx, shopID, orderID int64) er
 
 // JobHandlers (8.17): order er job, worker e register (cmd/api). Shob idempotent: SMS er lekha order row theke
 // abar banano (retry e ekoi link), auto-cancel pending na hole kichu na.
-func JobHandlers(d *sql.DB, sms notify.SMS, log *slog.Logger, confirmSecret string) map[string]jobs.Handler {
+func JobHandlers(d *sql.DB, sms notify.SMS, log *slog.Logger, confirmSecret string, hook *alert.Webhook) map[string]jobs.Handler {
 	return map[string]jobs.Handler{
 		"sms.order_placed": func(ctx context.Context, j jobs.Job) error {
 			o, err := loadSMSOrder(ctx, d, j, "sms.order_placed", "sms.order_confirm")
@@ -108,7 +109,7 @@ func JobHandlers(d *sql.DB, sms notify.SMS, log *slog.Logger, confirmSecret stri
 			return sms.Send(ctx, j.ShopID, o.phone, notify.ShippedText(o.locale, o.override["sms.shipped"], o.shop, o.number,
 				"https://"+o.domain+"/order/"+o.token, tracking.String))
 		},
-		// ekhon shudhu log; email/SMS M12 e (ALERT_EMAIL)
+		// 8.17: log ar webhook; text e customer er kichu na (12.2)
 		"alert.new_order": func(ctx context.Context, j jobs.Job) error {
 			var p jobPayload
 			if err := json.Unmarshal(j.Payload, &p); err != nil {
@@ -122,7 +123,7 @@ func JobHandlers(d *sql.DB, sms notify.SMS, log *slog.Logger, confirmSecret stri
 			}
 			log.InfoContext(ctx, "new order", "shop_id", j.ShopID, "order_id", p.OrderID, "order_number", number, "total", total,
 				"payment_method", method)
-			return nil
+			return hook.Send(ctx, fmt.Sprintf("new order %s: Tk %d.%02d %s (shop %d)", number, total/100, total%100, method, j.ShopID))
 		},
 		"order.auto_cancel_unconfirmed": func(ctx context.Context, j jobs.Job) error {
 			var p jobPayload

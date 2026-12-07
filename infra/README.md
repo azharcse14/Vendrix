@@ -37,12 +37,12 @@ Server e: env file `/etc/shop/` e (secret repo te na), firewall e 80/443 shudhu 
 
 | File | Ki |
 |---|---|
-| `api.env` | `shop-api` er shob (`APP_ENV`, `DATABASE_URL` `shop_app`, secret, `R2_*`) |
+| `api.env` | `shop-api` er shob (`APP_ENV`, `DATABASE_URL` `shop_app`, secret, `R2_*`, `ALERT_WEBHOOK_URL`) |
 | `web.env` | `API_BASE_URL=http://127.0.0.1:8080`, `JASPR_INTERNAL_SECRET`, `IMAGE_BASE_URL`, `IMAGE_RESIZE`, `TURNSTILE_SITE_KEY` |
 | `migrate.env` | `APP_ENV`, `MIGRATE_DATABASE_URL` (`shop_owner`, sheshe `&lock_timeout=5s`) |
 | `deploy.env` | `CF_ZONE_ID`, `CF_API_TOKEN` (shudhu Cache Purge); production e na thakle deploy hoy na |
 | `caddy.env` | upore-r table |
-| `backup.env` | `backup/backup.env.example` |
+| `backup.env` | `backup/backup.env.example` (`ALERT_WEBHOOK_URL` o: backup fail e alert) |
 
 4. Cloudflare origin certificate `/etc/caddy/origin.pem`, `origin.key`; abar `setup.sh`.
 5. Nijer SSH key diye login hoy dekhe `sudo bash infra/server/firewall.sh`; ager session khola rekhe notun session e login porikkha. Cloudflare range bodlale `caddy.env` bodle `setup.sh` ar `firewall.sh` dui-i.
